@@ -1,0 +1,160 @@
+[
+  {
+    "label": "🛏️ 纯欲私房与静谧居家 (Intimate Boudoir & Cozy Domestic)",
+    "options": [
+      {
+        "label": "晨光薄纱阳光卧室 (Sun-Drenched Sheer Curtain Bedroom)",
+        "value": "sun-drenched bedroom with rumpled ivory Egyptian cotton sheets and plush down pillows, floor-to-ceiling sheer white linen curtains billowing in a gentle breeze, warm golden morning sunlight casting soft translucent fabric shadows across the bed"
+      },
+      {
+        "label": "雾气氤氲大理石浴缸 (Steamy Calacatta Marble Bathroom)",
+        "value": "luxury minimalist bathroom with freestanding white Calacatta marble bathtub, glass partition and mirror covered in soft steam condensation droplets, warm diffused brass vanity sconces reflecting off wet porcelain and humid air"
+      },
+      {
+        "label": "法式丝绒贵妃榻复古画室 (Parisian Velvet Chaise Atelier)",
+        "value": "Haussmann-style Parisian apartment studio with herringbone oak parquet floors, carved white plaster moldings, a burgundy velvet chaise longue placed beside tall French windows, soft north-facing window light and a gilded vintage mirror"
+      },
+      {
+        "label": "壁炉微光慵懒羊绒地毯 (Fireside Cashmere Rug Lounge)",
+        "value": "intimate dimly lit luxury chalet living room with a crackling stone hearth fireplace, thick cream Mongolian cashmere rug over dark walnut floorboards, warm amber firelight casting directional golden highlights and deep cozy shadows"
+      },
+      {
+        "label": "百叶窗光影午后大理石岛台 (Venetian Blind Sunlit Kitchen Island)",
+        "value": "warm modern open kitchen with a honed marble island and walnut cabinetry, late afternoon golden sunlight streaming through horizontal venetian blinds, casting rhythmic linear light-and-shadow stripes across the figure"
+      },
+      {
+        "label": "京都障子纸光影榻榻米和室 (Kyoto Shoji Screen Tatami Ryokan)",
+        "value": "serene traditional Japanese ryokan room with fragrant woven rush tatami mats, translucent rice-paper shoji sliding screens diffusing soft warm afternoon daylight, hinoki wood beams, and a low black lacquer tea table"
+      }
+    ]
+  },
+  {
+    "label": "🥂 奢华酒店与名媛夜宴 (Luxury Suite & High-Society Night)",
+    "options": [
+      {
+        "label": "云端夜景落地窗行政套房 (Skyline Floor-to-Ceiling Penthouse)",
+        "value": "60th-floor luxury penthouse suite at night, expansive floor-to-ceiling glass walls overlooking a glittering metropolitan skyline bokeh, warm interior bedside lamp casting soft amber reflections on the glass and polished dark marble floor"
+      },
+      {
+        "label": "黑金奢华威士忌隐秘清吧 (Black-and-Gold Speakeasy Lounge)",
+        "value": "exclusive black-and-gold speakeasy lounge, tufted dark emerald leather booth, backlit amber crystal liquor bottles on brass shelves, cut-crystal glass on a polished mahogany bar top, moody warm practical table lamp glow"
+      },
+      {
+        "label": "水晶吊灯歌剧院旋转石阶 (Grand Opera House Marble Staircase)",
+        "value": "opulent European opera house foyer with a sweeping Carrara marble grand staircase, crimson velvet carpet runner, carved stone balustrades, and warm golden bokeh from towering crystal chandeliers overhead"
+      },
+      {
+        "label": "私人游艇柚木甲板香槟日落 (Superyacht Teak Sundeck at Sunset)",
+        "value": "aft teakwood sundeck of a luxury private superyacht, cream leather sunpad lounges, chilled champagne flute on a side table, shimmering golden-orange sunset reflections dancing across the calm Mediterranean sea behind"
+      },
+      {
+        "label": "高定试衣间三面环绕镜廊 (Haute Couture Mirrored Dressing Salon)",
+        "value": "private VIP haute couture dressing salon with draped champagne-pink velvet curtains, brass-framed three-way mirrors creating subtle secondary reflections, and warm museum-grade directional track lighting"
+      },
+      {
+        "label": "胡桃木复古藏书阁真皮扶手椅 (Vintage Walnut Library & Chesterfield)",
+        "value": "classic aristocratic private study with floor-to-ceiling dark walnut bookshelves, distressed oxblood leather Chesterfield armchair, warm brass banker's lamp casting an intimate pool of amber light through floating dust motes"
+      }
+    ]
+  },
+  {
+    "label": "☕ 都市街拍与电影感霓虹 (Cinematic Urban & Cafe Vibes)",
+    "options": [
+      {
+        "label": "雨天玻璃窗畔复古咖啡馆 (Rainy Day Cozy Window Cafe · 标杆)",
+        "value": "cozy vintage coffee shop window seat on a rainy day, rain-streaked glass window pane with soft condensation, warm Edison filament pendant lamps glowing inside, blurred city street and umbrella reflections outside the window"
+      },
+      {
+        "label": "赛博雨夜霓虹潮湿街角 (Cyber-Noir Wet Neon Alleyway)",
+        "value": "rain-slicked metropolitan street corner at midnight, vibrant magenta, cyan, and warm amber neon signboards reflecting vividly in wet asphalt puddles, atmospheric street mist, cinematic shallow depth of field with anamorphic bokeh"
+      },
+      {
+        "label": "微醺蓝调复古黑胶爵士吧 (Moody Blue-Hour Vinyl Jazz Bar)",
+        "value": "intimate corner of a dimly lit vinyl jazz bar, warm neon script sign casting soft rose-amber bounce light across a brushed zinc bar counter, creamy background bokeh of vintage brass instruments and warm Edison bulbs"
+      },
+      {
+        "label": "法式梧桐树影露天咖啡座 (Parisian Sidewalk Bistro Terrace)",
+        "value": "charming Parisian sidewalk cafe terrace with woven rattan chairs and a small brass-rimmed marble bistro table, dappled afternoon sunlight filtering through sycamore leaves onto cobblestone pavement"
+      },
+      {
+        "label": "曼哈顿第五大道黄昏街景 (Manhattan Golden-Hour Avenue)",
+        "value": "iconic New York City avenue during golden hour, warm low-angle sunset light slicing between classic limestone facades, soft motion-blurred yellow cabs and glowing streetlamps in the distant background bokeh"
+      },
+      {
+        "label": "摩天大楼暮色天台微风露台 (Twilight Skyline Rooftop Terrace)",
+        "value": "open-air architectural rooftop lounge at dusk, frameless glass parapet catching the last warm tangerine glow of sunset against a deep twilight-blue city skyline, warm recessed deck lighting along the floor"
+      }
+    ]
+  },
+  {
+    "label": "🌊 阳光海岛与无边泳池度假 (Tropical Resort & Infinity Pool)",
+    "options": [
+      {
+        "label": "悬崖海景无边际泳池畔 (Cliffside Ocean Infinity Pool)",
+        "value": "luxury cliffside infinity pool edge with wet travertine stone coping merging into a deep azure ocean horizon, sparkling turquoise water caustics bouncing soft upward fill light onto the skin under bright resort sunlight"
+      },
+      {
+        "label": "黄金时刻橘子海湿润镜面沙滩 (Golden Hour Wet Mirror Beach)",
+        "value": "secluded tropical beach cove at golden hour sunset, wet dark sand acting as a warm mirror reflecting the glowing tangerine and violet sky, gentle foaming waves lapping at the shoreline"
+      },
+      {
+        "label": "马尔代夫碧海白纱木栈道水屋 (Maldives Overwater Cabana Deck)",
+        "value": "Maldives luxury overwater bungalow sun deck, sun-bleached teak walkway over crystal-clear turquoise lagoon water, billowing sheer white cabana drapes, bright tropical sunlight with natural aqua water bounce light"
+      },
+      {
+        "label": "爱琴海圣托里尼纯白拱门露台 (Santorini Whitewashed Cliff Terrace)",
+        "value": "Santorini cliffside terrace with sculpted whitewashed plaster walls and iconic cobalt-blue domes overlooking the sparkling Aegean Sea, crisp Mediterranean sunshine with soft natural white-wall bounce illumination"
+      },
+      {
+        "label": "热带棕榈半露天私密火山石温泉 (Tropical Palm Private Onsen Pool)",
+        "value": "secluded Balinese private villa plunge pool carved from dark volcanic stone, surrounded by lush glistening monstera and palm fronds, rising warm water mist pierced by golden shafts of tropical sunlight"
+      }
+    ]
+  },
+  {
+    "label": "🏮 东方美学与古韵庭院 (Oriental Aesthetics & Classical Courtyard)",
+    "options": [
+      {
+        "label": "江南烟雨雕花木窗临水茶室 (Jiangnan Rainy Carved-Wood Teahouse)",
+        "value": "antique Chinese江南 (Jiangnan) waterside teahouse with an intricately carved lattice wooden window propped open, misty rain dripping from grey tile eaves outside, warm indoor silk lantern light illuminating a celadon tea set"
+      },
+      {
+        "label": "老上海复古霓虹百乐门舞厅 (1930s Shanghai Art Deco Ballroom)",
+        "value": "1930s Old Shanghai Art Deco cabaret ballroom, geometric stained-glass wall panels, heavy burgundy velvet stage curtains, vintage brass microphone stand, and moody Wong Kar-wai style warm tungsten spotlighting"
+      },
+      {
+        "label": "红墙宫灯瑞雪古典游廊 (Imperial Crimson Wall & Lantern Corridor)",
+        "value": "classical oriental palace corridor with vermilion timber pillars and ornate painted brackets, warm glowing red silk palace lanterns hanging along the eaves, soft twilight snow drifting in the courtyard background"
+      },
+      {
+        "label": "岚山翠竹晨雾丁达尔秘境 (Arashiyama Misty Bamboo Grove)",
+        "value": "serene Kyoto Arashiyama bamboo forest at dawn, towering emerald bamboo stalks enveloped in light morning mist, diagonal golden Tyndall sunbeams filtering through the canopy onto a moss-lined stone path"
+      },
+      {
+        "label": "敦煌大漠落日流金沙丘 (Dunhuang Golden Desert Dunes at Sunset)",
+        "value": "sweeping silk-smooth golden desert sand dunes along the ancient Silk Road at sunset, wind-rippled sand ridges casting dramatic sculptural shadows under a burning amber and crimson horizon"
+      }
+    ]
+  },
+  {
+    "label": "🎾 现代艺术与运动美学空间 (Editorial Gallery & Athletic Spaces)",
+    "options": [
+      {
+        "label": "阳光镜面芭蕾普拉提形体房 (Sunlit Mirrored Ballet & Pilates Studio)",
+        "value": "airy modern ballet and reformer pilates studio, pale maple sprung wood flooring, full-wall mirror and smooth wooden ballet barre, tall industrial loft windows flooding the room with soft diffused natural daylight"
+      },
+      {
+        "label": "加州阳光复古绿网球场 (California Sunlit Green Tennis Court)",
+        "value": "classic emerald-green and terracotta outdoor tennis court with crisp white boundary lines, chain-link court fence and palm trees in soft background focus, bathed in warm California late-afternoon sunlight"
+      },
+      {
+        "label": "安藤忠雄风清水混凝土光影美术馆 (Brutalist Concrete Light-Slit Gallery)",
+        "value": "minimalist architectural art gallery with smooth fair-faced concrete walls (Tadao Ando style), a dramatic diagonal skylight slicing a crisp geometric beam of natural sunlight across the quiet space"
+      },
+      {
+        "label": "迷雾维多利亚玻璃温室植物园 (Misty Victorian Glass Conservatory)",
+        "value": "historic wrought-iron Victorian glasshouse conservatory overgrown with lush giant tropical ferns and white orchids, humid mist diffusing afternoon sunlight into a soft, dreamy luminous haze"
+      }
+    ]
+  }
+]

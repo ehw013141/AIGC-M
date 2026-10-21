@@ -1,0 +1,61 @@
+[
+  {
+    "label": "✨ 殿堂级现代插画名家 (Modern Pixiv & Illustration Masters)",
+    "options": [
+      {
+        "label": "米山舞 (Yoneyama Mai · 极致光影与流体动态)",
+        "value": "art style of Mai Yoneyama, breathtaking cinematic lighting, dynamic flowing hair strands and fabric motion, prismatic chromatic highlights, expressive luminous eyes, high-fashion modern anime aesthetic"
+      },
+      {
+        "label": "ASK (冷冽华丽/丝绸与肌肤质感)",
+        "value": "art style of ASK (pixiv), refined aristocratic elegance, delicate porcelain skin with subtle warm blush, exquisite rendering of silk, lace, and stockings, muted rich color palette, captivating gaze"
+      },
+      {
+        "label": "Tony Taka (T2 Art Works · 晶莹半透明美少女)",
+        "value": "art style of Tony Taka (Shining series), alluring bishoujo proportions, translucent pearlescent skin shading, glossy hair highlights, soft seductive eye expression, emphasis on curvy feminine silhouette"
+      },
+      {
+        "label": "京都动画 (KyoAni · 电影级空气感与澄澈瞳孔)",
+        "value": "Kyoto Animation (KyoAni) theatrical film style, ultra-detailed jeweled eyes with multi-layered reflections, soft atmospheric bloom, delicate hair physics, emotional and lifelike micro-expressions"
+      }
+    ]
+  },
+  {
+    "label": "🔥 肉感张力与韩系/游戏厚涂 (Voluptuous Game Art & High-Impact)",
+    "options": [
+      {
+        "label": "金亨泰 (Hyung-tae Kim · 剑星/NIKKE肉感光泽)",
+        "value": "art style of Hyung-tae Kim (Shift Up / Destiny Child / NIKKE), exaggerated voluptuous hourglass curves, glossy oiled skin highlights, extreme fabric tension over bust and thighs, rich semi-real thick painterly shading"
+      },
+      {
+        "label": "大暮维人 (Oh! Great · 极致透视与丝滑光泽)",
+        "value": "art style of Oh! Great (Ogure Ito), dynamic foreshortening and perspective, high-contrast glossy skin and fabric reflections, intricate lace and mechanical details, bold sensual composition"
+      },
+      {
+        "label": "碧蓝航线/尘白禁区立绘风 (Azur Lane SSR Live2D Style)",
+        "value": "premium gacha game SSR character splash art (Azur Lane / Snowbreak style), ultra-polished 2.5D rendering, lush soft-tissue volume, intricate costume accessories, dramatic rim light and particle effects"
+      }
+    ]
+  },
+  {
+    "label": "🎞️ 经典日漫黄金年代大师 (80s–90s Golden Era Masters)",
+    "options": [
+      {
+        "label": "桂正和 (Masakazu Katsura · 写实美少女与紧身衣质感)",
+        "value": "art style of Masakazu Katsura (Video Girl Ai / I\"s), delicate feminine beauty combined with anatomically grounded voluptuous curves, hyper-detailed fabric folds and spandex/cotton tension, warm romantic shading"
+      },
+      {
+        "label": "北条司 (Tsukasa Hojo · 都会御姐与80s霓虹)",
+        "value": "art style of Tsukasa Hojo (City Hunter / Cat's Eye), 1980s City Pop aesthetic, mature and glamorous female proportions, sharp expressive eyes, retro urban night atmosphere"
+      },
+      {
+        "label": "贞本义行 (Yoshiyuki Sadamoto · EVA经典赛璐璐)",
+        "value": "art style of Yoshiyuki Sadamoto, clean 90s cel-shaded aesthetic, slender yet curvy character design, crisp ink lineart, nostalgic anime film color grading"
+      },
+      {
+        "label": "CLAMP (极致华丽/繁复蕾丝与修长比例)",
+        "value": "art style of CLAMP, glamorous elongated proportions, hyper-intricate jewelry, ribbons, and gothic-romantic costume patterns, flowing hair and swirling petals"
+      }
+    ]
+  }
+]

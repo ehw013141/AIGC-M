@@ -1,0 +1,160 @@
+{
+  "models": [
+    {
+      "id": "dola-seedream-5-0-pro-260628",
+      "name": "Dola Seedream 5.0 Pro (4SToken官方NSFW · 2K精修)",
+      "provider": "volcengine",
+      "protocol": "volcengine_seedream"
+    },
+    {
+      "id": "dola-seedream-5-0-flash-260915",
+      "name": "Dola Seedream 5.0 Flash (极速高张力测试 · 15s)",
+      "provider": "volcengine",
+      "protocol": "volcengine_seedream"
+    },
+    {
+      "id": "seedream-5-0-260128",
+      "name": "Seedream 5.0 Lite (3K高清主力 · 30s)",
+      "provider": "volcengine",
+      "protocol": "volcengine_seedream"
+    },
+    {
+      "id": "seedream-4-5-251128",
+      "name": "Seedream 4.5 (4K超清大图 · 火山方舟)",
+      "provider": "volcengine",
+      "protocol": "volcengine_seedream"
+    },
+    {
+      "id": "gemini-3-pro-image-preview",
+      "name": "Gemini 3 Pro Image (Preview · 4SToken原生通道)",
+      "provider": "google",
+      "protocol": "gemini_native"
+    },
+    {
+      "id": "gemini-3-pro-image",
+      "name": "Nano Banana Pro (Gemini 3 Pro Image 正式版)",
+      "provider": "google",
+      "protocol": "gemini_native"
+    },
+    {
+      "id": "gemini-nano-banana-2.1",
+      "name": "Nano Banana 2.1 (新一代高效率模型)",
+      "provider": "google",
+      "protocol": "gemini_native"
+    },
+    {
+      "id": "gemini-3.1-flash-lite-image",
+      "name": "Nano Banana 2 Lite (1K 极速测试)",
+      "provider": "google",
+      "protocol": "gemini_native"
+    },
+    {
+      "id": "gpt-image-2.5",
+      "name": "GPT-Image 2.5 (image2.5 · 4SToken恢复渠道)",
+      "provider": "openai",
+      "protocol": "openai_images"
+    },
+    {
+      "id": "gpt-image-2",
+      "name": "GPT-Image 2.0 (image2 · OpenAI生图通道)",
+      "provider": "openai",
+      "protocol": "openai_images"
+    }
+  ],
+  "aspect_ratios": [
+    {
+      "label": "3:4 (人像写真黄金比例)",
+      "value": "3:4"
+    },
+    {
+      "label": "2:3 (经典单反竖构图)",
+      "value": "2:3"
+    },
+    {
+      "label": "4:5 (INS 社交媒体竖屏)",
+      "value": "4:5"
+    },
+    {
+      "label": "9:16 (手机全屏壁纸)",
+      "value": "9:16"
+    },
+    {
+      "label": "1:1 (方形特写/头像)",
+      "value": "1:1"
+    },
+    {
+      "label": "16:9 (电影横屏画幅)",
+      "value": "16:9"
+    },
+    {
+      "label": "21:9 (超宽银幕电影感)",
+      "value": "21:9"
+    }
+  ],
+  "shot_types": [
+    {
+      "label": "特写 (Close-up · 面部毛孔与微表情)",
+      "value": "close-up portrait, framed from shoulders up, intense focus on facial features, eyes, and natural skin micro-texture"
+    },
+    {
+      "label": "半身像 (Medium Shot · 腰部以上)",
+      "value": "medium waist-up portrait shot, framed strictly from waist/hip bone to top of head, legs and feet completely outside the frame, strong focus on upper-body curves, facial expression, and partial environment context"
+    },
+    {
+      "label": "七分身 (American Shot / Mid-Thigh · 曲线黄金构图)",
+      "value": "mid-thigh crop (American cowboy shot), framed strictly from mid-thigh to top of head, bottom edge of canvas cuts horizontally across the mid-thighs above the knees, knees and calves and feet strictly outside the bottom frame edge, strong subject presence showcasing complete torso and hip S-curve with partial environment context"
+    },
+    {
+      "label": "全身照 (Full Body · 顶天立地含鞋履)",
+      "value": "full body shot, head-to-toe framing, entire figure and footwear clearly visible and grounded on the floor"
+    },
+    {
+      "label": "远景环境人像 (Wide Establishing Shot)",
+      "value": "wide establishing shot, full figure within expansive architectural or natural scenery, environment-first composition"
+    }
+  ],
+  "body_types": [
+    {
+      "label": "默认 (标准匀称)",
+      "value": "balanced feminine build with natural anatomical proportions and smooth waist-to-hip transition"
+    },
+    {
+      "label": "纤细 (Slim · 苗条立体标杆)",
+      "value": "slender, finely-boned East Asian female build with delicate shoulders, a narrow ribcage, and a tightly cinched waistline, creating high-contrast 3D upper-body curvature without excess body fat"
+    },
+    {
+      "label": "丰满 (Plump · 亚洲丰满型标准)",
+      "value": "full-figured, top-heavy hourglass East Asian physique with a narrow ribcage and a tightly cinched waist contrasting sharply against a prominent, heavy bustline and rounded hips; lush, supple soft-tissue fullness with clear gravitational weight and zero athletic flatness"
+    },
+    {
+      "label": "健壮 (Muscular · 健美紧致线条)",
+      "value": "toned athletic feminine physique, sculpted core with visible abs definition, firm glutes and defined thigh lines, strong yet curvy silhouette"
+    }
+  ],
+  "cup_sizes": [
+    {
+      "label": "A Cup (小巧玲珑)",
+      "value": "petite A-cup bust volume, gentle low-profile chest contour staying close to the ribcage plane, subtle fabric drape"
+    },
+    {
+      "label": "B Cup (自然柔美)",
+      "value": "modest B-cup bust volume, natural rounded chest contour with light underbust shadow and gentle fabric tension"
+    },
+    {
+      "label": "C Cup (标准丰盈 · 苗条立体标杆)",
+      "value": "distinctly full C-cup bust volume projecting clearly forward from a slender ribcage (waist-to-chest depth ratio ~0.62); rounded hemispherical upper-body curves with a crisp underbust shadow crease, visible vertical knit/fabric stretch across the chest apex, and clear 3D separation between chest and narrow waist"
+    },
+    {
+      "label": "D Cup (饱满傲人 · 亚洲丰满标杆)",
+      "value": "prominent, heavy D-cup to E-cup bust volume with dramatic forward projection and subtle lateral fullness extending slightly beyond the narrow ribcage boundary (waist-to-chest profile depth ratio ~0.52); pronounced hemispherical upper-chest swell, deep natural shadow in the central cleavage and underbust fold, strong outward fabric tension pulling taut across the chest apex and tapering sharply into the cinched waist"
+    },
+    {
+      "label": "E Cup (深邃宏大 · 极致曲线)",
+      "value": "voluminous, heavy E-cup bust mass with commanding forward and lateral hemisphere projection over a narrow waist (waist-to-chest profile depth ratio ~0.46); deep gravitational underbust crease and dark occlusion shadow, high-tension radial stretch folds across the garment bodice, unmistakable top-heavy hourglass silhouette"
+    },
+    {
+      "label": "G Cup (视觉统治 · 极限张力)",
+      "value": "extraordinarily large, heavy G-cup bust volume dominating the upper torso silhouette (waist-to-chest profile depth ratio ~0.42); extreme forward projection and lateral hemispherical overflow beyond the ribcage frame, deep gravitational sag and heavy underbust contact shadow, maximum fabric strain and seam distortion across the chest"
+    }
+  ]
+}

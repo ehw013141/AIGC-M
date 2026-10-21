@@ -1,0 +1,36 @@
+[
+  {
+    "label": "🎨 核心上色与立体渲染 (Core Shading & 2.5D Volume)",
+    "options": [
+      {
+        "label": "2.5D 旗舰半厚涂光泽渲染 (2.5D Glossy Cel-Painterly · 推荐)",
+        "value": "hybrid 2.5D cel-painterly rendering, ultra-clean variable-weight lineart combined with smooth three-dimensional soft-tissue gradients, subsurface skin blush, and crisp specular highlights on bust and stockings"
+      },
+      {
+        "label": "高精度赛璐璐动画电影上色 (Theatrical Cel Shading)",
+        "value": "high-budget theatrical anime cel shading, razor-sharp lineart, multi-layered shadow planes (1-shadow and 2-shadow depth), vibrant color separation, and luminous ambient occlusion"
+      },
+      {
+        "label": "韩系重彩油画感厚涂 (Rich Impasto Game Painting)",
+        "value": "rich painterly digital illustration, blended volumetric brushwork, strong three-dimensional form modeling, warm glowing skin tones, and high-contrast specular reflections"
+      }
+    ]
+  },
+  {
+    "label": "🖌️ 艺术笔触与特殊质感 (Artistic & Textural Media)",
+    "options": [
+      {
+        "label": "透明感水彩轻染 (Luminous Watercolor Wash)",
+        "value": "delicate anime watercolor illustration, translucent pastel color washes, soft bleeding edges, fine ink outlines, and airy light diffusion"
+      },
+      {
+        "label": "水墨飞白概念原画 (Sumi-e Ink & Splash Concept)",
+        "value": "expressive sumi-e ink wash combined with sharp character rendering, dynamic calligraphic brush strokes and artistic color splashes"
+      },
+      {
+        "label": "高饱和波普撞色线稿 (Vibrant Pop-Art Halftone)",
+        "value": "bold graphic anime illustration, heavy black ink shadows, vibrant neon color blocks, and subtle manga halftone screen textures"
+      }
+    ]
+  }
+]
