@@ -1,5 +1,87 @@
 [
   {
+    "label": "🏠 真实日常与市井生活 (Everyday Grounded & Lived-In)",
+    "options": [
+      {
+        "label": "老小区单元楼下梧桐树影步道 (Quiet Old Residential Walkway)",
+        "value": "quiet older urban residential neighborhood footpath lined with mature plane trees and weathered concrete curbs, parked electric scooters and worn brick apartment buildings in the background, soft natural afternoon daylight filtering through leaves"
+      },
+      {
+        "label": "居民区菜场外的清晨街角 (Morning Neighborhood Market Corner)",
+        "value": "ordinary neighborhood street corner outside a local produce market in the morning, faded blue fabric awnings, stacked plastic fruit crates near a small convenience shop entrance, soft angled morning sunlight across worn concrete pavement"
+      },
+      {
+        "label": "城郊江堤防洪道与芦苇斜坡 (Suburban Riverside Embankment)",
+        "value": "quiet uncrowded suburban riverside concrete embankment path with a weathered metal guardrail, wild reeds and grass growing along the stone slope beside a calm grey-green river, distant residential high-rises under soft late-afternoon haze"
+      },
+      {
+        "label": "商超露天顶层停车场黄昏空位 (Mall Rooftop Parking Deck at Dusk)",
+        "value": "quiet open-air rooftop parking deck of a neighborhood shopping mall at dusk, weathered grey concrete with faded white parking lines, painted steel safety railings, scattered compact cars, and warm yellow pole lamps glowing against a pale twilight sky"
+      },
+      {
+        "label": "老街公交站台与树荫人行天桥 (Everyday Bus Stop & Shaded Overpass)",
+        "value": "ordinary city sidewalk beside a plain metal-and-glass bus shelter and concrete pedestrian overpass stairs, small weathered neighborhood storefronts across the road, dappled street-tree shade across sunlit asphalt"
+      },
+      {
+        "label": "烟火气居家小客厅与布艺沙发 (Lived-In Apartment Living Room)",
+        "value": "ordinary lived-in modern East Asian apartment living room, slightly rumpled light-grey fabric sofa with a folded knit throw, wooden coffee table holding ceramic mugs and daily clutter, sheer white balcony curtain diffusing soft afternoon daylight"
+      },
+      {
+        "label": "普通住宅封闭阳台与绿植窗台 (Everyday Residential Balcony)",
+        "value": "small enclosed residential apartment balcony with light ceramic floor tiles, terracotta pots of pothos and succulents along the aluminum window sill, a folding laundry rack tucked off to one side, bright diffused afternoon daylight through sliding glass windows"
+      },
+      {
+        "label": "社区老字号面馆靠窗卡座 (Local Neighborhood Noodle Shop)",
+        "value": "humble neighborhood noodle shop interior during quiet afternoon hours, clean wood-laminate table with a chopstick box, chili oil jar, and tissue dispenser, pale tiled wall and frosted street-facing window letting in soft natural daylight"
+      },
+      {
+        "label": "深夜24小时便利店玻璃窗吧台 (24-Hour Convenience Store Counter)",
+        "value": "quiet 24-hour neighborhood convenience store interior at night, narrow white laminate window counter with metal stools facing the glass storefront, neatly stocked snack aisles and cool overhead fluorescent light balanced by warm streetlamp glow outside"
+      },
+      {
+        "label": "老式居民楼带绿植的楼梯间转角 (Old Apartment Stairwell Landing)",
+        "value": "quiet concrete stairwell landing inside a 1990s residential apartment building, pale-green painted lower wall dado and worn terrazzo steps, simple iron handrail, potted plants resting beside a dusty steel-framed casement window with directional daylight"
+      }
+    ]
+  },
+  {
+    "label": "🍍日常镜面与玻璃反射空间 (Everyday Mirrors & Glass)",
+    "options": [
+      {
+        "label": "普通写字楼/住宅拉丝不锈钢电梯间 (Everyday Stainless Elevator)",
+        "value": "ordinary modern office or residential building elevator interior with matte brushed hairline stainless steel walls, horizontal metal handrails, a plain floor-button panel, a small framed property notice on the side wall, light-grey speckled floor tiles, and neutral-white overhead LED ceiling panel lighting"
+      },
+      {
+        "label": "社区商业健身房哑铃区大镜墙 (Everyday Neighborhood Gym Mirror Wall)",
+        "value": "ordinary neighborhood commercial gym interior during quiet daytime hours, worn matte dark-grey rubber flooring, free-weight dumbbell racks and an adjustable weight bench along the mirrored wall, a water bottle and gym tote resting near the baseboard, neutral overhead ceiling lights mixed with soft daylight through slatted windows"
+      },
+      {
+        "label": "成人舞蹈/瑜伽小教室木地板镜墙 (Everyday Yoga & Dance Practice Studio)",
+        "value": "plain neighborhood yoga and dance practice studio interior with lightly scuffed pale maple floorboards, rolled navy and grey yoga mats with foam rollers stacked neatly by the wall, a wall-mounted air conditioner and simple storage cubbies, sheer white curtains over aluminum windows diffusing soft natural daylight"
+      },
+      {
+        "label": "居家卧室/玄关落地穿衣镜角落 (Lived-In Apartment Floor Mirror Corner)",
+        "value": "ordinary lived-in East Asian apartment bedroom corner beside a slim-framed full-length floor mirror leaning against a matte off-white wall, slightly ajar wooden wardrobe door, a simple coat rack with everyday jackets, a low wooden stool and casual sneakers near the baseboard, soft natural afternoon window daylight"
+      },
+      {
+        "label": "现代公寓洗手台镜柜干区 (Everyday Apartment Bathroom Vanity)",
+        "value": "ordinary modern East Asian apartment bathroom vanity area with matte light-grey ceramic wall tiles, a clean white ceramic sink counter holding everyday facial cleanser, an electric toothbrush, hand cream, and a folded cotton hand towel, illuminated by neutral-white vanity mirror LED backlighting"
+      },
+      {
+        "label": "平价快时尚商场试衣间 (Everyday Mall Fitting Room)",
+        "value": "plain everyday retail clothing store fitting room interior with a matte beige fabric privacy curtain, light wood-laminate partition walls, metal wall hooks holding a spare jacket and paper shopping bag, a small simple stool in the corner, and straightforward neutral-white recessed mall ceiling downlights"
+      },
+      {
+        "label": "工作日写字楼镀膜玻璃外立面 (Everyday Office Glass Curtain Wall Exterior)",
+        "value": "ordinary weekday afternoon exterior sidewalk along the tinted blue-grey glass curtain wall facade of a modern office building, granite paving tiles, trimmed roadside shrubs, a few parked commuter bicycles and neighboring office blocks across the road under soft overcast-to-bright natural daylight"
+      },
+      {
+        "label": "写字楼一楼大堂落地玻璃窗侧 (Everyday Office Lobby Window Interior)",
+        "value": "ordinary modern office building ground-floor lobby interior beside tall dark-aluminum floor-to-ceiling glass windows, matte pale stone flooring, potted indoor palms and a corner of a self-service coffee kiosk in the background, outdoor courtyard trees and passing commuters faintly visible outside under balanced natural daylight"
+      }
+    ]
+  },
+  {
     "label": "🛏️ 纯欲私房与静谧居家 (Intimate Boudoir & Cozy Domestic)",
     "options": [
       {
@@ -66,11 +148,11 @@
       },
       {
         "label": "赛博雨夜霓虹潮湿街角 (Cyber-Noir Wet Neon Alleyway)",
-        "value": "rain-slicked metropolitan street corner at midnight, vibrant magenta, cyan, and warm amber neon signboards reflecting vividly in wet asphalt puddles, atmospheric street mist, cinematic shallow depth of field with anamorphic bokeh"
+        "value": "rain-slicked metropolitan street corner at midnight, vibrant magenta, cyan, and warm amber neon signboards reflecting vividly in wet asphalt puddles, atmospheric street mist, distant city street lights glowing softly in the rainy night background"
       },
       {
         "label": "微醺蓝调复古黑胶爵士吧 (Moody Blue-Hour Vinyl Jazz Bar)",
-        "value": "intimate corner of a dimly lit vinyl jazz bar, warm neon script sign casting soft rose-amber bounce light across a brushed zinc bar counter, creamy background bokeh of vintage brass instruments and warm Edison bulbs"
+        "value": "intimate corner of a dimly lit vinyl jazz bar, warm neon script sign casting soft rose-amber bounce light across a brushed zinc bar counter, vintage brass instruments and warm Edison bulbs visible in the dimly lit background"
       },
       {
         "label": "法式梧桐树影露天咖啡座 (Parisian Sidewalk Bistro Terrace)",
@@ -116,7 +198,7 @@
     "options": [
       {
         "label": "江南烟雨雕花木窗临水茶室 (Jiangnan Rainy Carved-Wood Teahouse)",
-        "value": "antique Chinese江南 (Jiangnan) waterside teahouse with an intricately carved lattice wooden window propped open, misty rain dripping from grey tile eaves outside, warm indoor silk lantern light illuminating a celadon tea set"
+        "value": "antique Jiangnan waterside teahouse with an intricately carved lattice wooden window propped open, misty rain dripping from grey tile eaves outside, warm indoor silk lantern light illuminating a celadon tea set"
       },
       {
         "label": "老上海复古霓虹百乐门舞厅 (1930s Shanghai Art Deco Ballroom)",
@@ -154,6 +236,81 @@
       {
         "label": "迷雾维多利亚玻璃温室植物园 (Misty Victorian Glass Conservatory)",
         "value": "historic wrought-iron Victorian glasshouse conservatory overgrown with lush giant tropical ferns and white orchids, humid mist diffusing afternoon sunlight into a soft, dreamy luminous haze"
+      }
+    ]
+  },
+  {
+    "label": "🌍 异域与传统古建实景 (World Heritage & Cultural Landmarks)",
+    "options": [
+      {
+        "label": "首尔北村韩屋石墙古巷 (Seoul Bukchon Hanok Stone Alley)",
+        "value": "narrow stone-walled alley in a preserved hanok neighborhood, layered grey roof tiles, dark timber eaves and weathered granite blocks, quiet morning light raking across rough plaster, small potted plants and worn stone steps under a pale overcast sky"
+      },
+      {
+        "label": "京都祇园花见小路暮色木町 (Kyoto Gion Twilight Machiya Street)",
+        "value": "twilight machiya street in Gion with dark wooden lattice facades, polished stone paving, hanging paper lanterns and low warm shop light spilling onto the ground, distant wooden eaves and quiet alley shadows under a deep blue evening sky"
+      },
+      {
+        "label": "黔东南苗寨吊脚楼风雨桥 (Guizhou Miao Wooden Stilted Village Bridge)",
+        "value": "Guizhou Miao village with timber stilted houses, layered grey tile roofs and a covered wind-and-rain bridge, weathered wooden columns, stone paths and carved railings, soft misty daylight filtering through surrounding green hills and damp moss"
+      },
+      {
+        "label": "斋浦尔粉红砂岩宫殿雕花回廊 (Jaipur Sandstone Palace Carved Colonnade)",
+        "value": "Jaipur palace carved sandstone colonnade with pink-orange stone pillars, scalloped arches and fine lattice screens, worn marble floor inlaid with subtle patterns, warm late-afternoon sun entering through open arches and casting long geometric shadows across the corridor"
+      },
+      {
+        "label": "苏格兰爱丁堡老城石阶雾巷 (Edinburgh Old Town Misty Cobblestone Steps)",
+        "value": "Edinburgh old town cobblestone steps rising between weathered stone tenements, damp grey facades, iron railings and worn granite kerbs, thin mist softening the distant rooflines, cool overcast daylight with faint warm window glow in the lower alley"
+      },
+      {
+        "label": "塞维利亚安达卢西亚瓷砖阳光庭院 (Seville Andalusian Tiled Courtyard)",
+        "value": "Seville Andalusian courtyard with patterned ceramic tiles, whitewashed arches and a central stone fountain, orange trees in terracotta pots and painted wooden shutters, bright midday sun falling across glazed tiles and creating sharp shadow patterns on the warm walls"
+      }
+    ]
+  },
+  {
+    "label": "✨ 红毯T台与秀场空间 (Red Carpet, Runway & Backstage)",
+    "options": [
+      {
+        "label": "电影节红毯闪光灯媒体墙阶梯 (Film Festival Red Carpet & Press Wall)",
+        "value": "evening film festival red carpet laid across a wide stone staircase, a bank of press cameras and microphones behind low barriers, camera flash bursts reflecting on polished steps, dark velvet rope posts and warm event lighting against a deep blue night sky"
+      },
+      {
+        "label": "暗场时装周高定秀场光束T台 (Darkened Haute Couture Fashion Runway)",
+        "value": "darkened indoor runway with a long black catwalk, overhead truss spotlights cutting narrow beams through light haze, rows of low-lit seating and matte black backdrops, reflective floor panels catching cold white and faint amber highlights"
+      },
+      {
+        "label": "时装周后台化妆镜台候场区 (Fashion Week Backstage Vanity Mirrors)",
+        "value": "indoor backstage dressing area with a long row of vanity mirrors, warm incandescent vanity bulbs, garment racks of hanging looks, scattered makeup brushes and folded towels on worn wooden counters, cables and flight cases along the wall under soft practical light"
+      },
+      {
+        "label": "奢侈品高定艺术展馆大理石长廊 (Luxury Couture Exhibition Marble Hall)",
+        "value": "indoor exhibition gallery with a long marble colonnade, pale veined stone columns and polished terrazzo floor, minimal plinths and framed couture displays, soft track lighting and diffused daylight from a high clerestory washing the quiet hall"
+      },
+      {
+        "label": "颁奖礼晚宴烛光香槟宴会厅外廊 (Awards Gala Champagne Reception Terrace)",
+        "value": "evening gala terrace outside a grand ballroom, warm chandelier and candle glow spilling through tall French doors, low cocktail tables with champagne glasses, carved stone balustrades and clipped hedges under a deep blue night sky"
+      }
+    ]
+  },
+  {
+    "label": "🎭 漫展影棚与主题实景 (Cosplay Convention, Studio & Themed Sets)",
+    "options": [
+      {
+        "label": "二次元漫展场馆自然光落地窗外廊 (Anime Convention Hall Daylight Concourse)",
+        "value": "indoor convention exhibition hall with a tall glass concourse, broad daylight flooding through floor-to-ceiling windows, polished concrete floor, scattered booths and fabric banners, metal railings and wide stairways under a high exposed ceiling"
+      },
+      {
+        "label": "哥特古堡石砌拱门与彩色玻璃窗 (Gothic Stone Castle Arch & Stained Glass)",
+        "value": "stone castle arch with a pointed vault and stained glass window, damp grey masonry, iron hinges and worn flagstone floor, dim interior light filtered through colored glass, faint candle glow and deep shadow in the corners"
+      },
+      {
+        "label": "复古工业风红砖齿轮蒸汽机房 (Vintage Brick & Brass Steampunk Boiler Room)",
+        "value": "brick industrial warehouse with exposed brass pipes, riveted steel tanks and large gear wheels, warm practical Edison lamps hanging from timber beams, worn concrete floor with oil stains and scattered copper fittings in the dim space"
+      },
+      {
+        "label": "极简纯色无影墙自然光人像影棚 (Minimalist Cyclorama Daylight Photo Studio)",
+        "value": "minimalist indoor photo studio with a smooth matte off-white cyclorama wall curving into the floor, large north-facing window daylight, a simple wooden stool and a few sandbags at the edge, soft even illumination and quiet neutral shadows"
       }
     ]
   }

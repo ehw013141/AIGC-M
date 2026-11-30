@@ -1,64 +1,16 @@
 {
   "models": [
     {
-      "id": "dola-seedream-5-0-pro-260628",
-      "name": "Dola Seedream 5.0 Pro (4SToken官方NSFW · 2K精修)",
+      "id": "doubao-seedream-5-5-261028",
+      "name": "Doubao Seedream 5.5 (旗舰 · 多轮一致性 / 原生RGBA / 99图层OCR)",
       "provider": "volcengine",
-      "protocol": "volcengine_seedream"
+      "protocol": "volcengine_ark"
     },
     {
-      "id": "dola-seedream-5-0-flash-260915",
-      "name": "Dola Seedream 5.0 Flash (极速高张力测试 · 15s)",
+      "id": "doubao-seedream-5-0-pro-260628",
+      "name": "Doubao Seedream 5.0 Pro (高画质主力 · 2K精修)",
       "provider": "volcengine",
-      "protocol": "volcengine_seedream"
-    },
-    {
-      "id": "seedream-5-0-260128",
-      "name": "Seedream 5.0 Lite (3K高清主力 · 30s)",
-      "provider": "volcengine",
-      "protocol": "volcengine_seedream"
-    },
-    {
-      "id": "seedream-4-5-251128",
-      "name": "Seedream 4.5 (4K超清大图 · 火山方舟)",
-      "provider": "volcengine",
-      "protocol": "volcengine_seedream"
-    },
-    {
-      "id": "gemini-3-pro-image-preview",
-      "name": "Gemini 3 Pro Image (Preview · 4SToken原生通道)",
-      "provider": "google",
-      "protocol": "gemini_native"
-    },
-    {
-      "id": "gemini-3-pro-image",
-      "name": "Nano Banana Pro (Gemini 3 Pro Image 正式版)",
-      "provider": "google",
-      "protocol": "gemini_native"
-    },
-    {
-      "id": "gemini-nano-banana-2.1",
-      "name": "Nano Banana 2.1 (新一代高效率模型)",
-      "provider": "google",
-      "protocol": "gemini_native"
-    },
-    {
-      "id": "gemini-3.1-flash-lite-image",
-      "name": "Nano Banana 2 Lite (1K 极速测试)",
-      "provider": "google",
-      "protocol": "gemini_native"
-    },
-    {
-      "id": "gpt-image-2.5",
-      "name": "GPT-Image 2.5 (image2.5 · 4SToken恢复渠道)",
-      "provider": "openai",
-      "protocol": "openai_images"
-    },
-    {
-      "id": "gpt-image-2",
-      "name": "GPT-Image 2.0 (image2 · OpenAI生图通道)",
-      "provider": "openai",
-      "protocol": "openai_images"
+      "protocol": "volcengine_ark"
     }
   ],
   "aspect_ratios": [
@@ -115,46 +67,80 @@
   ],
   "body_types": [
     {
-      "label": "默认 (标准匀称)",
-      "value": "balanced feminine build with natural anatomical proportions and smooth waist-to-hip transition"
+      "label": "纤细匀称 (East Asian Slim · 默认推荐)",
+      "value": "slender, finely-boned East Asian build with delicate shoulders, slim arms, a narrow ribcage, and a slim tapered waist without excess body fat"
     },
     {
-      "label": "纤细 (Slim · 苗条立体标杆)",
-      "value": "slender, finely-boned East Asian female build with delicate shoulders, a narrow ribcage, and a tightly cinched waistline, creating high-contrast 3D upper-body curvature without excess body fat"
+      "label": "清冷骨感 (Petite Slim · 纤薄修长)",
+      "value": "petite, ultra-slender East Asian frame with narrow shoulders, visible delicate collarbones, long slim limbs, and a tightly cinched narrow waist"
     },
     {
-      "label": "丰满 (Plump · 亚洲丰满型标准)",
-      "value": "full-figured, top-heavy hourglass East Asian physique with a narrow ribcage and a tightly cinched waist contrasting sharply against a prominent, heavy bustline and rounded hips; lush, supple soft-tissue fullness with clear gravitational weight and zero athletic flatness"
+      "label": "柔美丰盈 (Soft Feminine · 细腰微润不显胖)",
+      "value": "soft feminine East Asian physique with slim-to-soft arms, gently rounded shoulders, a narrow tapered waist, and softly rounded hips without excess heaviness"
     },
     {
-      "label": "健壮 (Muscular · 健美紧致线条)",
-      "value": "toned athletic feminine physique, sculpted core with visible abs definition, firm glutes and defined thigh lines, strong yet curvy silhouette"
+      "label": "普拉提紧致 (Toned Pilates · 修长线条)",
+      "value": "lean, toned East Asian Pilates physique with sleek slender arms, a flat defined waist, firm rounded glutes, and long lean legs"
     }
   ],
   "cup_sizes": [
     {
-      "label": "A Cup (小巧玲珑)",
-      "value": "petite A-cup bust volume, gentle low-profile chest contour staying close to the ribcage plane, subtle fabric drape"
+      "label": "轻盈贴身 (约 A)",
+      "value": "minimal, low-profile chest volume staying close to the narrow ribcage with a gentle flat slope and smooth relaxed fabric drape"
     },
     {
-      "label": "B Cup (自然柔美)",
-      "value": "modest B-cup bust volume, natural rounded chest contour with light underbust shadow and gentle fabric tension"
+      "label": "自然小巧 (约 B)",
+      "value": "modest, compact chest volume with a gentle rounded forward contour, faint underbust shadow, and soft natural fabric drape"
     },
     {
-      "label": "C Cup (标准丰盈 · 苗条立体标杆)",
-      "value": "distinctly full C-cup bust volume projecting clearly forward from a slender ribcage (waist-to-chest depth ratio ~0.62); rounded hemispherical upper-body curves with a crisp underbust shadow crease, visible vertical knit/fabric stretch across the chest apex, and clear 3D separation between chest and narrow waist"
+      "label": "标准立体 (约 C)",
+      "value": "medium-full bust volume projecting cleanly forward from a narrow ribcage, rounded lower curve with a soft underbust shadow, fabric following the chest contour neatly into the waist"
     },
     {
-      "label": "D Cup (饱满傲人 · 亚洲丰满标杆)",
-      "value": "prominent, heavy D-cup to E-cup bust volume with dramatic forward projection and subtle lateral fullness extending slightly beyond the narrow ribcage boundary (waist-to-chest profile depth ratio ~0.52); pronounced hemispherical upper-chest swell, deep natural shadow in the central cleavage and underbust fold, strong outward fabric tension pulling taut across the chest apex and tapering sharply into the cinched waist"
+      "label": "饱满前突 (约 D)",
+      "value": "generous, high-volume bust with pronounced forward projection and visible side-chest fullness extending slightly past the narrow ribcage, noticeable natural weight with a crisp underbust shadow, fabric drawing cleanly over the chest into a narrow waist"
     },
     {
-      "label": "E Cup (深邃宏大 · 极致曲线)",
-      "value": "voluminous, heavy E-cup bust mass with commanding forward and lateral hemisphere projection over a narrow waist (waist-to-chest profile depth ratio ~0.46); deep gravitational underbust crease and dark occlusion shadow, high-tension radial stretch folds across the garment bodice, unmistakable top-heavy hourglass silhouette"
+      "label": "丰盈高体量 (约 E)",
+      "value": "abundant, heavy-volume bust with deep forward and lateral projection clearly extending beyond the narrow torso line, distinct gravitational weight with a deep underbust shadow fold, strong fabric tension tapering sharply into the narrow waist"
     },
     {
-      "label": "G Cup (视觉统治 · 极限张力)",
-      "value": "extraordinarily large, heavy G-cup bust volume dominating the upper torso silhouette (waist-to-chest profile depth ratio ~0.42); extreme forward projection and lateral hemispherical overflow beyond the ribcage frame, deep gravitational sag and heavy underbust contact shadow, maximum fabric strain and seam distortion across the chest"
+      "label": "极致高体量 (约 F+)",
+      "value": "very large, ultra-voluminous bust dominating the upper-body profile with deep forward and lateral rounded projection well beyond the narrow ribcage, heavy gravitational drop with a deep underbust shadow, taut garment tension across the chest"
+    }
+  ],
+  "compositions": [
+    {
+      "label": "三分法偏轴构图 (Rule of Thirds · 黄金偏置留白)",
+      "value": "asymmetric rule-of-thirds composition; position the subject strictly off-center along the left or right vertical third line (at the 1/3 horizontal axis), leaving expressive negative space on the opposite side of the frame to showcase environmental depth"
+    },
+    {
+      "label": "经典居中构图 (Center Balanced · 稳定对称)",
+      "value": "classic balanced center composition, subject positioned along the central vertical axis with harmonious framing"
+    },
+    {
+      "label": "视线留白电影构图 (Cinematic Lead Room · 情绪呼吸感)",
+      "value": "cinematic lead-room framing; place the subject off-center toward one lateral edge of the canvas, opening expansive atmospheric negative space in the direction of her gaze and torso orientation"
+    },
+    {
+      "label": "前景虚化框景构图 (Foreground Bokeh · 偷拍纵深感)",
+      "value": "layered depth-of-field framing with soft foreground occlusion; shoot past out-of-focus foreground elements on one side of the frame (such as a doorway edge, sheer curtain, foliage, or warm glass reflection) to frame the off-center subject with three-dimensional depth"
+    },
+    {
+      "label": "对角线动态张力 (Diagonal Tension · 破除垂直呆板)",
+      "value": "dynamic diagonal composition; align the subject's posture, limb extension, and background architectural perspective along a sweeping diagonal axis across the frame, breaking static vertical symmetry"
+    },
+    {
+      "label": "斐波那契黄金螺旋 (Golden Ratio Spiral · 杂志大片)",
+      "value": "editorial Golden Ratio (Fibonacci spiral) composition; anchor the subject's face and upper-body focal point at the off-center golden spiral convergence, with environmental light and leading lines curving organically toward her"
+    },
+    {
+      "label": "负空间极简留白 (Negative Space · 高级画意构图)",
+      "value": "high-fashion negative-space composition; position the subject asymmetrically in the lower-left or lower-right third, allowing rich environmental light gradients and architectural space to breathe across the frame"
+    },
+    {
+      "label": "透视引导线汇聚 (Leading Lines · 建筑纵深牵引)",
+      "value": "architectural leading-lines composition; utilize natural scene geometry (balustrades, corridors, window frames, or light beams) converging diagonally toward the off-center subject"
     }
   ]
 }

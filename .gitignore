@@ -12,3 +12,15 @@ npm-debug.log*
 # Mac/Windows system files
 .DS_Store
 Thumbs.db
+_ai_audit/
+output/
+
+# --- agent / tooling config (not required at runtime) ---
+.opencode/
+sync_ai_audit.ps1
+
+# --- frontend build output (vite outDir ../public) ---
+public/
+
+# --- editor ---
+.vscode/

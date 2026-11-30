@@ -1,10 +1,15 @@
 import asyncio
 import base64
+from datetime import datetime
 import json
+import logging
 import os
 import re
+import secrets
+import struct
+import zlib
 from contextlib import asynccontextmanager
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Literal, Optional, Tuple
 
 import requests
 from dotenv import load_dotenv
@@ -21,15 +26,85 @@ except ImportError:
 
 load_dotenv()
 
+try:
+    from .deepseek_prior import (
+        CompileContrastBRequest,
+        DeconstructImageRequest,
+        DeconstructItemRequest,
+        DeconstructSceneRequest,
+        WardrobeArbitrateRequest,
+        WardrobeSlotKey,
+        XhsCopyRequest,
+        arbitrate_wardrobe_prior,
+        compile_contrast_b_prompt,
+        deconstruct_scene_asset,
+        deconstruct_wardrobe_image,
+        deconstruct_wardrobe_item,
+        generate_xhs_copy,
+    )
+except ImportError:
+    from deepseek_prior import (
+        CompileContrastBRequest,
+        DeconstructImageRequest,
+        DeconstructItemRequest,
+        DeconstructSceneRequest,
+        WardrobeArbitrateRequest,
+        WardrobeSlotKey,
+        XhsCopyRequest,
+        arbitrate_wardrobe_prior,
+        compile_contrast_b_prompt,
+        deconstruct_scene_asset,
+        deconstruct_wardrobe_image,
+        deconstruct_wardrobe_item,
+        generate_xhs_copy,
+    )
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(BASE_DIR)
 DATA_ROOT = os.path.join(BASE_DIR, "data")
 PUBLIC_DIR = os.path.join(PROJECT_ROOT, "public")
+OUTPUT_DIR = os.path.join(PROJECT_ROOT, "output")
 
-# 4SToken AI Gateway 默认网关根地址（参见 https://www.4stoken.cn/docs）
-DEFAULT_4STOKEN_BASE_URL = "https://api.4stoken.cn"
-
+# 火山方舟官方 API 默认根地址（文档：https://ark.cn-beijing.volces.com/api/v3/images/generations）
+DEFAULT_ARK_BASE_URL = "https://ark.cn-beijing.volces.com"
+DEFAULT_ARK_MODEL = "doubao-seedream-5-5-261028"
+logger = logging.getLogger("aigc-m")
 http_client = None
+
+SESSION_USAGE: Dict[str, Any] = {
+    "ark": {"requests": 0, "images": 0, "last_model": ""},
+    "deepseek": {
+        "requests": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "cached_tokens": 0,
+        "total_tokens": 0,
+        "last_model": "",
+    },
+}
+
+
+def _record_deepseek_usage(resp_dict: Any) -> None:
+    if not isinstance(resp_dict, dict):
+        return
+    usage = resp_dict.get("usage")
+    status = resp_dict.get("status")
+    # 仅在真正请求上游产生用量或成功/触发后置门禁时计数，防止本地报错或未配 Key 虚增调用次数
+    if not isinstance(usage, dict) and status not in ("success", "blocked_by_guard"):
+        return
+    SESSION_USAGE["deepseek"]["requests"] += 1
+    if resp_dict.get("model"):
+        SESSION_USAGE["deepseek"]["last_model"] = str(resp_dict["model"])
+    if isinstance(usage, dict):
+        SESSION_USAGE["deepseek"]["prompt_tokens"] += int(usage.get("prompt_tokens") or 0)
+        SESSION_USAGE["deepseek"]["completion_tokens"] += int(usage.get("completion_tokens") or 0)
+        SESSION_USAGE["deepseek"]["total_tokens"] += int(usage.get("total_tokens") or 0)
+        cached = (
+            usage.get("prompt_cache_hit_tokens")
+            or (usage.get("prompt_tokens_details") or {}).get("cached_tokens")
+            or 0
+        )
+        SESSION_USAGE["deepseek"]["cached_tokens"] += int(cached)
 
 
 @asynccontextmanager
@@ -44,12 +119,12 @@ async def lifespan(app: FastAPI):
         await http_client.aclose()
 
 
-app = FastAPI(title="AIGC-M API (4SToken Multi-Protocol Gateway)", version="0.2.2", lifespan=lifespan)
+app = FastAPI(title="AIGC-M API (Volcengine Ark Official Gateway)", version="0.3.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -68,30 +143,26 @@ def load_json(relative_path: str):
 
 def normalize_gateway_root(raw_url: str) -> str:
     """
-    将 .env 中的网关地址规范化为根域名（例如 https://api.4stoken.cn 或 https://www.4stoken.cn），
-    自动剥离末尾可能误带的 /v1、/api/v3 或 /v1beta，确保四大协议路径拼接绝对准确。
+    将 .env 中的火山方舟地址规范化为根域名（默认 https://ark.cn-beijing.volces.com），
+    自动剥离末尾可能附带的 /api/v3 或 /v1，确保 /api/v3/images/generations 拼接准确。
     """
-    u = (raw_url or DEFAULT_4STOKEN_BASE_URL).strip().rstrip("/")
-    for suffix in ("/api/v3", "/v1beta", "/v1"):
+    u = (raw_url or DEFAULT_ARK_BASE_URL).strip().rstrip("/")
+    for suffix in ("/api/v3/images/generations", "/api/v3", "/v1beta", "/v1"):
         if u.endswith(suffix):
             u = u[: -len(suffix)].rstrip("/")
-    return u or DEFAULT_4STOKEN_BASE_URL
+    return u or DEFAULT_ARK_BASE_URL
 
 
 def get_gateway_credentials() -> Tuple[str, Optional[str]]:
     """
-    同时兼容 FOURSTOKEN_API_URL / GEMINI_API_URL 与 FOURSTOKEN_API_KEY / GEMINI_API_KEY。
+    优先读取火山方舟官方环境变量 ARK_BASE_URL / ARK_API_KEY。
     """
     raw_url = (
-        os.getenv("FOURSTOKEN_API_URL")
-        or os.getenv("GEMINI_API_URL")
-        or DEFAULT_4STOKEN_BASE_URL
+        os.getenv("ARK_BASE_URL")
+        or os.getenv("VOLCENGINE_ARK_API_URL")
+        or DEFAULT_ARK_BASE_URL
     )
-    api_key = (
-        os.getenv("FOURSTOKEN_API_KEY")
-        or os.getenv("GEMINI_API_KEY")
-        or os.getenv("OPENAI_API_KEY")
-    )
+    api_key = os.getenv("ARK_API_KEY") or os.getenv("VOLCENGINE_ARK_API_KEY")
     return normalize_gateway_root(raw_url), (api_key.strip() if api_key else None)
 
 
@@ -99,10 +170,10 @@ def sniff_image_mime(b64_str: str) -> Tuple[str, str]:
     raw = (b64_str or "").strip()
     mime = "image/png"
     if raw.startswith("data:") and ";base64," in raw:
-        mime = raw.split(";", 1)[0][5:]
-        raw = raw.split("base64,", 1)[1]
+        mime = raw.split(";", 1)[0][5:].strip().lower()
+        raw = raw.split("base64,", 1)[1].strip()
     elif "base64," in raw:
-        raw = raw.split("base64,", 1)[1]
+        raw = raw.split("base64,", 1)[1].strip()
 
     head = raw[:16]
     if head.startswith("iVBOR"):
@@ -113,12 +184,16 @@ def sniff_image_mime(b64_str: str) -> Tuple[str, str]:
         mime = "image/gif"
     elif head.startswith("UklGR"):
         mime = "image/webp"
-    return mime, raw
+    return mime.lower(), raw
 
 
 def to_data_uri(b64_or_url: str) -> str:
+    """
+    火山方舟官方规范要求：Base64 图片的 <图片格式> 必须为小写字母，
+    例如 data:image/png;base64,<base64_image>。
+    """
     s = (b64_or_url or "").strip()
-    if s.startswith("http://") or s.startswith("https://") or s.startswith("data:"):
+    if s.startswith("http://") or s.startswith("https://"):
         return s
     mime, clean_b64 = sniff_image_mime(s)
     return f"data:{mime};base64,{clean_b64}"
@@ -131,34 +206,34 @@ def _shorten(s: str, n: int = 800) -> str:
 
 def classify_upstream_error(status_code: int, raw_text: str) -> Tuple[str, str]:
     """
-    返回 (error_code, friendly_message)，供前端画布渲染结构化错误诊断卡片。
+    返回 (error_code, friendly_message)，与前端 App.vue 错误诊断卡片枚举 100% 对齐。
     """
     lower_raw = (raw_text or "").lower()
 
-    # 1. 账户余额不足 / 配额耗尽
+    # 1. 账户欠费 / 余额或额度不足
     if status_code == 402 or any(
         k in lower_raw
         for k in [
+            "accountoverdue",
             "insufficient_quota",
             "insufficient_balance",
-            "quota",
-            "balance",
+            "overdue",
             "余额不足",
             "额度不足",
             "欠费",
-            "credit",
             "billing",
         ]
     ):
         return (
             "INSUFFICIENT_BALANCE",
-            "账户余额或令牌额度不足：当前 4SToken 令牌可用额度已耗尽，请前往 4SToken 控制台充值或调整令牌限额。",
+            "火山方舟账户余额不足或已欠费：请前往火山引擎费用中心充值或检查模型免费/付费额度。",
         )
 
-    # 2. 内容安全审核拦截
+    # 2. 内容安全审核拦截（涵盖方舟 Input/OutputImageSensitiveContentDetected）
     if any(
         k in lower_raw
         for k in [
+            "sensitivecontentdetected",
             "sensitive",
             "safety",
             "moderation",
@@ -171,63 +246,64 @@ def classify_upstream_error(status_code: int, raw_text: str) -> Tuple[str, str]:
     ):
         return (
             "SAFETY_BLOCKED",
-            f"内容触发安全审核拦截（HTTP {status_code}）：当前模型拦截了高张力或敏感描述，建议切换至 Dola Seedream 5.0 Pro (官方NSFW渠道) 重试。",
+            f"内容触发火山方舟安全审核拦截（HTTP {status_code}）：输入提示词、参考图或输出画面未通过安全审查，请调整敏感描述后重试。",
         )
 
-    # 3. 垫图体积过大或格式错误
+    # 3. 垫图体积超限（>30MB）或像素/格式不合规
     if status_code == 413 or any(
-        k in lower_raw for k in ["too large", "entity too large", "image_size", "invalid image"]
+        k in lower_raw
+        for k in ["too large", "entity too large", "image_size", "invalid image", "image format"]
     ):
         return (
             "IMAGE_INVALID",
-            "参考垫图体积超限或格式异常：请减少单次上传的参考图数量或压缩图片分辨率后重试。",
+            "参考图体积超限或格式异常：方舟要求单图不超过 30 MB、宽高 > 14px 且总像素 ≤ 6000×6000，请压缩后重试。",
         )
 
-    # 4. API 密钥鉴权失败
+    # 4. API Key 鉴权或模型未开通
     if status_code in (401, 403):
         return (
             "AUTH_INVALID",
-            f"API 密钥鉴权失败（HTTP {status_code}）：FOURSTOKEN_API_KEY 无效、已过期或无权访问当前模型通道。",
+            f"火山方舟 API Key 鉴权失败或无权限（HTTP {status_code}）：请核对 .env 中的 ARK_API_KEY 及控制台是否已开通该模型。",
         )
 
-    # 5. 并发限流
-    if status_code == 429:
+    # 5. IPM 限流
+    if status_code == 429 or "ratelimit" in lower_raw or "too many requests" in lower_raw:
         return (
             "RATE_LIMITED",
-            "请求过于频繁或触发并发限流（HTTP 429）：当前模型通道请求拥挤，请等待 5–10 秒后重试。",
+            "触发火山方舟 IPM 并发限流（HTTP 429）：每分钟生成张数已达上限，请等待 5–10 秒后重试。",
         )
 
-    # 6. 模型或通道不存在
-    if status_code == 404:
+    # 6. 模型 ID 或推理接入点不存在
+    if status_code == 404 or "invalidendpointormodel" in lower_raw:
         return (
             "MODEL_UNAVAILABLE",
-            "模型通道不存在或未开通（HTTP 404）：请核对 4SToken 控制台中的模型 ID 是否正确。",
+            "模型或推理接入点未开通（HTTP 404）：请检查模型 ID（如 doubao-seedream-5-5-261028）或控制台推理接入点状态。",
         )
 
-    # 7. 参数错误
+    # 7. 参数校验未通过
     if status_code == 400:
         return (
             "INVALID_PARAM",
-            "请求参数校验未通过（HTTP 400）：当前模型不支持所选分辨率、画幅或垫图参数组合。",
+            "请求参数校验未通过（HTTP 400）：请检查分辨率、透明背景与输出格式（transparent 仅支持 png）或垫图数量组合。",
         )
 
     # 8. 网关超时
     if status_code == 504:
         return (
             "TIMEOUT",
-            "上游推理网关响应超时（HTTP 504）：深度推理模型耗时较长，建议稍后重试或切换至 5.0 Flash / Lite 模型。",
+            "火山方舟上游推理响应超时（HTTP 504）：建议稍后重试或切换至 Seedream 5.0 Pro / 5.5 模型。",
         )
 
-    # 9. 上游服务器繁忙
+    # 9. 上游服务繁忙
     if 500 <= status_code <= 599:
         return (
             "UPSTREAM_BUSY",
-            f"4SToken 上游模型节点繁忙（HTTP {status_code}）：上游算力集群暂时拥堵，请稍后重试。",
+            f"火山方舟推理服务暂时繁忙（HTTP {status_code}）：请稍后重试。",
         )
 
     return (
         "UNKNOWN_ERROR",
-        f"上游生图请求失败（HTTP {status_code}）：请检查参数或稍后重试。",
+        f"火山方舟生图请求失败（HTTP {status_code}）：请展开技术详情排查参数或账户状态。",
     )
 
 
@@ -241,12 +317,12 @@ def classify_exception(e: Exception) -> Tuple[str, str]:
     if "timeout" in msg or "timed out" in msg:
         return (
             "TIMEOUT",
-            "生图请求超时：Dola Seedream 5.0 Pro 等深度推理模型单张约需 110–130 秒，请检查网络稳定性或切换至 Flash/Lite 模型。",
+            "生图请求超时：高分辨率或图层拆分任务耗时较长，请检查网络稳定性或稍后重试。",
         )
     if "connection" in msg or "connect" in msg or "dns" in msg or "unreachable" in msg:
         return (
             "NETWORK_ERROR",
-            "网络连接失败：无法连接至 4SToken 网关 (https://api.4stoken.cn)，请检查本机网络连接或代理配置。",
+            "网络连接失败：无法连接至火山方舟网关 (https://ark.cn-beijing.volces.com)，请检查本机网络或代理配置。",
         )
     return (
         "UNKNOWN_ERROR",
@@ -265,7 +341,7 @@ CRITICAL FRAMING & CROPPING RULES:
 - The bottom edge of the canvas MUST cut horizontally across the mid-thighs (above the knees).
 - Knees, calves, ankles, feet, shoes, and the floor beneath the feet MUST be 100% outside the bottom edge of the frame (strictly cropped out).
 - Do NOT zoom out to show the full length of a long dress/kimono or the ground plane; let the lower skirt extend past the bottom edge of the frame.
-- Subject fills 75%–85% of the vertical frame height to showcase facial skin micro-texture, bust-to-waist S-curve, and fabric tension at close-to-medium range."""
+- Frame the subject at a natural conversational distance (~1.5m, occupying roughly 70%–80% of the vertical frame height) with comfortable breathing room around the head and shoulders."""
 
 
 def sanitize_midthigh_blueprint(text: str) -> str:
@@ -274,7 +350,11 @@ def sanitize_midthigh_blueprint(text: str) -> str:
     自动清除误加的 FULL-BODY LOCK、鞋履描述与广角镜头降级，并注入 MID-THIGH CROP LOCK。
     """
     lower = text.lower()
-    is_midthigh = (
+    is_closer_crop = (
+        "frame integrity (close-up" in lower
+        or "frame integrity (waist-up" in lower
+    )
+    is_midthigh = (not is_closer_crop) and (
         "mid-thigh" in lower
         or "mid thigh" in lower
         or "american shot" in lower
@@ -285,6 +365,30 @@ def sanitize_midthigh_blueprint(text: str) -> str:
     text = re.sub(
         r"\bprofessional studio softbox lighting\b",
         "soft large-source diffused key light from scene-justified window or warm interior fixtures",
+        text,
+        flags=re.IGNORECASE,
+    )
+    text = re.sub(
+        r"\baward-winning photography\b",
+        "authentic unretouched medium-format candid photography",
+        text,
+        flags=re.IGNORECASE,
+    )
+    text = re.sub(
+        r"\bperfect lighting and composition\b",
+        "organic available light and natural optical framing",
+        text,
+        flags=re.IGNORECASE,
+    )
+    text = re.sub(
+        r"\b8k resolution\b",
+        "natural optical resolution with organic silver-halide grain",
+        text,
+        flags=re.IGNORECASE,
+    )
+    text = re.sub(
+        r"\bbalanced facial proportions\b",
+        "natural human facial micro-asymmetry",
         text,
         flags=re.IGNORECASE,
     )
@@ -306,7 +410,7 @@ def sanitize_midthigh_blueprint(text: str) -> str:
         flags=re.IGNORECASE,
     )
 
-    if "MID-THIGH / AMERICAN SHOT CROP LOCK" not in text:
+    if ("MID-THIGH / AMERICAN SHOT CROP LOCK" not in text) and ("FRAME INTEGRITY (MID-THIGH" not in text):
         text = re.sub(
             r"(\*\*Framing:\*\*[^\n]*\n)",
             r"\1" + FRAME_INTEGRITY_MIDTHIGH_BLOCK + "\n",
@@ -314,12 +418,17 @@ def sanitize_midthigh_blueprint(text: str) -> str:
             count=1,
         )
 
-    text = re.sub(
-        r"- Lens:\s*A lens suitable for wide environmental coverage \(resolve conflicting focal-length cues\)\.",
-        "- Lens: 85mm f/1.4 portrait prime lens, shallow depth of field, creamy background bokeh",
-        text,
-        flags=re.IGNORECASE,
+    is_phone_capture = any(
+        k in lower
+        for k in ["standard photo mode", "iphone", "xperia", "galaxy s25", "smartphone"]
     )
+    if not is_phone_capture:
+        text = re.sub(
+            r"- Lens(?: & Aperture)?:\s*A lens suitable for wide environmental coverage \(resolve conflicting focal-length cues\)\.",
+            "- Lens & Aperture: 85mm f/1.4 portrait prime lens (operated at f/2.0–f/2.8), natural portrait depth of field",
+            text,
+            flags=re.IGNORECASE,
+        )
 
     text = re.sub(
         r"\*\*Footwear:\*\*[^\n]*",
@@ -362,6 +471,13 @@ def build_blueprint(
     user_prompt = prompt or ""
     lower_prompt = user_prompt.lower()
 
+    # Seedream 5.5 紧凑自然语言编译模式：前端已完成主体置顶、裁切锁与物理编译（含手动自由编辑），直接透传不退回旧版包装
+    if disable_backend_physics or any(
+        marker in lower_prompt
+        for marker in ("shot & subject:", "attire, skin & pose:", "scene & lighting:", "hard boundaries:")
+    ):
+        return user_prompt.strip()
+
     role = (style_config or {}).get("role", "You are a professional photographer.")
     role_lower = (role or "").lower()
     neg = (style_config or {}).get("negative_prompt", "")
@@ -384,9 +500,25 @@ def build_blueprint(
             "fake backlight behind subject",
         ]
 
-    wants_rim = any(k in lower_prompt for k in ["rim light", "rim lighting", "rimlight"])
+    wants_rim = any(
+        k in lower_prompt
+        for k in [
+            "rim light",
+            "rim lighting",
+            "rimlight",
+            "backlit",
+            "backlight",
+            "sunset",
+            "golden hour",
+            "solar hair-rim",
+        ]
+    )
     if wants_rim and extra_neg_parts:
-        extra_neg_parts = [p for p in extra_neg_parts if p not in ["rim light", "hard rimlight"]]
+        extra_neg_parts = [
+            p
+            for p in extra_neg_parts
+            if p not in ["rim light", "hard rimlight", "spotlight backlight"]
+        ]
 
     extra_neg = ", ".join(extra_neg_parts).strip()
     if extra_neg:
@@ -488,49 +620,77 @@ def build_blueprint(
     return sanitize_midthigh_blueprint("\n\n".join(blocks))
 
 
-# ==================== 4SToken 多协议路由与尺寸映射 ====================
-def detect_protocol(model_name: str) -> str:
-    """
-    根据 https://www.4stoken.cn/docs 四大标准协议自动路由：
-    1. Volcengine standard: POST /api/v3/images/generations (Seedream 系列)
-    2. Vendor-native standard: POST /v1beta/models/{model}:generateContent (Gemini 原生图像系列)
-    3. OpenAI-compatible standard: POST /v1/images/generations & /v1/images/edits (GPT-Image / Flux / Grok 等)
-    """
-    m = (model_name or "").lower().strip()
-    if any(k in m for k in ["seedream", "dola-", "doubao-"]):
-        return "volcengine_seedream"
-    if any(k in m for k in ["gemini", "nano-banana", "imagen"]):
-        return "gemini_native"
-    return "openai_images"
+# ==================== 火山方舟官方模型映射与分辨率表 ====================
+LEGACY_MODEL_ALIAS = {
+    "dola-seedream-5-0-pro-260628": "doubao-seedream-5-0-pro-260628",
+    "dola-seedream-5-0-flash-260915": "doubao-seedream-5-0-flash-260915",
+    "seedream-5-0-260128": "doubao-seedream-5-0-flash-260915",
+}
 
 
-def resolve_seedream_size(aspect_ratio: str, image_size: str = "2K") -> str:
+def normalize_ark_model(model_name: Optional[str]) -> str:
     """
-    将画幅比例映射为 Seedream 5.0 / 4.5 支持的 2K 级精确像素尺寸（总数 ∈ [1280x720, 4096x4096]）。
+    兼容历史前端缓存或错误卡片快捷切换传入的旧版 dola-* 模型名，
+    同时原样透传官方 doubao-seedream-* Model ID 与自定义接入点 ep-*。
     """
-    ar_map_2k = {
-        "3:4": "1728x2304",
-        "2:3": "1664x2496",
-        "4:5": "1824x2272",
-        "9:16": "1440x2560",
-        "1:1": "2048x2048",
-        "16:9": "2560x1440",
-        "21:9": "2720x1168",
-        "4:3": "2304x1728",
-        "3:2": "2496x1664",
+    m = (model_name or "").strip()
+    if not m:
+        return (os.getenv("ARK_MODEL") or DEFAULT_ARK_MODEL).strip()
+    return LEGACY_MODEL_ALIAS.get(m.lower(), m)
+
+
+def resolve_ark_seedream_size(
+    aspect_ratio: str,
+    image_size: str = "1.5K",
+    layer_decomposition: bool = False,
+) -> str:
+    """
+    严格按火山方舟 Seedream 5.5 / 5.0 Pro 官方文档映射：
+    - 图层拆分模式：仅允许档位词 1K / 1.5K / 2K / auto（默认 auto），严禁传像素值。
+    - 常规生图模式：映射至官方参考像素表（1.5K 全画幅严格 ≤ 261 万像素）。
+    """
+    tier = (image_size or ("auto" if layer_decomposition else "1.5K")).strip()
+    if layer_decomposition:
+        return tier if tier in ("1K", "1.5K", "2K", "auto") else "auto"
+
+    tier_upper = tier.upper()
+    size_table = {
+        "1K": {
+            "1:1": "1024x1024",
+            "4:3": "1152x864",
+            "3:4": "864x1152",
+            "4:5": "928x1160",
+            "16:9": "1424x800",
+            "9:16": "800x1424",
+            "3:2": "1248x832",
+            "2:3": "832x1248",
+            "21:9": "1568x672",
+        },
+        "1.5K": {
+            "1:1": "1536x1536",
+            "4:3": "1792x1344",
+            "3:4": "1344x1792",
+            "4:5": "1376x1720",
+            "16:9": "2048x1152",
+            "9:16": "1152x2048",
+            "3:2": "1872x1248",
+            "2:3": "1248x1872",
+            "21:9": "2352x1008",
+        },
+        "2K": {
+            "1:1": "2048x2048",
+            "4:3": "2368x1776",
+            "3:4": "1776x2368",
+            "4:5": "1824x2280",
+            "16:9": "2816x1584",
+            "9:16": "1584x2816",
+            "3:2": "2496x1664",
+            "2:3": "1664x2496",
+            "21:9": "3136x1344",
+        },
     }
-    return ar_map_2k.get(aspect_ratio or "3:4", "1728x2304")
-
-
-def resolve_openai_size(aspect_ratio: str) -> str:
-    """
-    将画幅比例映射为 OpenAI Images (/v1/images/generations) 通用尺寸。
-    """
-    if aspect_ratio in ("3:4", "2:3", "4:5", "9:16"):
-        return "1024x1536"
-    if aspect_ratio in ("16:9", "21:9", "4:3", "3:2"):
-        return "1536x1024"
-    return "1024x1024"
+    ar_map = size_table.get(tier_upper, size_table["1.5K"])
+    return ar_map.get(aspect_ratio or "3:4", ar_map["3:4"])
 
 
 async def _http_post(url: str, headers: dict, payload: dict):
@@ -565,22 +725,23 @@ async def _hydrate_remote_image_url(img_url: str) -> str:
     try:
         resp = await _http_get(img_url)
         if resp.status_code == 200 and resp.content:
-            content_type = resp.headers.get("content-type", "image/png").split(";")[0].strip()
-            if not content_type.startswith("image/"):
-                content_type = "image/png"
-            b64 = base64.b64encode(resp.content).decode(" ascii")
-            return f"data:{content_type};base64,{b64}"
-    except Exception:
-        pass
+            b64 = base64.b64encode(resp.content).decode("ascii")
+            sniffed_mime, clean_b64 = sniff_image_mime(b64)
+            header_mime = resp.headers.get("content-type", "").split(";")[0].strip().lower()
+            allowed_mimes = {"image/png", "image/jpeg", "image/webp", "image/gif"}
+            content_type = header_mime if header_mime in allowed_mimes else sniffed_mime
+            return f"data:{content_type};base64,{clean_b64}"
+        logger.warning("Hydrate remote image returned HTTP %s", resp.status_code)
+    except Exception as exc:
+        logger.warning("Failed to hydrate remote image URL: %s", exc)
     return img_url
 
 
 async def _extract_image_from_json(result: Any) -> Optional[str]:
     """
-    统一解析 4SToken 四大协议返回的图片数据：
-    - Volcengine / OpenAI: data[0].b64_json / data[0].url / data[0].base64
-    - Gemini Native: candidates[0].content.parts[].inline_data / inlineData
-    - Gateway 扩展: image / images[0].url / output.image_url
+    统一解析火山方舟（及兼容格式）返回的图片数据：
+    - Volcengine Ark / OpenAI: data[0].b64_json / data[0].url / data[0].base64
+    - 兼容扩展字段: candidates / images[0].url / image
     """
     if not isinstance(result, dict):
         return None
@@ -641,39 +802,139 @@ async def _extract_image_from_json(result: Any) -> Optional[str]:
     return None
 
 
-async def _poll_4stoken_async_task(gateway_root: str, headers: dict, task_id: str) -> Optional[str]:
-    """
-    4SToken Gateway extension standard (https://www.4stoken.cn/docs):
-    - GET /v1/images/tasks/{taskId}
-    - GET /v1/abilities/tasks/{taskId}
-    当上游返回异步 taskId 时自动轮询直至出图。
-    """
-    poll_urls = [
-        f"{gateway_root}/v1/images/tasks/{task_id}",
-        f"{gateway_root}/v1/abilities/tasks/{task_id}",
-    ]
-    for _ in range(80):
-        await asyncio.sleep(3.0)
-        for poll_url in poll_urls:
-            try:
-                resp = await _http_get(poll_url, headers=headers)
-                if resp.status_code != 200:
-                    continue
-                data = resp.json()
-                img = await _extract_image_from_json(data)
-                if img:
-                    return img
-                status_str = str(
-                    data.get("status")
-                    or (data.get("data") or {}).get("status")
-                    or ""
-                ).lower()
-                if status_str in ("failed", "error", "cancelled", "canceled"):
-                    return None
-            except Exception:
-                continue
-    return None
+def _make_png_itxt_chunk(keyword: str, text: str) -> bytes:
+    kw_bytes = keyword.encode("latin-1", errors="ignore")[:79]
+    text_bytes = (text or "").encode("utf-8")
+    # PNG 1.2 iTXt: keyword + \0 + comp_flag(0) + comp_method(0) + lang("") + \0 + trans_kw("") + \0 + utf8_text
+    data = kw_bytes + b"\x00\x00\x00\x00\x00" + text_bytes
+    chunk_type = b"iTXt"
+    crc = zlib.crc32(chunk_type + data) & 0xFFFFFFFF
+    return struct.pack(">I", len(data)) + chunk_type + data + struct.pack(">I", crc)
 
+
+def _embed_image_metadata(raw_bytes: bytes, mime: str, record: Dict[str, Any]) -> bytes:
+    """
+    无损向 PNG (iTXt) 或 JPEG (COM) 注入完整提示词与参数元数据，不重新压缩像素。
+    """
+    meta_json = json.dumps(record, ensure_ascii=False)
+    extra = record.get("metadata") if isinstance(record.get("metadata"), dict) else {}
+    params_text = (
+        f"{record.get('final_prompt', '')}\n"
+        f"Model: {record.get('model', '')} | Size: {record.get('resolved_size', '')} | "
+        f"AspectRatio: {record.get('aspect_ratio', '')} | Realism: {extra.get('realism_mode', '')} | "
+        f"GeneratedAt: {record.get('created_at', '')}"
+    )
+
+    # PNG: 在 IHDR 之后无损插入 iTXt 元数据块
+    if mime == "image/png" and len(raw_bytes) > 33 and raw_bytes[:8] == b"\x89PNG\r\n\x1a\n":
+        ihdr_len = struct.unpack(">I", raw_bytes[8:12])[0]
+        if raw_bytes[12:16] == b"IHDR" and (20 + ihdr_len) <= len(raw_bytes):
+            insert_pos = 20 + ihdr_len
+            chunks = (
+                _make_png_itxt_chunk("parameters", params_text)
+                + _make_png_itxt_chunk("aigc_m_meta", meta_json)
+                + _make_png_itxt_chunk("Software", "AIGC-M Studio")
+            )
+            return raw_bytes[:insert_pos] + chunks + raw_bytes[insert_pos:]
+
+    # JPEG: 在 SOI (\xff\xd8) 后插入标准 COM 注释段
+    if mime in ("image/jpeg", "image/jpg") and len(raw_bytes) > 4 and raw_bytes[:2] == b"\xff\xd8":
+        payload = meta_json.encode("utf-8")[:65000]
+        com_seg = b"\xff\xfe" + struct.pack(">H", len(payload) + 2) + payload
+        return raw_bytes[:2] + com_seg + raw_bytes[2:]
+
+    return raw_bytes
+
+
+def archive_and_embed_metadata(
+    image_uri: str,
+    final_prompt: str,
+    model_name: str,
+    aspect_ratio: str,
+    image_size: str,
+    resolved_size: str,
+    extra_metadata: Optional[Dict[str, Any]] = None,
+) -> Tuple[str, Dict[str, str]]:
+    """
+    1. 将提示词与前端配置快照无损写入图片元数据；
+    2. 自动归档至 D:\\AIGC-M\\output\\YYYY-MM-DD\\ (同名图片 + .json 侧车) 并追加 output\\index.jsonl 台账；
+    3. 磁盘不可写时安全降级，仅返回带元数据的 Data URI，绝不阻断出图。
+    """
+    if not image_uri or not image_uri.startswith("data:"):
+        return image_uri, {}
+
+    now = datetime.now()
+    date_folder = now.strftime("%Y-%m-%d")
+    ts_part = now.strftime("%y%m%d_%H%M%S")
+    rand4 = secrets.token_hex(2)
+
+    mime, clean_b64 = sniff_image_mime(image_uri)
+    ext_map = {
+        "image/png": "png",
+        "image/jpeg": "jpg",
+        "image/webp": "webp",
+        "image/gif": "gif",
+    }
+    ext = ext_map.get(mime, "png")
+    stem = f"AIGC-M_photo_{ts_part}_{rand4}"
+    filename = f"{stem}.{ext}"
+    meta_filename = f"{stem}.json"
+
+    record: Dict[str, Any] = {
+        "schema": "aigc-m.archive.v1",
+        "created_at": now.isoformat(timespec="seconds"),
+        "filename": filename,
+        "model": model_name,
+        "aspect_ratio": aspect_ratio,
+        "image_size": image_size,
+        "resolved_size": resolved_size,
+        "final_prompt": final_prompt,
+        "metadata": extra_metadata or {},
+    }
+
+    try:
+        raw_bytes = base64.b64decode(clean_b64)
+        tagged_bytes = _embed_image_metadata(raw_bytes, mime, record)
+        new_uri = f"data:{mime};base64,{base64.b64encode(tagged_bytes).decode('ascii')}"
+    except Exception as exc:
+        logger.warning("Failed to embed image metadata: %s", exc)
+        return image_uri, {}
+
+    archive_info: Dict[str, str] = {"filename": filename}
+    try:
+        day_dir = os.path.join(OUTPUT_DIR, date_folder)
+        os.makedirs(day_dir, exist_ok=True)
+
+        img_path = os.path.join(day_dir, filename)
+        meta_path = os.path.join(day_dir, meta_filename)
+        with open(img_path, "wb") as f_img:
+            f_img.write(tagged_bytes)
+        with open(meta_path, "w", encoding="utf-8") as f_meta:
+            json.dump(record, f_meta, ensure_ascii=False, indent=2)
+
+        rel_img = f"output/{date_folder}/{filename}"
+        rel_meta = f"output/{date_folder}/{meta_filename}"
+        index_line = {
+            "created_at": record["created_at"],
+            "image": rel_img,
+            "meta": rel_meta,
+            "model": model_name,
+            "aspect_ratio": aspect_ratio,
+            "resolved_size": resolved_size,
+            "realism_mode": (extra_metadata or {}).get("realism_mode", ""),
+            "clothing": (extra_metadata or {}).get("clothing_label", ""),
+            "pose": (extra_metadata or {}).get("pose_label", ""),
+            "scene": (extra_metadata or {}).get("scene_label", ""),
+        }
+        with open(os.path.join(OUTPUT_DIR, "index.jsonl"), "a", encoding="utf-8") as f_idx:
+            f_idx.write(json.dumps(index_line, ensure_ascii=False) + "\n")
+
+        archive_info["archived_path"] = rel_img
+        archive_info["archived_meta_path"] = rel_meta
+    except Exception as exc:
+        logger.warning("Failed to archive generated image to output/: %s", exc)
+
+    return new_uri, archive_info
 
 # ==================== GET 接口 ====================
 @app.get("/api/init")
@@ -733,46 +994,119 @@ def get_style_detail(style_id: str):
 
 
 @app.get("/api/gateway/models")
-async def list_4stoken_remote_models():
+async def list_ark_models():
+    """
+    返回当前配置的火山方舟官方模型清单及凭证就绪状态。
+    """
     gateway_root, api_key = get_gateway_credentials()
-    if not api_key:
-        return {"status": "error", "error_code": "AUTH_INVALID", "message": "未配置 API Key"}
-    headers = {"Authorization": f"Bearer {api_key}"}
-    try:
-        resp = await _http_get(f"{gateway_root}/v1/models", headers=headers)
-        return resp.json()
-    except Exception as e:
-        return {"status": "error", "message": humanize_exception(e), "detail": _shorten(str(e))}
+    global_cfg = load_json("global.json") or {}
+    return {
+        "status": "success" if api_key else "unconfigured",
+        "provider": "volcengine_ark",
+        "gateway_root": gateway_root,
+        "data": global_cfg.get("models", []),
+    }
 
 
 @app.get("/api/gateway/balance")
-async def get_4stoken_account_balance():
+async def check_ark_gateway_status():
+    """
+    火山方舟官方 API Key 不提供第三方 NewAPI 余额接口，
+    改为校验 ARK_API_KEY 配置与网关连通性，保持前端顶栏检测按钮兼容。
+    """
     gateway_root, api_key = get_gateway_credentials()
     if not api_key:
-        return {"status": "error", "error_code": "AUTH_INVALID", "message": "未配置 API Key"}
-    headers = {"Authorization": f"Bearer {api_key}"}
-    try:
-        resp = await _http_get(f"{gateway_root}/api/user/self", headers=headers)
-        if resp.status_code == 200:
-            return resp.json()
-        # 若子令牌不支持 /api/user/self，自动回退通过 /v1/models 探活验证连通性
-        ping = await _http_get(f"{gateway_root}/v1/models", headers=headers)
-        if ping.status_code == 200:
-            return {"status": "connected", "message": "4SToken 网关已连通"}
-        return {"status": "error", "http_status": resp.status_code, "detail": _shorten(resp.text)}
-    except Exception as e:
-        return {"status": "error", "message": humanize_exception(e), "detail": _shorten(str(e))}
+        raise HTTPException(status_code=400, detail="Missing ARK_API_KEY in .env")
+    return {
+        "success": True,
+        "provider": "volcengine_ark",
+        "gateway_root": gateway_root,
+        "message": "火山方舟官方网关已就绪（额度与账单请在火山引擎控制台查看）",
+    }
 
+@app.get("/api/gateway/overview")
+async def get_gateway_overview():
+    """
+    聚合查询所有已接入网关（Volcengine Ark + DeepSeek）的连通状态、实时余额与本会话用量。
+    """
+    ark_root, ark_key = get_gateway_credentials()
+    ark_status = {
+        "configured": bool(ark_key),
+        "status": "ready" if ark_key else "unconfigured",
+        "gateway_root": ark_root,
+        "default_model": (os.getenv("ARK_MODEL") or DEFAULT_ARK_MODEL).strip(),
+        "balance_note": "火山方舟按量计费，余额请在火山引擎费用中心查看",
+        "usage": SESSION_USAGE["ark"],
+    }
+
+    ds_base = (os.getenv("DEEPSEEK_BASE_URL") or "https://api.deepseek.com").strip().rstrip("/")
+    for suffix in ("/v1/chat/completions", "/chat/completions", "/v1"):
+        if ds_base.endswith(suffix):
+            ds_base = ds_base[: -len(suffix)].rstrip("/")
+    ds_key = (os.getenv("DEEPSEEK_API_KEY") or "").strip()
+    ds_model = (os.getenv("DEEPSEEK_MODEL") or "deepseek-chat").strip()
+    ds_vision = (os.getenv("DEEPSEEK_VISION_MODEL") or "deepseek-flash").strip()
+
+    ds_status: Dict[str, Any] = {
+        "configured": bool(ds_key),
+        "status": "unconfigured",
+        "base_url": ds_base,
+        "model": ds_model,
+        "vision_model": ds_vision,
+        "balance": None,
+        "error": None,
+        "usage": SESSION_USAGE["deepseek"],
+    }
+
+    if ds_key:
+        try:
+            resp = await _http_get(
+                f"{ds_base}/user/balance",
+                headers={"Authorization": f"Bearer {ds_key}", "Accept": "application/json"},
+            )
+            if resp.status_code == 200:
+                payload = resp.json()
+                infos = payload.get("balance_infos") or []
+                primary = next((x for x in infos if x.get("currency") == "CNY"), infos[0] if infos else None)
+                ds_status["status"] = "ready" if payload.get("is_available", True) else "insufficient"
+                ds_status["balance"] = {
+                    "is_available": bool(payload.get("is_available", True)),
+                    "currency": (primary or {}).get("currency", "CNY"),
+                    "total_balance": (primary or {}).get("total_balance", "0.00"),
+                    "granted_balance": (primary or {}).get("granted_balance", "0.00"),
+                    "topped_up_balance": (primary or {}).get("topped_up_balance", "0.00"),
+                }
+            else:
+                ds_status["status"] = "error"
+                ds_status["error"] = f"HTTP {resp.status_code}"
+        except Exception as exc:
+            ds_status["status"] = "error"
+            ds_status["error"] = _shorten(str(exc), 120)
+
+    return {
+        "status": "success",
+        "ark": ark_status,
+        "deepseek": ds_status,
+    }
 
 # ==================== POST 接口 ====================
 class GenerateRequest(BaseModel):
-    prompt: str
-    model: str = "dola-seedream-5-0-pro-260628"
+    prompt: str = ""
+    model: Optional[str] = None
     images: List[str] = []
     aspect_ratio: str = "3:4"
-    image_size: str = "2K"
+    image_size: str = "1.5K"
     style_config: Optional[dict] = None
     disable_backend_physics: bool = False
+    # 火山方舟 Seedream 5.5 / 5.0 Pro 官方扩展参数（全部可选，零破坏旧版前端）
+    output_format: str = "png"  # "png" | "jpeg"
+    background: Optional[str] = None  # "auto"(仅5.5) | "opaque" | "transparent"
+    watermark: bool = False
+    optimize_prompt_mode: Optional[str] = None  # "standard" | "fast"(仅5.0 pro)
+    layer_decomposition: bool = False
+    layer_max_images: Optional[int] = None  # 2-100（仅5.5图层拆分）
+    text_recognition: bool = False  # 富文本OCR（仅5.5图层拆分）
+    metadata: Optional[Dict[str, Any]] = None  # 前端创作参数快照（写入图片元数据与归档 JSON）
 
 
 @app.post("/api/compile")
@@ -794,141 +1128,116 @@ async def generate_image(req: GenerateRequest):
         return {
             "status": "error",
             "error_code": "AUTH_INVALID",
-            "message": "后端未配置 API Key：请在根目录 .env 中设置 FOURSTOKEN_API_KEY（或 GEMINI_API_KEY）。",
-            "detail": "Missing API Key in environment",
+            "message": "后端未配置火山方舟 API Key：请在根目录 .env 中设置 ARK_API_KEY。",
+            "detail": "Missing ARK_API_KEY in environment",
         }
 
-    model_name = os.getenv("FOURSTOKEN_MODEL") or os.getenv("GEMINI_MODEL") or req.model
-    protocol = detect_protocol(model_name)
+    model_name = normalize_ark_model(req.model)
+    m_lower = model_name.lower()
+    is_5_5 = "5-5" in m_lower or "5.5" in m_lower
+    is_5_0_pro = "5-0-pro" in m_lower or "5.0-pro" in m_lower
 
-    final_prompt = build_blueprint(
-        req.prompt,
-        req.style_config,
-        bool(req.images),
-        req.aspect_ratio,
-        req.disable_backend_physics,
-    )
+    # 图层拆分模式：官方要求必传且仅传 1 张图，prompt 可选（不走人像蓝图包装）
+    if req.layer_decomposition:
+        if not req.images:
+            return {
+                "status": "error",
+                "error_code": "IMAGE_INVALID",
+                "message": "图层拆分模式必须上传 1 张待拆分图片。",
+                "detail": "layer_decomposition requires exactly 1 input image",
+            }
+        final_prompt = (req.prompt or "").strip()
+    else:
+        final_prompt = build_blueprint(
+            req.prompt,
+            req.style_config,
+            bool(req.images),
+            req.aspect_ratio,
+            req.disable_backend_physics,
+        )
 
     headers = {
         "Content-Type": "application/json",
         "Authorization": f"Bearer {api_key}",
     }
+    target_url = f"{gateway_root}/api/v3/images/generations"
 
     try:
-        # =========================================================================
-        # 分支 1: Volcengine Standard (4SToken 火山方舟 Seedream 标准协议)
-        # 文档路径: POST /api/v3/images/generations (自动兼容回退 /v1/images/generations)
-        # =========================================================================
-        if protocol == "volcengine_seedream":
-            volc_url = f"{gateway_root}/api/v3/images/generations"
-            openai_fallback_url = f"{gateway_root}/v1/images/generations"
+        output_fmt = (req.output_format or "png").strip().lower()
+        if output_fmt not in ("png", "jpeg"):
+            output_fmt = "png"
 
-            pixel_size = resolve_seedream_size(req.aspect_ratio, req.image_size or "2K")
-            seedream_payload: Dict[str, Any] = {
-                "model": model_name,
-                "prompt": final_prompt,
-                "size": pixel_size,
-                "response_format": "b64_json",
-                "watermark": False,
-            }
+        # 图层拆分可能返回最多 100 张图，使用 url 防超大 JSON；常规单图直出 b64_json
+        response_fmt = "url" if req.layer_decomposition else "b64_json"
+        resolved_size = resolve_ark_seedream_size(
+            req.aspect_ratio,
+            req.image_size,
+            layer_decomposition=req.layer_decomposition,
+        )
 
-            # 若前端上传了参考垫图（最多支持 10 张多图融合），组装为 Data URI 数组传入 image 字段
-            # 注意：5.0-pro 与 5.0-flash 严禁传 sequential_image_generation 或 stream 字段
-            if req.images:
-                seedream_payload["image"] = [to_data_uri(img) for img in req.images[:10]]
-                m_lower = model_name.lower()
-                if ("5-0-pro" not in m_lower) and ("5-0-flash" not in m_lower) and ("5.0-pro" not in m_lower):
-                    seedream_payload["sequential_image_generation"] = "disabled"
+        ark_payload: Dict[str, Any] = {
+            "model": model_name,
+            "size": resolved_size,
+            "output_format": output_fmt,
+            "response_format": response_fmt,
+            "watermark": bool(req.watermark),
+        }
 
-            response = await _http_post(volc_url, headers, seedream_payload)
+        if final_prompt:
+            ark_payload["prompt"] = final_prompt
 
-            # 若 /api/v3/images/generations 返回 404/405，自动切至 OpenAI 兼容端点 /v1/images/generations
-            if response.status_code in (404, 405):
-                response = await _http_post(openai_fallback_url, headers, seedream_payload)
+        if req.images:
+            if req.layer_decomposition:
+                ark_payload["image"] = to_data_uri(req.images[0])
+            elif len(req.images) == 1:
+                ark_payload["image"] = to_data_uri(req.images[0])
+            else:
+                ark_payload["image"] = [to_data_uri(img) for img in req.images[:10]]
 
-            # 若精确像素尺寸触发 400（部分子版本仅接受档位词 "2K"），自动回退为 preset "2K" 重试
-            if response.status_code == 400 and classify_upstream_error(400, response.text)[0] != "SAFETY_BLOCKED":
-                fallback_payload = dict(seedream_payload)
-                fallback_payload["size"] = "2K"
-                response2 = await _http_post(volc_url, headers, fallback_payload)
-                if response2.status_code in (404, 405):
-                    response2 = await _http_post(openai_fallback_url, headers, fallback_payload)
-                if response2.status_code == 200:
-                    response = response2
-
-        # =========================================================================
-        # 分支 2: OpenAI-Compatible Standard (4SToken OpenAI 图像生成与编辑标准协议)
-        # 文档路径: POST /v1/images/generations & POST /v1/images/edits
-        # =========================================================================
-        elif protocol == "openai_images":
-            target_url = f"{gateway_root}/v1/images/generations"
-            openai_payload: Dict[str, Any] = {
-                "model": model_name,
-                "prompt": final_prompt,
-                "n": 1,
-                "size": resolve_openai_size(req.aspect_ratio),
-                "response_format": "b64_json",
-            }
-            if req.images:
-                openai_payload["image"] = [to_data_uri(img) for img in req.images[:10]]
-
-            response = await _http_post(target_url, headers, openai_payload)
-            if response.status_code != 200:
-                # 兼容不支持 response_format: b64_json 的上游渠道
-                fallback_payload = {
-                    "model": model_name,
-                    "prompt": final_prompt,
-                    "n": 1,
-                    "size": "1024x1024",
-                }
-                if req.images:
-                    fallback_payload["image"] = [to_data_uri(img) for img in req.images[:10]]
-                response2 = await _http_post(target_url, headers, fallback_payload)
-                if response2.status_code == 200:
-                    response = response2
-
-        # =========================================================================
-        # 分支 3: Vendor-Native Standard (4SToken Gemini 原生图像协议)
-        # 文档路径: POST /v1beta/models/{model}:{action}
-        # =========================================================================
+        if req.layer_decomposition:
+            # 官方约束：图层拆分场景严禁传 background，否则报错
+            ark_payload["layer_decomposition"] = True
+            if is_5_5:
+                layer_opts: Dict[str, Any] = {}
+                if req.layer_max_images is not None:
+                    layer_opts["max_images"] = max(2, min(100, int(req.layer_max_images)))
+                if req.text_recognition:
+                    layer_opts["text_recognition"] = True
+                if layer_opts:
+                    ark_payload["layer_decomposition_options"] = layer_opts
         else:
-            target_url = f"{gateway_root}/v1beta/models/{model_name}:generateContent"
-            parts: List[Dict[str, Any]] = [{"text": final_prompt}]
-            for img in req.images or []:
-                mime, clean_b64 = sniff_image_mime(img)
-                parts.append({"inline_data": {"mime_type": mime, "data": clean_b64}})
+            # 背景透明通道规则校验
+            bg = (req.background or "").strip().lower()
+            if bg == "transparent":
+                ark_payload["background"] = "transparent"
+                ark_payload["output_format"] = "png"  # 官方硬性约束：transparent 必须配 png
+            elif bg == "opaque":
+                ark_payload["background"] = "opaque"
+            elif bg == "auto" and is_5_5:
+                ark_payload["background"] = "auto"
 
-            gemini_payload = {
-                "contents": [{"parts": parts}],
-                "generationConfig": {
-                    "responseModalities": ["TEXT", "IMAGE"],
-                    "imageConfig": {
-                        "aspectRatio": req.aspect_ratio,
-                        "imageSize": req.image_size or "2K",
-                    },
-                    "temperature": 0.9,
-                },
-            }
-            response = await _http_post(target_url, headers, gemini_payload)
-            if response.status_code != 200:
-                body_text = response.text or ""
-                if ("do_request_failed" in body_text) or (
-                    response.status_code in (400, 500, 502, 503, 504)
-                ):
-                    fallback_payload = {
-                        "contents": [{"parts": parts}],
-                        "generationConfig": {
-                            "imageConfig": {"aspectRatio": req.aspect_ratio},
-                            "temperature": 0.9,
-                        },
-                    }
-                    response2 = await _http_post(target_url, headers, fallback_payload)
-                    if response2.status_code == 200:
-                        response = response2
+            # 提示词优化模式（fast 仅 Seedream 5.0 Pro 支持）
+            opt_mode = (req.optimize_prompt_mode or "").strip().lower()
+            if opt_mode == "fast" and is_5_0_pro:
+                ark_payload["optimize_prompt_options"] = {"mode": "fast"}
+            elif opt_mode == "standard":
+                ark_payload["optimize_prompt_options"] = {"mode": "standard"}
 
-        # =========================================================================
-        # 统一响应解析与异步任务轮询 (Gateway Extension Standard)
-        # =========================================================================
+        response = await _http_post(target_url, headers, ark_payload)
+
+        # 精确像素尺寸触发 400 时，自动降级为官方档位词（1K / 1.5K / 2K）重试一次
+        if (
+            response.status_code == 400
+            and not req.layer_decomposition
+            and ark_payload.get("size") not in ("1K", "1.5K", "2K")
+        ):
+            fallback_payload = dict(ark_payload)
+            fallback_tier = (req.image_size or "1.5K").strip().upper()
+            fallback_payload["size"] = fallback_tier if fallback_tier in ("1K", "1.5K", "2K") else "1.5K"
+            response2 = await _http_post(target_url, headers, fallback_payload)
+            if response2.status_code == 200:
+                response = response2
+
         if response.status_code != 200:
             err_code, friendly = classify_upstream_error(response.status_code, response.text)
             return {
@@ -940,32 +1249,58 @@ async def generate_image(req: GenerateRequest):
             }
 
         result = response.json()
+
+        # 图层拆分结果透传（同时兼容主画布展示底图 z_index=0）
+        if req.layer_decomposition and isinstance(result, dict) and isinstance(result.get("data"), list):
+            items = result["data"]
+            base_item = next((x for x in items if isinstance(x, dict) and x.get("z_index") == 0), items[0] if items else None)
+            base_url = ""
+            if isinstance(base_item, dict):
+                raw_base = base_item.get("b64_json") or base_item.get("url") or ""
+                base_url = await _hydrate_remote_image_url(to_data_uri(raw_base)) if raw_base else ""
+            SESSION_USAGE["ark"]["requests"] += 1
+            SESSION_USAGE["ark"]["images"] += len(items)
+            SESSION_USAGE["ark"]["last_model"] = model_name
+            return {
+                "status": "success",
+                "url": base_url,
+                "layers": items,
+                "usage": result.get("usage"),
+                "final_prompt": final_prompt,
+                "protocol": "volcengine_ark",
+                "model": model_name,
+            }
+
         image_uri = await _extract_image_from_json(result)
-
-        # 若返回的是 4SToken 网关异步任务 ID (taskId / task_id)，自动轮询 /v1/images/tasks/{taskId}
-        if not image_uri and isinstance(result, dict):
-            task_id = (
-                result.get("taskId")
-                or result.get("task_id")
-                or (result.get("data") if isinstance(result.get("data"), dict) else {}).get("taskId")
-                or (result.get("data") if isinstance(result.get("data"), dict) else {}).get("task_id")
-            )
-            if task_id:
-                image_uri = await _poll_4stoken_async_task(gateway_root, headers, str(task_id))
-
         if image_uri:
+            image_uri, archive_info = archive_and_embed_metadata(
+                image_uri=image_uri,
+                final_prompt=final_prompt,
+                model_name=model_name,
+                aspect_ratio=req.aspect_ratio,
+                image_size=req.image_size,
+                resolved_size=resolved_size,
+                extra_metadata=req.metadata,
+            )
+            SESSION_USAGE["ark"]["requests"] += 1
+            SESSION_USAGE["ark"]["images"] += 1
+            SESSION_USAGE["ark"]["last_model"] = model_name
             return {
                 "status": "success",
                 "url": image_uri,
+                "usage": result.get("usage") if isinstance(result, dict) else None,
                 "final_prompt": final_prompt,
-                "protocol": protocol,
+                "protocol": "volcengine_ark",
                 "model": model_name,
+                "filename": archive_info.get("filename"),
+                "archived_path": archive_info.get("archived_path"),
+                "archived_meta_path": archive_info.get("archived_meta_path"),
             }
 
         return {
             "status": "error",
             "error_code": "SAFETY_BLOCKED",
-            "message": "上游未返回图片数据（通常因生成画面触发了输出端安全过滤或仅返回了文本说明）。",
+            "message": "火山方舟未返回图片数据（可能触发输出端安全过滤）。",
             "detail": _shorten(json.dumps(result, ensure_ascii=False)),
         }
 
@@ -978,15 +1313,1026 @@ async def generate_image(req: GenerateRequest):
             "detail": _shorten(str(e)),
         }
 
+@app.post("/api/prior/arbitrate")
+async def prior_arbitrate_endpoint(req: WardrobeArbitrateRequest):
+    res = await arbitrate_wardrobe_prior(req, http_client=http_client)
+    _record_deepseek_usage(res)
+    return res
+
+
+@app.get("/api/contrast-b/presets")
+def get_contrast_b_presets():
+    raw = load_json("assets/photography/contrast_b.json")
+    if raw is None:
+        return {"status": "error", "message": "contrast_b.json 缺失", "tabs": []}
+
+    tabs: List[Dict[str, Any]] = []
+    if isinstance(raw, list):
+        for tab in raw:
+            if not isinstance(tab, dict):
+                continue
+            tab_key = tab.get("tab")
+            tab_label = tab.get("label")
+            options = tab.get("options")
+            if not isinstance(tab_key, str) or not tab_key.strip():
+                continue
+            if not isinstance(tab_label, str) or not tab_label.strip():
+                continue
+            if not isinstance(options, list):
+                continue
+            clean_options: List[Dict[str, str]] = []
+            for opt in options:
+                if not isinstance(opt, dict):
+                    continue
+                opt_id = opt.get("id")
+                opt_value = opt.get("value")
+                if not isinstance(opt_id, str) or not opt_id.strip():
+                    continue
+                if not isinstance(opt_value, str) or not opt_value.strip():
+                    continue
+                clean_options.append(
+                    {
+                        "id": opt_id.strip(),
+                        "label": str(opt.get("label") or "").strip(),
+                        "value": opt_value,
+                        "desc": str(opt.get("desc") or "").strip(),
+                    }
+                )
+            if not clean_options:
+                continue
+            tabs.append({"tab": tab_key.strip(), "label": tab_label, "options": clean_options})
+    return {"status": "success", "tabs": tabs}
+
+
+@app.post("/api/prior/compile-contrast-b")
+async def prior_compile_contrast_b(req: CompileContrastBRequest):
+    res = await compile_contrast_b_prompt(req, http_client=http_client)
+    _record_deepseek_usage(res)
+    return res
+
+
+@app.post("/api/prior/xhs-copy")
+async def prior_xhs_copy(req: XhsCopyRequest):
+    res = await generate_xhs_copy(req, http_client=http_client)
+    _record_deepseek_usage(res)
+    return res
+
+
+EMPTY_WARDROBE_SLOTS: Dict[str, List[Dict[str, Any]]] = {
+    "inner_top": [],
+    "outerwear": [],
+    "bottom": [],
+    "hosiery": [],
+    "footwear": [],
+    "accessories": [],
+}
+
+WARDROBE_ID_PREFIX: Dict[str, str] = {
+    "inner_top": "top",
+    "outerwear": "out",
+    "bottom": "bot",
+    "hosiery": "hos",
+    "footwear": "foot",
+    "accessories": "acc",
+}
+
+
+def _resolve_wardrobe_path(style_id: str) -> str:
+    safe_id = re.sub(r"[^a-zA-Z0-9_-]", "", style_id or "")
+    if not safe_id:
+        raise HTTPException(status_code=400, detail="Invalid style_id")
+    return os.path.join(DATA_ROOT, "assets", safe_id, "wardrobe.json")
+
+
+def _resolve_wardrobe_thumbs_dir(style_id: str) -> str:
+    safe_id = re.sub(r"[^a-zA-Z0-9_-]", "", style_id or "")
+    if not safe_id:
+        raise HTTPException(status_code=400, detail="Invalid style_id")
+    return os.path.join(DATA_ROOT, "assets", safe_id, "thumbs")
+
+
+def _safe_thumb_filename(name: Any) -> str:
+    s = os.path.basename(str(name or "").strip())
+    if re.fullmatch(r"[a-zA-Z0-9_.-]+\.(?:jpg|jpeg|png|webp)", s, flags=re.IGNORECASE):
+        return s
+    return ""
+
+
+def _cleanup_orphan_thumbs(style_id: str, data: Dict[str, Any], candidates: List[str]) -> None:
+    cand_set = {_safe_thumb_filename(c) for c in candidates if _safe_thumb_filename(c)}
+    if not cand_set:
+        return
+    in_use = set()
+    for items in (data.get("slots") or {}).values():
+        for it in items:
+            t = _safe_thumb_filename(it.get("thumb"))
+            if t:
+                in_use.add(t)
+    for out in data.get("outfits") or []:
+        if isinstance(out, dict):
+            t = _safe_thumb_filename(out.get("thumb"))
+            if t:
+                in_use.add(t)
+    thumbs_dir = _resolve_wardrobe_thumbs_dir(style_id)
+    for fname in cand_set - in_use:
+        fp = os.path.join(thumbs_dir, fname)
+        try:
+            if os.path.isfile(fp):
+                os.remove(fp)
+        except OSError:
+            pass
+
+
+def _load_wardrobe_data(style_id: str) -> Tuple[str, Dict[str, Any]]:
+    path = _resolve_wardrobe_path(style_id)
+    if os.path.isfile(path):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                raw = json.load(f)
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"Failed to read wardrobe.json: {exc}")
+    else:
+        raw = {}
+
+    raw_slots = raw.get("slots") if isinstance(raw, dict) and isinstance(raw.get("slots"), dict) else {}
+    raw_cats = raw.get("categories") if isinstance(raw, dict) and isinstance(raw.get("categories"), dict) else {}
+    raw_outfits = raw.get("outfits") if isinstance(raw, dict) and isinstance(raw.get("outfits"), list) else []
+
+    merged_slots: Dict[str, List[Dict[str, Any]]] = {}
+    merged_cats: Dict[str, List[str]] = {}
+    for k in EMPTY_WARDROBE_SLOTS:
+        slot_items = [x for x in raw_slots.get(k, []) if isinstance(x, dict)]
+        merged_slots[k] = slot_items
+        cat_list: List[str] = []
+        for c in raw_cats.get(k, []):
+            cs = str(c or "").strip()
+            if cs and cs not in cat_list:
+                cat_list.append(cs)
+        for it in slot_items:
+            ic = str(it.get("category") or "").strip()
+            if ic and ic not in cat_list:
+                cat_list.append(ic)
+        merged_cats[k] = cat_list
+
+    merged_outfits = [x for x in raw_outfits if isinstance(x, dict) and x.get("id") and x.get("label")]
+
+    data = {
+        "version": str(raw.get("version") or "1.2.0") if isinstance(raw, dict) else "1.2.0",
+        "categories": merged_cats,
+        "slots": merged_slots,
+        "outfits": merged_outfits,
+    }
+    return path, data
+
+
+def _save_wardrobe_data(path: str, data: Dict[str, Any]) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp_path = f"{path}.tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    os.replace(tmp_path, path)
+
+
+def _normalize_wardrobe_item(slot: str, raw_item: Dict[str, Any], existing_ids: set, keep_id: Optional[str] = None) -> Dict[str, Any]:
+    prefix = WARDROBE_ID_PREFIX.get(slot, "item")
+    if keep_id:
+        final_id = keep_id
+    else:
+        raw_id = str(raw_item.get("id") or "").strip()
+        cleaned = re.sub(r"[^a-z0-9_]+", "_", raw_id.lower()).strip("_")
+        if not cleaned:
+            cleaned = f"{prefix}_custom"
+        elif not cleaned.startswith(f"{prefix}_"):
+            cleaned = f"{prefix}_{cleaned}"
+        cleaned = cleaned[:48]
+        final_id = cleaned
+        idx = 2
+        while final_id in existing_ids:
+            final_id = f"{cleaned}_{idx}"
+            idx += 1
+
+    label = str(raw_item.get("label") or "").strip()[:32]
+    value = str(raw_item.get("value") or "").strip()
+    if not label or not value:
+        raise HTTPException(status_code=400, detail="单品中文名称和英文描述不能为空")
+
+    item: Dict[str, Any] = {
+        "id": final_id,
+        "label": label,
+        "value": value,
+        "meta": raw_item.get("meta") if isinstance(raw_item.get("meta"), dict) else {},
+    }
+    if slot == "inner_top":
+        peek_val = str(raw_item.get("peek") or "").strip()
+        if peek_val:
+            item["peek"] = peek_val
+
+    cat_val = str(raw_item.get("category") or "").strip()[:24]
+    if cat_val:
+        item["category"] = cat_val
+
+    raw_tags = raw_item.get("tags")
+    if isinstance(raw_tags, list):
+        clean_tags = []
+        for t in raw_tags:
+            ts = str(t or "").strip()[:20]
+            if ts and ts not in clean_tags:
+                clean_tags.append(ts)
+        if clean_tags:
+            item["tags"] = clean_tags[:8]
+
+    if raw_item.get("favorite") is True:
+        item["favorite"] = True
+
+    thumb_val = _safe_thumb_filename(raw_item.get("thumb"))
+    if thumb_val:
+        item["thumb"] = thumb_val
+
+    return item
+
+
+class SaveWardrobeItemRequest(BaseModel):
+    slot: WardrobeSlotKey
+    item: Dict[str, Any]
+
+
+class UpdateWardrobeItemRequest(BaseModel):
+    item: Dict[str, Any]
+    target_slot: Optional[WardrobeSlotKey] = None
+
+
+class BulkWardrobeItemsRequest(BaseModel):
+    slot: WardrobeSlotKey
+    item_ids: List[str]
+    action: Literal["set_category", "move_slot", "set_favorite", "delete"]
+    category: Optional[str] = None
+    target_slot: Optional[WardrobeSlotKey] = None
+    favorite: Optional[bool] = None
+
+
+class ManageCategoriesRequest(BaseModel):
+    slot: WardrobeSlotKey
+    action: Literal["add", "rename", "delete"]
+    name: str
+    new_name: Optional[str] = None
+
+
+@app.get("/api/wardrobe/{style_id}")
+def get_wardrobe_assets(style_id: str):
+    _, data = _load_wardrobe_data(style_id)
+    return data
+
+
+@app.post("/api/prior/deconstruct-item")
+async def prior_deconstruct_item_endpoint(req: DeconstructItemRequest):
+    res = await deconstruct_wardrobe_item(req, http_client=http_client)
+    _record_deepseek_usage(res)
+    return res
+
+
+@app.post("/api/wardrobe/{style_id}/items")
+def save_wardrobe_item(style_id: str, req: SaveWardrobeItemRequest):
+    path, data = _load_wardrobe_data(style_id)
+    slot_list = data["slots"][req.slot]
+    existing_ids = {str(x.get("id", "")) for x in slot_list}
+    new_item = _normalize_wardrobe_item(req.slot, req.item, existing_ids)
+    slot_list.insert(0, new_item)
+    cat_val = new_item.get("category")
+    if cat_val and cat_val not in data["categories"][req.slot]:
+        data["categories"][req.slot].append(cat_val)
+    _save_wardrobe_data(path, data)
+    return {
+        "status": "success",
+        "slot": req.slot,
+        "item": new_item,
+        "slots": data["slots"],
+        "categories": data["categories"],
+    }
+
+
+class SaveWardrobeBatchRequest(BaseModel):
+    items: List[SaveWardrobeItemRequest]
+
+
+@app.post("/api/prior/deconstruct-image")
+async def prior_deconstruct_image_endpoint(req: DeconstructImageRequest):
+    res = await deconstruct_wardrobe_image(req, http_client=http_client)
+    _record_deepseek_usage(res)
+    return res
+
+
+@app.post("/api/wardrobe/{style_id}/items/batch")
+def save_wardrobe_items_batch(style_id: str, req: SaveWardrobeBatchRequest):
+    if not req.items:
+        raise HTTPException(status_code=400, detail="items cannot be empty")
+    path, data = _load_wardrobe_data(style_id)
+    saved_entries: List[Dict[str, Any]] = []
+
+    for entry in req.items:
+        slot_list = data["slots"][entry.slot]
+        existing_ids = {str(x.get("id", "")) for x in slot_list}
+        new_item = _normalize_wardrobe_item(entry.slot, entry.item, existing_ids)
+        slot_list.insert(0, new_item)
+        cat_val = new_item.get("category")
+        if cat_val and cat_val not in data["categories"][entry.slot]:
+            data["categories"][entry.slot].append(cat_val)
+        saved_entries.append({"slot": entry.slot, "item": new_item})
+
+    _save_wardrobe_data(path, data)
+    return {
+        "status": "success",
+        "saved": saved_entries,
+        "slots": data["slots"],
+        "categories": data["categories"],
+    }
+
+
+@app.put("/api/wardrobe/{style_id}/items/{slot}/{item_id}")
+def update_wardrobe_item(
+    style_id: str,
+    slot: WardrobeSlotKey,
+    item_id: str,
+    req: UpdateWardrobeItemRequest,
+):
+    path, data = _load_wardrobe_data(style_id)
+    src_list = data["slots"][slot]
+    src_idx = next((i for i, x in enumerate(src_list) if x.get("id") == item_id), -1)
+    if src_idx < 0:
+        raise HTTPException(status_code=404, detail="未找到指定单品")
+    old_thumb = str(src_list[src_idx].get("thumb") or "")
+
+    dest_slot = req.target_slot or slot
+    if dest_slot == slot:
+        existing_ids = {str(x.get("id", "")) for x in src_list if x.get("id") != item_id}
+        updated = _normalize_wardrobe_item(slot, req.item, existing_ids, keep_id=item_id)
+        src_list[src_idx] = updated
+    else:
+        src_list.pop(src_idx)
+        dest_list = data["slots"][dest_slot]
+        existing_ids = {str(x.get("id", "")) for x in dest_list}
+        old_prefix = WARDROBE_ID_PREFIX.get(slot, "")
+        stripped_id = item_id[len(old_prefix) + 1 :] if old_prefix and item_id.startswith(f"{old_prefix}_") else item_id
+        payload = dict(req.item)
+        payload["id"] = stripped_id
+        updated = _normalize_wardrobe_item(dest_slot, payload, existing_ids)
+        dest_list.insert(0, updated)
+
+    cat_val = updated.get("category")
+    if cat_val and cat_val not in data["categories"][dest_slot]:
+        data["categories"][dest_slot].append(cat_val)
+
+    _save_wardrobe_data(path, data)
+    if old_thumb and old_thumb != updated.get("thumb"):
+        _cleanup_orphan_thumbs(style_id, data, [old_thumb])
+    return {
+        "status": "success",
+        "slot": dest_slot,
+        "item": updated,
+        "slots": data["slots"],
+        "categories": data["categories"],
+    }
+
+
+@app.delete("/api/wardrobe/{style_id}/items/{slot}/{item_id}")
+def delete_wardrobe_item(style_id: str, slot: WardrobeSlotKey, item_id: str):
+    path, data = _load_wardrobe_data(style_id)
+    src_list = data["slots"][slot]
+    removed_thumbs = [str(x.get("thumb") or "") for x in src_list if x.get("id") == item_id]
+    if not removed_thumbs:
+        raise HTTPException(status_code=404, detail="未找到待删除的单品")
+
+    data["slots"][slot] = [x for x in src_list if x.get("id") != item_id]
+    _save_wardrobe_data(path, data)
+    _cleanup_orphan_thumbs(style_id, data, removed_thumbs)
+    return {
+        "status": "success",
+        "deleted_id": item_id,
+        "slot": slot,
+        "slots": data["slots"],
+        "categories": data["categories"],
+        "outfits": data["outfits"],
+    }
+
+
+@app.post("/api/wardrobe/{style_id}/items/bulk")
+def bulk_wardrobe_items(style_id: str, req: BulkWardrobeItemsRequest):
+    id_set = {str(x).strip() for x in (req.item_ids or []) if str(x).strip()}
+    if not id_set:
+        raise HTTPException(status_code=400, detail="请至少勾选一件单品")
+
+    path, data = _load_wardrobe_data(style_id)
+    src_list = data["slots"][req.slot]
+    affected = 0
+
+    removed_thumbs: List[str] = []
+    if req.action == "delete":
+        kept = []
+        for it in src_list:
+            if it.get("id") in id_set:
+                if it.get("thumb"):
+                    removed_thumbs.append(str(it["thumb"]))
+                affected += 1
+            else:
+                kept.append(it)
+        data["slots"][req.slot] = kept
+    elif req.action == "set_category":
+        cat_val = str(req.category or "").strip()[:24]
+        for it in src_list:
+            if it.get("id") in id_set:
+                if cat_val:
+                    it["category"] = cat_val
+                else:
+                    it.pop("category", None)
+                affected += 1
+        if cat_val and cat_val not in data["categories"][req.slot]:
+            data["categories"][req.slot].append(cat_val)
+    elif req.action == "set_favorite":
+        fav = bool(req.favorite)
+        for it in src_list:
+            if it.get("id") in id_set:
+                if fav:
+                    it["favorite"] = True
+                else:
+                    it.pop("favorite", None)
+                affected += 1
+    elif req.action == "move_slot":
+        dest_slot = req.target_slot
+        if not dest_slot or dest_slot == req.slot:
+            raise HTTPException(status_code=400, detail="请选择不同的目标槽位")
+        dest_list = data["slots"][dest_slot]
+        existing_ids = {str(x.get("id", "")) for x in dest_list}
+        old_prefix = WARDROBE_ID_PREFIX.get(req.slot, "")
+        kept = []
+        moved: List[Dict[str, Any]] = []
+        for it in src_list:
+            if it.get("id") in id_set:
+                oid = str(it.get("id") or "")
+                stripped = oid[len(old_prefix) + 1 :] if old_prefix and oid.startswith(f"{old_prefix}_") else oid
+                payload = dict(it)
+                payload["id"] = stripped
+                new_item = _normalize_wardrobe_item(dest_slot, payload, existing_ids)
+                existing_ids.add(new_item["id"])
+                moved.append(new_item)
+                cat_val = new_item.get("category")
+                if cat_val and cat_val not in data["categories"][dest_slot]:
+                    data["categories"][dest_slot].append(cat_val)
+                affected += 1
+            else:
+                kept.append(it)
+        data["slots"][req.slot] = kept
+        data["slots"][dest_slot] = moved + dest_list
+
+    _save_wardrobe_data(path, data)
+    if removed_thumbs:
+        _cleanup_orphan_thumbs(style_id, data, removed_thumbs)
+    return {
+        "status": "success",
+        "affected": affected,
+        "slots": data["slots"],
+        "categories": data["categories"],
+    }
+
+
+@app.put("/api/wardrobe/{style_id}/categories")
+def manage_wardrobe_categories(style_id: str, req: ManageCategoriesRequest):
+    path, data = _load_wardrobe_data(style_id)
+    cat_list = data["categories"][req.slot]
+    slot_list = data["slots"][req.slot]
+    name = (req.name or "").strip()[:24]
+    if not name:
+        raise HTTPException(status_code=400, detail="分类名称不能为空")
+
+    if req.action == "add":
+        if name not in cat_list:
+            cat_list.append(name)
+    elif req.action == "rename":
+        new_name = (req.new_name or "").strip()[:24]
+        if not new_name:
+            raise HTTPException(status_code=400, detail="新分类名称不能为空")
+        if name in cat_list:
+            idx = cat_list.index(name)
+            if new_name in cat_list and new_name != name:
+                cat_list.pop(idx)
+            else:
+                cat_list[idx] = new_name
+        elif new_name not in cat_list:
+            cat_list.append(new_name)
+        for it in slot_list:
+            if it.get("category") == name:
+                it["category"] = new_name
+    elif req.action == "delete":
+        data["categories"][req.slot] = [c for c in cat_list if c != name]
+        for it in slot_list:
+            if it.get("category") == name:
+                it.pop("category", None)
+
+    _save_wardrobe_data(path, data)
+    return {
+        "status": "success",
+        "slots": data["slots"],
+        "categories": data["categories"],
+        "outfits": data["outfits"],
+    }
+
+
+class UploadWardrobeThumbRequest(BaseModel):
+    image_data_url: str
+
+
+class SaveOutfitPresetRequest(BaseModel):
+    label: str
+    category: Optional[str] = ""
+    favorite: bool = False
+    thumb: Optional[str] = None
+    support_mode: str = "default"
+    outerwear_state: str = "none"
+    tuck_state: str = "auto"
+    inner_top_id: Optional[str] = None
+    outerwear_id: Optional[str] = None
+    bottom_id: Optional[str] = None
+    hosiery_id: Optional[str] = None
+    footwear_id: Optional[str] = None
+    accessory_ids: List[str] = []
+    color_overrides: Optional[Dict[str, Dict[str, Any]]] = None
+
+
+class UpdateOutfitPresetRequest(BaseModel):
+    label: Optional[str] = None
+    category: Optional[str] = None
+    favorite: Optional[bool] = None
+    thumb: Optional[str] = None
+
+
+@app.post("/api/wardrobe/{style_id}/thumbs")
+def upload_wardrobe_thumb(style_id: str, req: UploadWardrobeThumbRequest):
+    raw_url = (req.image_data_url or "").strip()
+    if not raw_url:
+        raise HTTPException(status_code=400, detail="图片数据不能为空")
+    mime, clean_b64 = sniff_image_mime(raw_url)
+    ext_map = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
+    ext = ext_map.get(mime)
+    if not ext:
+        raise HTTPException(status_code=400, detail="仅支持 JPG / PNG / WebP 缩略图格式")
+    try:
+        img_bytes = base64.b64decode(clean_b64)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Base64 图片解码失败")
+    if len(img_bytes) > 3 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="缩略图体积超过 3MB 上限")
+
+    thumbs_dir = _resolve_wardrobe_thumbs_dir(style_id)
+    os.makedirs(thumbs_dir, exist_ok=True)
+    filename = f"th_{datetime.now().strftime('%y%m%d_%H%M%S')}_{secrets.token_hex(3)}.{ext}"
+    with open(os.path.join(thumbs_dir, filename), "wb") as f:
+        f.write(img_bytes)
+
+    return {
+        "status": "success",
+        "thumb": filename,
+        "url": f"/api/wardrobe/{style_id}/thumbs/{filename}",
+    }
+
+
+@app.get("/api/wardrobe/{style_id}/thumbs/{filename}")
+def get_wardrobe_thumb(style_id: str, filename: str):
+    safe_name = _safe_thumb_filename(filename)
+    if not safe_name:
+        raise HTTPException(status_code=400, detail="Invalid thumb filename")
+    full_path = os.path.join(_resolve_wardrobe_thumbs_dir(style_id), safe_name)
+    if not os.path.isfile(full_path):
+        raise HTTPException(status_code=404, detail="Thumbnail not found")
+    return FileResponse(full_path, headers={"Cache-Control": "public, max-age=86400"})
+
+
+@app.post("/api/wardrobe/{style_id}/outfits")
+def save_wardrobe_outfit(style_id: str, req: SaveOutfitPresetRequest):
+    label = (req.label or "").strip()[:32]
+    if not label:
+        raise HTTPException(status_code=400, detail="套装名称不能为空")
+    path, data = _load_wardrobe_data(style_id)
+    outfits = data["outfits"]
+    outfit_id = f"outfit_{datetime.now().strftime('%y%m%d_%H%M%S')}_{secrets.token_hex(2)}"
+
+    preset: Dict[str, Any] = {
+        "id": outfit_id,
+        "label": label,
+        "support_mode": req.support_mode if req.support_mode in ("default", "structured_lift", "unstructured_drape") else "default",
+        "outerwear_state": req.outerwear_state if req.outerwear_state in ("none", "open", "draped", "closed") else "none",
+        "tuck_state": req.tuck_state if req.tuck_state in ("auto", "tucked", "untucked") else "auto",
+        "inner_top_id": req.inner_top_id or None,
+        "outerwear_id": req.outerwear_id or None,
+        "bottom_id": req.bottom_id or None,
+        "hosiery_id": req.hosiery_id or None,
+        "footwear_id": req.footwear_id or None,
+        "accessory_ids": [str(x) for x in (req.accessory_ids or []) if x][:4],
+        "created_at": datetime.now().isoformat(timespec="seconds"),
+    }
+    cat_val = (req.category or "").strip()[:24]
+    if cat_val:
+        preset["category"] = cat_val
+    if req.favorite:
+        preset["favorite"] = True
+    thumb_val = _safe_thumb_filename(req.thumb)
+    if thumb_val:
+        preset["thumb"] = thumb_val
+    if isinstance(req.color_overrides, dict):
+        clean_colors: Dict[str, Dict[str, str]] = {}
+        allowed_dye_slots = ("inner_top", "outerwear", "bottom", "hosiery", "footwear")
+        for slot_k, cfg in req.color_overrides.items():
+            if slot_k not in allowed_dye_slots or not isinstance(cfg, dict):
+                continue
+            hex_val = str(cfg.get("hex") or "").strip().upper()
+            prompt_color = str(cfg.get("promptColor") or "").strip()[:48]
+            label_zh = str(cfg.get("labelZh") or "").strip()[:16]
+            if re.fullmatch(r"#[0-9A-F]{6}", hex_val) and prompt_color:
+                clean_colors[slot_k] = {
+                    "hex": hex_val,
+                    "promptColor": prompt_color,
+                    "labelZh": label_zh or hex_val,
+                }
+        if clean_colors:
+            preset["color_overrides"] = clean_colors
+
+    outfits.insert(0, preset)
+    _save_wardrobe_data(path, data)
+    return {
+        "status": "success",
+        "outfit": preset,
+        "outfits": data["outfits"],
+        "slots": data["slots"],
+        "categories": data["categories"],
+    }
+
+
+@app.put("/api/wardrobe/{style_id}/outfits/{outfit_id}")
+def update_wardrobe_outfit(style_id: str, outfit_id: str, req: UpdateOutfitPresetRequest):
+    path, data = _load_wardrobe_data(style_id)
+    target = next((x for x in data["outfits"] if x.get("id") == outfit_id), None)
+    if not target:
+        raise HTTPException(status_code=404, detail="未找到指定套装预设")
+
+    old_thumb = str(target.get("thumb") or "")
+    if req.label is not None:
+        clean_lbl = req.label.strip()[:32]
+        if not clean_lbl:
+            raise HTTPException(status_code=400, detail="套装名称不能为空")
+        target["label"] = clean_lbl
+    if req.category is not None:
+        clean_cat = req.category.strip()[:24]
+        if clean_cat:
+            target["category"] = clean_cat
+        else:
+            target.pop("category", None)
+    if req.favorite is not None:
+        if req.favorite:
+            target["favorite"] = True
+        else:
+            target.pop("favorite", None)
+    if req.thumb is not None:
+        safe_t = _safe_thumb_filename(req.thumb)
+        if safe_t:
+            target["thumb"] = safe_t
+        else:
+            target.pop("thumb", None)
+
+    _save_wardrobe_data(path, data)
+    if old_thumb and old_thumb != target.get("thumb"):
+        _cleanup_orphan_thumbs(style_id, data, [old_thumb])
+    return {
+        "status": "success",
+        "outfit": target,
+        "outfits": data["outfits"],
+        "slots": data["slots"],
+        "categories": data["categories"],
+    }
+
+
+@app.delete("/api/wardrobe/{style_id}/outfits/{outfit_id}")
+def delete_wardrobe_outfit(style_id: str, outfit_id: str):
+    path, data = _load_wardrobe_data(style_id)
+    removed_thumbs = [str(x.get("thumb") or "") for x in data["outfits"] if x.get("id") == outfit_id]
+    if not removed_thumbs:
+        raise HTTPException(status_code=404, detail="未找到待删除的套装预设")
+
+    data["outfits"] = [x for x in data["outfits"] if x.get("id") != outfit_id]
+    _save_wardrobe_data(path, data)
+    _cleanup_orphan_thumbs(style_id, data, removed_thumbs)
+    return {
+        "status": "success",
+        "deleted_id": outfit_id,
+        "outfits": data["outfits"],
+        "slots": data["slots"],
+        "categories": data["categories"],
+    }
+
+
+# ==================== 全域资产纳管（clothing / pose / scene 分组资产 CRUD）与 DeepSeek 场景解析 ====================
+GroupedAssetSlotKey = Literal["clothing", "pose", "scene"]
+
+
+def _resolve_grouped_asset_path(style_id: str, slot_key: str) -> str:
+    safe_style = re.sub(r"[^a-zA-Z0-9_-]", "", style_id or "")
+    if not safe_style:
+        raise HTTPException(status_code=400, detail="Invalid style_id")
+
+    manifest = None
+    styles_dir = os.path.join(DATA_ROOT, "styles")
+    if os.path.isdir(styles_dir):
+        for fname in os.listdir(styles_dir):
+            if fname.endswith(".json"):
+                d = load_json(os.path.join("styles", fname))
+                if d and d.get("id") == safe_style:
+                    manifest = d
+                    break
+    if not manifest:
+        raise HTTPException(status_code=404, detail="Style manifest not found")
+
+    slot_cfg = (manifest.get("slots") or {}).get(slot_key)
+    source_rel = (slot_cfg or {}).get("source")
+    if not source_rel:
+        raise HTTPException(status_code=404, detail=f"Slot '{slot_key}' has no asset source")
+
+    assets_root = os.path.abspath(os.path.join(DATA_ROOT, "assets"))
+    full_path = os.path.abspath(os.path.join(assets_root, source_rel))
+    if not full_path.startswith(assets_root + os.sep):
+        raise HTTPException(status_code=400, detail="Invalid asset path")
+    return full_path
+
+
+def _load_grouped_asset(style_id: str, slot_key: str) -> Tuple[str, List[Dict[str, Any]]]:
+    path = _resolve_grouped_asset_path(style_id, slot_key)
+    if not os.path.isfile(path):
+        return path, []
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            raw = json.load(f)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Failed to read {slot_key} asset: {exc}")
+
+    groups: List[Dict[str, Any]] = []
+    if isinstance(raw, list):
+        for g in raw:
+            if isinstance(g, dict) and isinstance(g.get("options"), list):
+                groups.append(
+                    {
+                        "label": str(g.get("label") or "未分组").strip(),
+                        "options": [
+                            {
+                                "label": str(o.get("label") or "").strip(),
+                                "value": str(o.get("value") or "").strip(),
+                                **({"disabled": True} if o.get("disabled") else {}),
+                                **(
+                                    {"recommended_scene": str(o.get("recommended_scene") or "").strip()[:80]}
+                                    if str(o.get("recommended_scene") or "").strip()
+                                    else {}
+                                ),
+                            }
+                            for o in g["options"]
+                            if isinstance(o, dict) and o.get("value")
+                        ],
+                    }
+                )
+    return path, groups
+
+
+def _save_grouped_asset(path: str, groups: List[Dict[str, Any]]) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp_path = f"{path}.tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(groups, f, ensure_ascii=False, indent=2)
+    os.replace(tmp_path, path)
+
+
+class CreateGroupedAssetItemRequest(BaseModel):
+    group_label: str
+    label: str
+    value: str
+    recommended_scene: Optional[str] = None
+
+
+class UpdateGroupedAssetItemRequest(BaseModel):
+    old_group_label: str
+    old_value: str
+    new_group_label: str
+    label: str
+    value: str
+    recommended_scene: Optional[str] = None
+
+
+class BulkGroupedAssetRef(BaseModel):
+    group_label: str
+    value: str
+
+
+class BulkGroupedAssetRequest(BaseModel):
+    action: Literal["delete", "move_group"]
+    items: List[BulkGroupedAssetRef]
+    target_group: Optional[str] = None
+
+
+class ManageGroupedAssetGroupRequest(BaseModel):
+    action: Literal["add", "rename", "delete"]
+    name: str
+    new_name: Optional[str] = None
+
+
+@app.post("/api/prior/deconstruct-scene")
+async def prior_deconstruct_scene_endpoint(req: DeconstructSceneRequest):
+    res = await deconstruct_scene_asset(req, http_client=http_client)
+    _record_deepseek_usage(res)
+    return res
+
+
+@app.post("/api/assets/{style_id}/{slot_key}/items")
+def create_grouped_asset_item(
+    style_id: str,
+    slot_key: GroupedAssetSlotKey,
+    req: CreateGroupedAssetItemRequest,
+):
+    group_lbl = (req.group_label or "").strip()[:48] or "自定义分组"
+    label = (req.label or "").strip()[:64]
+    value = (req.value or "").strip()
+    if not label or not value:
+        raise HTTPException(status_code=400, detail="名称与英文描述不能为空")
+
+    path, groups = _load_grouped_asset(style_id, slot_key)
+    target_g = next((g for g in groups if g["label"] == group_lbl), None)
+    if target_g is None:
+        target_g = {"label": group_lbl, "options": []}
+        groups.insert(0, target_g)
+
+    new_item = {"label": label, "value": value}
+    recommended_scene = (req.recommended_scene or "").strip()[:80]
+    if slot_key == "clothing" and recommended_scene:
+        new_item["recommended_scene"] = recommended_scene
+    target_g["options"].insert(0, new_item)
+    _save_grouped_asset(path, groups)
+    return {"status": "success", "slot": slot_key, "item": new_item, "groups": groups}
+
+
+@app.put("/api/assets/{style_id}/{slot_key}/items")
+def update_grouped_asset_item(
+    style_id: str,
+    slot_key: GroupedAssetSlotKey,
+    req: UpdateGroupedAssetItemRequest,
+):
+    new_group_lbl = (req.new_group_label or "").strip()[:48] or "自定义分组"
+    label = (req.label or "").strip()[:64]
+    value = (req.value or "").strip()
+    if not label or not value:
+        raise HTTPException(status_code=400, detail="名称与英文描述不能为空")
+
+    path, groups = _load_grouped_asset(style_id, slot_key)
+    src_g = next((g for g in groups if g["label"] == req.old_group_label), None)
+    src_idx = -1
+    if src_g is not None:
+        src_idx = next((i for i, o in enumerate(src_g["options"]) if o.get("value") == req.old_value), -1)
+    if src_g is None or src_idx < 0:
+        for g in groups:
+            idx = next((i for i, o in enumerate(g["options"]) if o.get("value") == req.old_value), -1)
+            if idx >= 0:
+                src_g = g
+                src_idx = idx
+                break
+    if src_g is None or src_idx < 0:
+        raise HTTPException(status_code=404, detail="未找到待编辑的资产条目")
+
+    updated = {"label": label, "value": value}
+    recommended_scene = (req.recommended_scene or "").strip()[:80]
+    if slot_key == "clothing" and recommended_scene:
+        updated["recommended_scene"] = recommended_scene
+    if src_g["label"] == new_group_lbl:
+        src_g["options"][src_idx] = updated
+    else:
+        src_g["options"].pop(src_idx)
+        dest_g = next((g for g in groups if g["label"] == new_group_lbl), None)
+        if dest_g is None:
+            dest_g = {"label": new_group_lbl, "options": []}
+            groups.insert(0, dest_g)
+        dest_g["options"].insert(0, updated)
+
+    _save_grouped_asset(path, groups)
+    return {
+        "status": "success",
+        "slot": slot_key,
+        "item": updated,
+        "old_value": req.old_value,
+        "groups": groups,
+    }
+
+
+@app.post("/api/assets/{style_id}/{slot_key}/items/bulk")
+def bulk_grouped_asset_items(
+    style_id: str,
+    slot_key: GroupedAssetSlotKey,
+    req: BulkGroupedAssetRequest,
+):
+    if not req.items:
+        raise HTTPException(status_code=400, detail="请至少勾选一条资产")
+
+    path, groups = _load_grouped_asset(style_id, slot_key)
+    pair_set = {(x.group_label, x.value) for x in req.items}
+    val_set = {x.value for x in req.items}
+    affected = 0
+
+    if req.action == "delete":
+        for g in groups:
+            kept = []
+            for o in g["options"]:
+                if (g["label"], o["value"]) in pair_set or o["value"] in val_set:
+                    affected += 1
+                else:
+                    kept.append(o)
+            g["options"] = kept
+    elif req.action == "move_group":
+        dest_lbl = (req.target_group or "").strip()[:48]
+        if not dest_lbl:
+            raise HTTPException(status_code=400, detail="请选择目标分组")
+        moved: List[Dict[str, Any]] = []
+        for g in groups:
+            if g["label"] == dest_lbl:
+                continue
+            kept = []
+            for o in g["options"]:
+                if (g["label"], o["value"]) in pair_set or o["value"] in val_set:
+                    moved.append(o)
+                    affected += 1
+                else:
+                    kept.append(o)
+            g["options"] = kept
+        dest_g = next((g for g in groups if g["label"] == dest_lbl), None)
+        if dest_g is None:
+            dest_g = {"label": dest_lbl, "options": []}
+            groups.insert(0, dest_g)
+        dest_g["options"] = moved + dest_g["options"]
+
+    _save_grouped_asset(path, groups)
+    return {"status": "success", "slot": slot_key, "affected": affected, "groups": groups}
+
+
+@app.put("/api/assets/{style_id}/{slot_key}/groups")
+def manage_grouped_asset_groups(
+    style_id: str,
+    slot_key: GroupedAssetSlotKey,
+    req: ManageGroupedAssetGroupRequest,
+):
+    path, groups = _load_grouped_asset(style_id, slot_key)
+    name = (req.name or "").strip()[:48]
+    if not name:
+        raise HTTPException(status_code=400, detail="分组名称不能为空")
+
+    if req.action == "add":
+        if not any(g["label"] == name for g in groups):
+            groups.insert(0, {"label": name, "options": []})
+    elif req.action == "rename":
+        new_name = (req.new_name or "").strip()[:48]
+        if not new_name:
+            raise HTTPException(status_code=400, detail="新分组名称不能为空")
+        src = next((g for g in groups if g["label"] == name), None)
+        if src is None:
+            raise HTTPException(status_code=404, detail="未找到指定分组")
+        existing_dest = next((g for g in groups if g["label"] == new_name and g is not src), None)
+        if existing_dest is not None:
+            existing_dest["options"].extend(src["options"])
+            groups = [g for g in groups if g is not src]
+        else:
+            src["label"] = new_name
+    elif req.action == "delete":
+        src = next((g for g in groups if g["label"] == name), None)
+        if src is None:
+            raise HTTPException(status_code=404, detail="未找到指定分组")
+        orphan_items = src.get("options") or []
+        remaining = [g for g in groups if g is not src]
+        if orphan_items:
+            if remaining:
+                remaining[0]["options"].extend(orphan_items)
+            else:
+                remaining.append({"label": "默认分组", "options": orphan_items})
+        groups = remaining
+
+    _save_grouped_asset(path, groups)
+    return {"status": "success", "slot": slot_key, "groups": groups}
 
 if os.path.exists(PUBLIC_DIR) and os.path.isfile(os.path.join(PUBLIC_DIR, "index.html")):
     assets_dir = os.path.join(PUBLIC_DIR, "assets")
     if os.path.exists(assets_dir):
         app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
 
+    @app.get("/vite.svg")
+    async def serve_vite_svg():
+        svg_path = os.path.join(PUBLIC_DIR, "vite.svg")
+        if os.path.isfile(svg_path):
+            return FileResponse(svg_path, media_type="image/svg+xml")
+        from fastapi.responses import Response
+        minimal_svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#6366f1"/></svg>'
+        return Response(content=minimal_svg, media_type="image/svg+xml")
+
     @app.get("/")
     async def serve_spa_index():
-        return FileResponse(os.path.join(PUBLIC_DIR, "index.html"))
+        return FileResponse(
+            os.path.join(PUBLIC_DIR, "index.html"),
+            headers={"Cache-Control": "no-store, no-cache, must-revalidate"},
+        )
 
 
 if __name__ == "__main__":

@@ -1,0 +1,831 @@
+{
+  "version": "1.0.0",
+  "categories": {
+    "inner_top": [],
+    "outerwear": [],
+    "bottom": [],
+    "hosiery": [],
+    "footwear": [],
+    "accessories": []
+  },
+  "slots": {
+    "inner_top": [
+      {
+        "id": "top_white_short_sleeve_blouse",
+        "label": "白色短袖衬衫",
+        "value": "crisp white cotton short-sleeve blouse, fitted bodice, button placket, pointed collar",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "cotton",
+          "hasStrap": false
+        },
+        "peek": "white cotton collar edge",
+        "thumb": "th_261127_143133_d58d9b.jpg"
+      },
+      {
+        "id": "top_cream_knit_turtleneck",
+        "label": "米白高领针织衫",
+        "value": "Cream ribbed knit turtleneck sweater, loose fit, long sleeves, thick cozy texture.",
+        "meta": {
+          "fit": "loose",
+          "thickness": "heavy",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "regular",
+          "material": "knit",
+          "hasStrap": false
+        },
+        "peek": "cream ribbed knit collar",
+        "thumb": "th_261127_142110_3e0d19.jpg"
+      },
+      {
+        "id": "top_white_button_shirt",
+        "label": "白色衬衫",
+        "value": "crisp white cotton button-up shirt, pointed collar, long sleeves, tucked-in fitted torso",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "regular",
+          "material": "cotton",
+          "hasStrap": false
+        },
+        "peek": "white collar edge",
+        "thumb": "th_261127_141500_b51f08.jpg"
+      },
+      {
+        "id": "top_pink_mock_neck_sweater",
+        "label": "粉色半高领毛衣",
+        "value": "dusty pink fine knit sweater, mock neck, long sleeves, ribbed cuffs and hem",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "regular",
+          "material": "knit",
+          "hasStrap": false
+        },
+        "peek": "ribbed mock neckline"
+      },
+      {
+        "id": "top_leopard_print_bodysuit",
+        "label": "豹纹连体衣",
+        "value": "leopard print stretch bodysuit, deep plunging neckline, long sleeves, fitted silhouette",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "deep",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": false
+        },
+        "peek": "deep open chest"
+      },
+      {
+        "id": "top_black_maid_bodice",
+        "label": "黑色蕾丝女仆上衣",
+        "value": "Black fitted bodice with white lace trim along square neckline and ruffled shoulder straps",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "cropped",
+          "material": "stretch",
+          "hasStrap": true
+        },
+        "peek": "white lace neckline trim"
+      },
+      {
+        "id": "top_grey_zip_knit_top",
+        "label": "灰色拉链针织衫",
+        "value": "heather grey stretch knit long-sleeve top, fitted, front zipper half open, thumbhole cuffs",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "knit",
+          "hasStrap": false
+        },
+        "peek": "slight chest skin at zipper"
+      },
+      {
+        "id": "top_lace_camisole",
+        "label": "蕾丝吊带内搭",
+        "value": "pale blush pink lace camisole with scalloped trim, thin straps, fitted silhouette",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "deep",
+          "length": "regular",
+          "material": "silk_lace",
+          "hasStrap": true
+        },
+        "peek": "lace trim at neckline"
+      },
+      {
+        "id": "top_ivory_rib_crop",
+        "label": "象牙白薄罗纹露腰背心",
+        "value": "thin fitted ivory micro-ribbed cotton-modal cropped tank top",
+        "peek": "ivory ribbed scoop neckline",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "cropped",
+          "material": "knit",
+          "hasStrap": true
+        }
+      },
+      {
+        "id": "top_white_fit_tee",
+        "label": "纯白修身薄棉短袖T恤",
+        "value": "fitted thin white cotton-jersey crew-neck t-shirt",
+        "peek": "clean white cotton crew neckline",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "regular",
+          "material": "cotton",
+          "hasStrap": false
+        }
+      },
+      {
+        "id": "top_grey_heavy_hoodie",
+        "label": "重磅宽松炭灰连帽卫衣",
+        "value": "heavyweight oversized heather-grey fleece pullover hoodie",
+        "peek": "heather-grey fleece hood collar",
+        "meta": {
+          "fit": "loose",
+          "thickness": "heavy",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "regular",
+          "material": "fleece",
+          "hasStrap": false
+        }
+      },
+      {
+        "id": "top_black_lace_cami",
+        "label": "黑蕾丝细吊带真丝内衬",
+        "value": "fitted black mulberry silk camisole trimmed with sheer Chantilly lace along a deep V-neckline",
+        "peek": "hint of black Chantilly lace V-neckline",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "deep",
+          "length": "regular",
+          "material": "silk_lace",
+          "hasStrap": true
+        }
+      },
+      {
+        "id": "top_ivory_silk_shirt",
+        "label": "微透白真丝解扣衬衫",
+        "value": "semi-sheer ivory silk button-down shirt with the top three buttons undone into a deep V",
+        "peek": "open ivory silk shirt collar",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "open",
+          "length": "regular",
+          "material": "silk",
+          "hasStrap": false
+        }
+      },
+      {
+        "id": "top_taupe_sweetheart_knit",
+        "label": "浅咖低桃心领修身针织",
+        "value": "form-fitting charcoal-taupe fine-ribbed cashmere-blend knit top with a deep sweetheart neckline",
+        "peek": "charcoal-taupe sweetheart knit neckline",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "deep",
+          "length": "regular",
+          "material": "knit",
+          "hasStrap": false
+        }
+      },
+      {
+        "id": "top_sage_sports_bra",
+        "label": "鼠尾草绿高支撑运动Bra",
+        "value": "sage-green high-compression scoop-neck athletic sports bra with a wide underbust support band",
+        "peek": "sage-green athletic scoop neckline",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "cropped",
+          "material": "stretch",
+          "hasStrap": true
+        }
+      },
+      {
+        "id": "top_black_turtleneck",
+        "label": "极简纯黑高领薄打底衫",
+        "value": "fitted jet-black fine-gauge ribbed knit turtleneck long-sleeve top",
+        "peek": "jet-black ribbed turtleneck collar",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "regular",
+          "material": "knit",
+          "hasStrap": false
+        }
+      }
+    ],
+    "outerwear": [
+      {
+        "id": "out_cream_cape_knit",
+        "label": "米白披肩针织外搭",
+        "value": "Cream knit cape overlay with wide draped collar and two front buttons, ribbed hem.",
+        "meta": {
+          "thickness": "medium",
+          "length": "hip",
+          "closedNeckline": "collar",
+          "material": "knit"
+        },
+        "thumb": "th_261127_142110_3e0d19.jpg"
+      },
+      {
+        "id": "out_black_tailored_blazer",
+        "label": "黑色西装外套",
+        "value": "black wool-blend single-breasted blazer, notched lapels, structured shoulders, hip length",
+        "meta": {
+          "thickness": "medium",
+          "length": "hip",
+          "closedNeckline": "v_lapel",
+          "material": "wool"
+        },
+        "thumb": "th_261127_141500_b51f08.jpg"
+      },
+      {
+        "id": "out_white_ruffle_apron",
+        "label": "白色荷叶边围裙",
+        "value": "White cotton apron with wide waistband and scalloped lace ruffle edging",
+        "meta": {
+          "thickness": "thin",
+          "length": "hip",
+          "closedNeckline": "high_closed",
+          "material": "cotton"
+        }
+      },
+      {
+        "id": "out_wrap_cardigan",
+        "label": "米色交叉开衫",
+        "value": "light beige knit wrap cardigan, deep crossover front, three-quarter sleeves, fitted",
+        "meta": {
+          "thickness": "thin",
+          "length": "hip",
+          "closedNeckline": "v_lapel",
+          "material": "knit"
+        }
+      },
+      {
+        "id": "out_black_biker",
+        "label": "短款哑光黑小羊皮机车夹克",
+        "value": "cropped matte-black calfskin biker jacket with silver zippers and notched lapels",
+        "meta": {
+          "thickness": "medium",
+          "length": "cropped",
+          "closedNeckline": "v_lapel",
+          "material": "leather"
+        }
+      },
+      {
+        "id": "out_charcoal_blazer",
+        "label": "炭灰廓形双排扣西装外套",
+        "value": "tailored charcoal wool-blend double-breasted blazer with structured shoulders and peaked lapels",
+        "meta": {
+          "thickness": "medium",
+          "length": "hip",
+          "closedNeckline": "v_lapel",
+          "material": "wool"
+        }
+      },
+      {
+        "id": "out_khaki_trench",
+        "label": "卡其双排扣中长风衣",
+        "value": "belted khaki cotton-gabardine double-breasted trench coat with notched V-lapels",
+        "meta": {
+          "thickness": "medium",
+          "length": "long",
+          "closedNeckline": "v_lapel",
+          "material": "gabardine"
+        }
+      },
+      {
+        "id": "out_cream_cardigan",
+        "label": "奶白软糯羊绒针织开衫",
+        "value": "soft cream-ivory brushed cashmere V-neck button cardigan",
+        "meta": {
+          "thickness": "medium",
+          "length": "hip",
+          "closedNeckline": "v_lapel",
+          "material": "knit"
+        }
+      },
+      {
+        "id": "out_vintage_denim",
+        "label": "复古水洗短款牛仔外套",
+        "value": "cropped vintage medium-wash blue denim trucker jacket with metal buttons",
+        "meta": {
+          "thickness": "medium",
+          "length": "cropped",
+          "closedNeckline": "collar",
+          "material": "denim"
+        }
+      },
+      {
+        "id": "out_camel_coat",
+        "label": "驼色重磅双面呢长款大衣",
+        "value": "heavyweight camel double-faced wool long overcoat with wide notched lapels",
+        "meta": {
+          "thickness": "heavy",
+          "length": "long",
+          "closedNeckline": "v_lapel",
+          "material": "wool"
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "id": "bot_navy_plaid_pleated_skirt",
+        "label": "藏青格纹百褶裙",
+        "value": "navy plaid pleated mini skirt, sharp knife pleats, dark grid lines",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "wool"
+        },
+        "thumb": "th_261127_143133_d58d9b.jpg"
+      },
+      {
+        "id": "bot_cream_knit_mini_skirt",
+        "label": "米白针织短裙",
+        "value": "Cream ribbed knit mini skirt, high waist, straight cut, matching sweater set.",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "knit"
+        },
+        "thumb": "th_261127_142110_3e0d19.jpg"
+      },
+      {
+        "id": "bot_black_wide_leg_trousers",
+        "label": "黑色阔腿西裤",
+        "value": "black crepe high-waisted wide-leg trousers, pressed front crease, full-length hem",
+        "meta": {
+          "kind": "pants",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "crepe"
+        },
+        "thumb": "th_261127_141500_b51f08.jpg"
+      },
+      {
+        "id": "bot_grey_pleated_midi_skirt",
+        "label": "灰色百褶中长裙",
+        "value": "charcoal grey wool blend midi skirt, sharp knife pleats, high waist, A-line flare",
+        "meta": {
+          "kind": "midi_skirt",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "wool"
+        }
+      },
+      {
+        "id": "bot_black_lace_shorts",
+        "label": "黑色蕾丝短裤",
+        "value": "Black mini shorts with white lace trim at hem, fitted waist",
+        "meta": {
+          "kind": "shorts",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      },
+      {
+        "id": "bot_black_flared_pants",
+        "label": "黑色微喇长裤",
+        "value": "black stretch fabric flared pants, high waist, smooth matte surface, long leg",
+        "meta": {
+          "kind": "pants",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      },
+      {
+        "id": "bot_lace_pencil_skirt",
+        "label": "蕾丝铅笔裙",
+        "value": "dusty pink floral lace pencil skirt, high waist, midi length, sheer overlay",
+        "meta": {
+          "kind": "midi_skirt",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "silk"
+        }
+      },
+      {
+        "id": "bot_charcoal_pleated_mini",
+        "label": "炭灰高腰百褶迷你短裙",
+        "value": "high-waisted charcoal wool knife-pleated mini skirt",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "wool"
+        }
+      },
+      {
+        "id": "bot_black_leather_pencil",
+        "label": "哑光黑高腰包臀皮裙",
+        "value": "high-waisted matte-black lambskin leather fitted mini pencil skirt with a short side slit",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "high",
+          "hasSlit": true,
+          "material": "leather"
+        }
+      },
+      {
+        "id": "bot_blue_denim_shorts",
+        "label": "复古浅蓝磨边低腰牛仔短裤",
+        "value": "low-rise light-wash vintage denim cutoff shorts with frayed hems",
+        "meta": {
+          "kind": "shorts",
+          "waistRise": "low",
+          "hasSlit": false,
+          "material": "denim"
+        }
+      },
+      {
+        "id": "bot_vintage_wide_jeans",
+        "label": "高腰阔腿复古蓝牛仔长裤",
+        "value": "high-waisted wide-leg vintage blue denim jeans",
+        "meta": {
+          "kind": "pants",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "denim"
+        }
+      },
+      {
+        "id": "bot_sage_yoga_leggings",
+        "label": "鼠尾草绿高腰提臀瑜伽裤",
+        "value": "sage-green high-waisted seamless compression yoga leggings",
+        "meta": {
+          "kind": "leggings",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      },
+      {
+        "id": "bot_champagne_silk_midi",
+        "label": "香槟白高开叉斜裁真丝中长裙",
+        "value": "high-waisted pearl-champagne bias-cut silk satin midi skirt with a thigh-high side slit",
+        "meta": {
+          "kind": "midi_skirt",
+          "waistRise": "high",
+          "hasSlit": true,
+          "material": "silk"
+        }
+      },
+      {
+        "id": "bot_black_slit_long",
+        "label": "纯黑高腰侧开叉垂感长裙",
+        "value": "high-waisted jet-black fluid crepe maxi skirt with a high side slit",
+        "meta": {
+          "kind": "long_skirt",
+          "waistRise": "high",
+          "hasSlit": true,
+          "material": "crepe"
+        }
+      }
+    ],
+    "hosiery": [
+      {
+        "id": "hos_black_knee_high_socks",
+        "label": "黑色及膝袜",
+        "value": "black opaque knee-high socks, smooth knit, snug calf fit",
+        "meta": {
+          "coverage": "knee_high",
+          "denier": "opaque"
+        },
+        "thumb": "th_261127_143133_d58d9b.jpg"
+      },
+      {
+        "id": "hos_navy_crew_socks",
+        "label": "藏青色中筒袜",
+        "value": "navy blue opaque cotton blend crew socks, ribbed texture, ankle length",
+        "meta": {
+          "coverage": "ankle",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_black_fishnet_tights",
+        "label": "黑色渔网袜",
+        "value": "black wide-gauge fishnet tights, full leg coverage, visible diamond mesh pattern",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_black_thigh_highs",
+        "label": "黑色过膝袜",
+        "value": "Sheer black thigh-high stockings with satin bow bands at top",
+        "meta": {
+          "coverage": "thigh_high",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_15d_black_sheer",
+        "label": "15D 半透纯黑丝袜",
+        "value": "sheer 15-denier matte-black pantyhose showing natural skin tone warmth underneath",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_glossy_oil_black",
+        "label": "微油光感超薄黑丝",
+        "value": "ultra-sheer 10-denier black stockings with subtle directional satin sheen along the thighs",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_black_lace_thigh",
+        "label": "黑蕾丝边过膝大腿袜（微勒肉感）",
+        "value": "sheer black thigh-high stockings with floral lace bands creating subtle soft-flesh indentation on the upper thighs",
+        "meta": {
+          "coverage": "thigh_high",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_white_thigh_socks",
+        "label": "纯白细罗纹棉质过膝袜",
+        "value": "opaque ivory fine-ribbed cotton over-the-knee socks gripping gently above the knees",
+        "meta": {
+          "coverage": "thigh_high",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_fine_fishnet",
+        "label": "极细小网眼黑色渔网袜",
+        "value": "fine micro-mesh black fishnet tights framing the natural thigh contour",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
+      }
+    ],
+    "footwear": [
+      {
+        "id": "foot_black_loafers_2",
+        "label": "黑色乐福鞋",
+        "value": "black patent leather loafers, rounded toe, silver buckle strap detail",
+        "meta": {
+          "style": "preppy"
+        },
+        "thumb": "th_261127_143133_d58d9b.jpg"
+      },
+      {
+        "id": "foot_tan_suede_knee_boots",
+        "label": "驼色麂皮长靴",
+        "value": "Tan suede knee-high boots, flat block heel, rounded toe, soft slouchy shaft.",
+        "meta": {
+          "style": "casual_chic"
+        },
+        "thumb": "th_261127_142110_3e0d19.jpg"
+      },
+      {
+        "id": "foot_aj1_low_bred_toe",
+        "label": "AJ1 Low 经典黑红脚趾",
+        "value": "Air Jordan 1 Low sneakers in black, white, and crimson red leather Bred Toe color-blocking with white midsole",
+        "meta": {
+          "style": "sport"
+        }
+      },
+      {
+        "id": "foot_aj1_low_unc",
+        "label": "AJ1 Low 北卡蓝",
+        "value": "Air Jordan 1 Low sneakers in crisp white and powder University Blue leather overlays with blue rubber outsole",
+        "meta": {
+          "style": "sport"
+        }
+      },
+      {
+        "id": "foot_af1_brown",
+        "label": "AF1 复古棕色板鞋",
+        "value": "Nike Air Force 1 Low sneakers in warm chocolate-brown leather and suede overlays with cream sail midsole",
+        "meta": {
+          "style": "sport"
+        }
+      },
+      {
+        "id": "foot_af1_black_white",
+        "label": "AF1 经典黑白熊猫",
+        "value": "Nike Air Force 1 Low sneakers in crisp white tumbled leather with matte-black overlays, black swoosh, and white midsole",
+        "meta": {
+          "style": "sport"
+        }
+      },
+      {
+        "id": "foot_white_chunky_sneakers",
+        "label": "白色厚底运动鞋",
+        "value": "white leather chunky sneakers, thick platform sole, grey accents, lace-up",
+        "meta": {
+          "style": "sport"
+        }
+      },
+      {
+        "id": "foot_pointed_pumps",
+        "label": "裸色尖头高跟鞋",
+        "value": "nude patent pointed-toe pumps, slim stiletto heel, low-cut vamp",
+        "meta": {
+          "style": "formal"
+        }
+      },
+      {
+        "id": "foot_black_stiletto",
+        "label": "黑色漆皮尖头细高跟",
+        "value": "glossy black patent-leather pointed-toe stiletto pumps",
+        "meta": {
+          "style": "formal"
+        }
+      },
+      {
+        "id": "foot_strappy_sandals",
+        "label": "极简细带高跟凉鞋",
+        "value": "minimalist slim-strap heeled sandals",
+        "meta": {
+          "style": "casual_chic"
+        }
+      },
+      {
+        "id": "foot_white_sneakers",
+        "label": "极简小白皮质板鞋",
+        "value": "clean white low-top leather sneakers with faint everyday outsole wear",
+        "meta": {
+          "style": "sport"
+        }
+      },
+      {
+        "id": "foot_black_loafers",
+        "label": "复古黑漆皮厚底乐福鞋",
+        "value": "classic black leather penny loafers",
+        "meta": {
+          "style": "preppy"
+        }
+      },
+      {
+        "id": "foot_leather_boots",
+        "label": "黑色修身小牛皮及膝长靴",
+        "value": "fitted matte-black calfskin knee-high heeled boots",
+        "meta": {
+          "style": "edgy"
+        }
+      }
+    ],
+    "accessories": [
+      {
+        "id": "acc_plaid_bow_tie",
+        "label": "格纹领结",
+        "value": "navy and grey plaid bow tie, structured loops, narrow center knot",
+        "meta": {
+          "zone": "neck"
+        },
+        "thumb": "th_261127_143133_d58d9b.jpg"
+      },
+      {
+        "id": "acc_gold_wristwatch",
+        "label": "金色腕表",
+        "value": "gold tone metal wristwatch with round face and link bracelet",
+        "meta": {
+          "zone": "hand"
+        }
+      },
+      {
+        "id": "acc_gold_hoop_earrings",
+        "label": "金色耳环",
+        "value": "small gold tone hoop earrings with tiny pearl drop detail",
+        "meta": {
+          "zone": "ear"
+        }
+      },
+      {
+        "id": "acc_black_stud_choker",
+        "label": "黑色铆钉项圈",
+        "value": "black leather choker with silver studs and dangling red heart charm",
+        "meta": {
+          "zone": "neck"
+        }
+      },
+      {
+        "id": "acc_leopard_cat_ears",
+        "label": "豹纹猫耳发箍",
+        "value": "leopard print fabric cat ear headband, rounded ears, slim matching band",
+        "meta": {
+          "zone": "headwear"
+        }
+      },
+      {
+        "id": "acc_black_ribbon_choker",
+        "label": "黑色蝴蝶结颈链",
+        "value": "Black satin ribbon choker tied in front bow with lace edge",
+        "meta": {
+          "zone": "neck"
+        }
+      },
+      {
+        "id": "acc_lace_headpiece",
+        "label": "蕾丝女仆头饰",
+        "value": "White lace frilled headband with black ribbon bows at sides",
+        "meta": {
+          "zone": "headwear"
+        }
+      },
+      {
+        "id": "acc_pendant_necklace",
+        "label": "细链吊坠项链",
+        "value": "delicate gold-tone chain necklace with small round pendant",
+        "meta": {
+          "zone": "neck"
+        }
+      },
+      {
+        "id": "acc_gold_glasses",
+        "label": "细金丝复古眼镜",
+        "value": "slim gold wire-rim optical glasses",
+        "meta": {
+          "zone": "eyewear"
+        }
+      },
+      {
+        "id": "acc_pearl_drops",
+        "label": "水滴珍珠耳坠",
+        "value": "delicate teardrop pearl drop earrings",
+        "meta": {
+          "zone": "ear"
+        }
+      },
+      {
+        "id": "acc_gold_collarbone_chain",
+        "label": "18K金微钻锁骨链",
+        "value": "dainty 18k gold collarbone chain with a tiny diamond pendant",
+        "meta": {
+          "zone": "neck"
+        }
+      },
+      {
+        "id": "acc_black_beret",
+        "label": "黑色羊毛法式贝雷帽",
+        "value": "classic black wool French beret tilted lightly on the hair",
+        "meta": {
+          "zone": "headwear"
+        }
+      },
+      {
+        "id": "acc_gold_bracelet_rings",
+        "label": "纤细金手链与叠戴细戒",
+        "value": "delicate gold chain bracelet and stacked thin gold rings",
+        "meta": {
+          "zone": "hand"
+        }
+      }
+    ]
+  },
+  "outfits": []
+}

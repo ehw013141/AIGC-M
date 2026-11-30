@@ -1,5 +1,50 @@
 [
   {
+    "label": "📷 日常生活抓拍 (Everyday Candid & Unposed)",
+    "options": [
+      {
+        "label": "随手把碎发别到耳后 (Casual Hair-Tuck Behind Ear)",
+        "value": "standing relaxed with weight resting naturally on one leg, lifting one hand casually to tuck loose hair behind her ear while the other arm hangs loosely at her side, calm unposed eye contact"
+      },
+      {
+        "label": "漫步中途被叫住回头 (Mid-Walk Turn & Glance)",
+        "value": "walking at an unhurried everyday pace and pausing mid-step to glance back over one shoulder as if called by a friend, shoulders loose and arms relaxed in natural mid-stride balance"
+      },
+      {
+        "label": "手持外带咖啡自然闲站 (Holding Takeaway Coffee Cup)",
+        "value": "standing casually with weight settled onto one hip, holding a takeaway iced coffee cup loosely in one hand near waist level while the other arm rests naturally at her side, relaxed everyday expression"
+      },
+      {
+        "label": "放松闲站微偏重心 (Relaxed Asymmetric Casual Stand)",
+        "value": "standing comfortably with slightly uneven relaxed shoulders and weight settled naturally onto one foot, one hand resting lightly near her hip while the other arm hangs loosely, uncontrived candid stance"
+      },
+      {
+        "label": "低头看手机刚抬头 (Glancing Up From iPhone)",
+        "value": "holding an iPhone 16 Pro smartphone inside a slim matte off-white protective case naturally upright in both hands near lower chest level (rigid flat rectangular slab with clean straight edges, screen angled gently toward herself) as if pausing mid-message, glancing up toward the lens with a calm, slightly caught-off-guard everyday expression"
+      },
+      {
+        "label": "轻靠栏杆或墙边闲聊 (Casual Wall / Railing Lean)",
+        "value": "leaning one shoulder or lower back lazily against a nearby wall, railing, or ledge, knees and posture comfortably relaxed with natural weight shift, unposed conversational presence"
+      },
+      {
+        "label": "桌边单肘轻搭闲坐 (Relaxed Table / Cafe Sit)",
+        "value": "seated casually at a table with one elbow resting lightly on the tabletop and the other hand resting near her lap, torso leaning slightly forward in a relaxed mid-conversation pause"
+      },
+      {
+        "label": "坐姿微斜轻抚衣摆 (Seated Relaxed Hands on Lap)",
+        "value": "seated comfortably with torso angled slightly off-axis and shoulders softly rounded, one hand resting loosely over the other near her lap with fingers lightly grazing the fabric edge while glancing toward the lens"
+      },
+      {
+        "label": "双臂松弛轻抱小歇 (Relaxed Loose Arms Fold)",
+        "value": "standing in an unguarded everyday pause with forearms loosely folded across her midriff, shoulders softly relaxed inward without rigid posture, looking casually toward the lens"
+      },
+      {
+        "label": "抬手轻拂颊边散落发丝 (Brushing Loose Hair From Cheek)",
+        "value": "pausing casually at a gentle three-quarter angle, raising one hand lightly near her cheek to brush loose hair back from her face, relaxed natural stance and effortless expression"
+      }
+    ]
+  },
+  {
     "label": "✨ 纯欲呼吸与撩人微动作 (Pure Desire & Intimate Micro-Actions)",
     "options": [
       {
@@ -37,11 +82,11 @@
       },
       {
         "label": "沙漏单手掐腰立姿 (Cinching Hand-on-Waist)",
-        "value": "placing one hand firmly at the narrowest point of the waist with fingers subtly indenting the fabric, shifting the opposite hip outward to dramatize the waist-to-chest and waist-to-hip ratio, confident and commanding feminine stance"
+        "value": "standing upright, placing one hand firmly at the narrowest point of the waist with fingers subtly indenting the fabric, shifting the opposite hip outward to dramatize the waist-to-chest and waist-to-hip ratio, confident and commanding feminine stance"
       },
       {
         "label": "双臂高举贴墙伸展 (Overhead Ribcage Stretch)",
-        "value": "both arms raised gracefully overhead with wrists lightly crossed, elongating the entire torso and pulling the garment taut across the elevated chest and narrow ribcage, highlighting the underarm-to-waist contour"
+        "value": "standing upright with both arms raised gracefully overhead and wrists lightly crossed, elongating the entire torso and pulling the garment taut across the elevated chest and narrow ribcage, highlighting the underarm-to-waist contour"
       },
       {
         "label": "纯正侧颜S型剪影 (90-Degree Lateral S-Silhouette)",
@@ -49,7 +94,7 @@
       },
       {
         "label": "转胯拧身性感回眸 (Hip-Rotation Torso Twist)",
-        "value": "lower body angled away with a seductive hip rotation while twisting the upper torso back toward the camera, generating spiral diagonal fabric pull lines from the hip bone across the waist to the bust apex"
+        "value": "standing upright with lower body angled away in a seductive hip rotation while twisting the upper torso back toward the camera, generating spiral diagonal fabric pull lines from the hip bone across the waist to the bust apex"
       }
     ]
   },

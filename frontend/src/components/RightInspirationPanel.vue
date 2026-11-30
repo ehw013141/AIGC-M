@@ -1,0 +1,1152 @@
+<script setup lang="ts">
+import { computed, ref, watch } from "vue"
+import {
+  OUTERWEAR_STATE_OPTIONS,
+  SUPPORT_MODE_OPTIONS,
+  TUCK_STATE_OPTIONS,
+  WARDROBE_SUB_TABS,
+  type VisualSlotKey,
+} from "../config/studioOptions"
+import type {
+  DyeableWardrobeSlot,
+  WardrobeColorOverrides,
+} from "../prompt/builders/photography/colorDye"
+import type {
+  ModularWardrobeSelection,
+  WardrobeCatalog,
+  WardrobeItem,
+  WardrobeOutfitPreset,
+  WardrobeSlotKey,
+} from "../prompt/builders/photography/wardrobe"
+import { compressDataUrlToThumb } from "../utils/imageUtils"
+import WardrobeDyePopover from "./WardrobeDyePopover.vue"
+
+interface SlotGroup {
+  label: string
+  options: Array<{ label: string; value: string; disabled?: boolean; recommended_scene?: string }>
+}
+
+const props = defineProps<{
+  apiBase: string
+  styleId: string
+  visibleVisualTabs: Array<{ key: VisualSlotKey; icon: string; label: string }>
+  activeVisualSlot: VisualSlotKey
+  activeCategoryMap: Record<VisualSlotKey, string>
+  searchQuery: string
+  wardrobeMode: "preset" | "modular"
+  modularWardrobe: ModularWardrobeSelection
+  wardrobeCatalog: WardrobeCatalog
+  activeWardrobeSubSlot: WardrobeSlotKey
+  activeOcclusionMap: Record<string, { status: string; reason_zh?: string }>
+  dyePopoverSlot: DyeableWardrobeSlot | null
+  slotGroupsMap: Record<VisualSlotKey, SlotGroup[]>
+  selectedValues: Record<VisualSlotKey, string>
+  selectedShortLabels: Record<VisualSlotKey, string>
+  hasSlotValues: Record<VisualSlotKey, boolean>
+  generatedImage: string | null
+}>()
+
+const emit = defineEmits<{
+  (e: "update:activeVisualSlot", slot: VisualSlotKey): void
+  (e: "update:activeWardrobeSubSlot", slot: WardrobeSlotKey): void
+  (e: "update:searchQuery", query: string): void
+  (e: "set-category", slot: VisualSlotKey, category: string): void
+  (e: "randomize"): void
+  (e: "reset-combo"): void
+  (e: "clear-visual-slot", slot: VisualSlotKey): void
+  (e: "set-wardrobe-mode", mode: "preset" | "modular"): void
+  (e: "open-asset-manager"): void
+  (e: "toggle-wardrobe-item", slot: WardrobeSlotKey, item: WardrobeItem): void
+  (e: "select-slot-option", slot: VisualSlotKey, value: string): void
+  (e: "update-wear-state", field: "support_mode" | "outerwear_state" | "tuck_state", value: string): void
+  (e: "open-dye-popover", slot: DyeableWardrobeSlot): void
+  (e: "apply-dye-hex", slot: DyeableWardrobeSlot, hex: string): void
+  (e: "clear-slot-dye", slot: DyeableWardrobeSlot): void
+  (e: "close-dye-popover"): void
+  (e: "apply-outfit", outfit: WardrobeOutfitPreset): void
+  (e: "outfit-saved", payload: { outfits: WardrobeOutfitPreset[]; label: string }): void
+  (e: "apply-recommended-scene", payload: { label: string; shortLabel: string; value: string }): void
+}>()
+
+const activeWardrobeCategory = ref<string>("ALL")
+
+watch(
+  () => props.activeWardrobeSubSlot,
+  () => {
+    activeWardrobeCategory.value = "ALL"
+  }
+)
+
+// ==================== 分类 / 计数 / 过滤 ====================
+const getSlotGroups = (slotKey: VisualSlotKey): SlotGroup[] => props.slotGroupsMap[slotKey] || []
+
+const recommendedSceneMatch = computed(() => {
+  if (props.wardrobeMode !== "preset") return null
+  const clothingValue = String(props.selectedValues.clothing || "")
+  if (!clothingValue) return null
+
+  let recommended = ""
+  for (const group of getSlotGroups("clothing")) {
+    const hit = (group.options || []).find(
+      option => option.value === clothingValue && option.recommended_scene
+    )
+    if (hit) {
+      recommended = String(hit.recommended_scene || "").trim()
+      break
+    }
+  }
+  if (!recommended) return null
+
+  const sceneOptions = getSlotGroups("scene").flatMap(group => group.options || [])
+  const matched =
+    sceneOptions.find(option => option.label === recommended) ||
+    sceneOptions.find(option => option.label.split("(")[0].trim() === recommended) ||
+    sceneOptions.find(option => option.label.toLowerCase().includes(recommended.toLowerCase()))
+  if (!matched) return null
+  if (matched.value === props.selectedValues.scene) return null
+
+  return {
+    label: matched.label,
+    shortLabel: matched.label.split("(")[0].trim(),
+    value: matched.value,
+  }
+})
+
+const getSlotCategories = (slotKey: VisualSlotKey) => {
+  const groups = getSlotGroups(slotKey)
+  return groups.map(g => ({
+    label: g.label,
+    shortLabel: g.label.split("(")[0].trim(),
+    count: Array.isArray(g.options) ? g.options.length : 0,
+  }))
+}
+
+const getTotalSlotCount = (slotKey: VisualSlotKey) =>
+  getSlotGroups(slotKey).reduce(
+    (acc, g) => acc + (Array.isArray(g.options) ? g.options.length : 0),
+    0
+  )
+
+const getFlatFilteredOptions = (slotKey: VisualSlotKey) => {
+  const groups = getSlotGroups(slotKey)
+  const activeCat = props.activeCategoryMap[slotKey] || "ALL"
+  const targetGroups =
+    activeCat === "ALL" ? groups : groups.filter(g => g.label === activeCat)
+
+  const q = props.searchQuery.trim().toLowerCase()
+  const result: Array<{ label: string; value: string; categoryLabel: string }> = []
+
+  for (const g of targetGroups) {
+    const catShort = g.label.split("(")[0].trim()
+    for (const opt of g.options || []) {
+      if (q) {
+        const matchLabel = String(opt.label || "").toLowerCase().includes(q)
+        const matchVal = String(opt.value || "").toLowerCase().includes(q)
+        if (!matchLabel && !matchVal) continue
+      }
+      result.push({
+        label: opt.label,
+        value: opt.value,
+        categoryLabel: catShort,
+      })
+    }
+  }
+  return result
+}
+
+const getOcclusionStatusTag = (status: string) => {
+  if (status === "visible") return "可见"
+  if (status === "partial") return "局部"
+  if (status === "occluded") return "遮挡"
+  if (status === "off_frame") return "画外"
+  return "未选"
+}
+
+const currentWardrobeCategories = computed<string[]>(() => {
+  const slot = props.activeWardrobeSubSlot
+  const fromCatalog = props.wardrobeCatalog.categories?.[slot] || []
+  const set = new Set<string>(fromCatalog.filter(Boolean))
+  for (const it of props.wardrobeCatalog.slots[slot] || []) {
+    if (it.category) set.add(it.category)
+  }
+  return Array.from(set)
+})
+
+const currentSlotFavCount = computed<number>(() =>
+  (props.wardrobeCatalog.slots[props.activeWardrobeSubSlot] || []).filter(x => x.favorite).length
+)
+
+const filteredWardrobeItems = computed<WardrobeItem[]>(() => {
+  let list = (props.wardrobeCatalog.slots[props.activeWardrobeSubSlot] || []).slice()
+  if (activeWardrobeCategory.value === "__FAV__") {
+    list = list.filter(it => it.favorite)
+  } else if (activeWardrobeCategory.value !== "ALL") {
+    list = list.filter(it => it.category === activeWardrobeCategory.value)
+  }
+  const q = props.searchQuery.trim().toLowerCase()
+  if (q) {
+    list = list.filter(it =>
+      [it.label, it.value, it.category || "", ...(it.tags || [])]
+        .join(" ")
+        .toLowerCase()
+        .includes(q)
+    )
+  }
+  return list.sort((a, b) => Number(Boolean(b.favorite)) - Number(Boolean(a.favorite)))
+})
+
+// ==================== 纸娃娃选中 / 染色 ====================
+const DYEABLE_SLOTS: DyeableWardrobeSlot[] = [
+  "inner_top",
+  "outerwear",
+  "bottom",
+  "hosiery",
+  "footwear",
+]
+
+const isDyeableSlot = (slot: WardrobeSlotKey): slot is DyeableWardrobeSlot =>
+  (DYEABLE_SLOTS as string[]).includes(slot)
+
+const isWardrobeItemSelected = (slot: WardrobeSlotKey, item: WardrobeItem): boolean => {
+  const mw = props.modularWardrobe
+  if (slot === "accessories") {
+    return mw.accessories.some(a => a.id === item.id)
+  }
+  return mw[slot]?.id === item.id
+}
+
+const isSlotEquipped = (slot: WardrobeSlotKey): boolean => {
+  const mw = props.modularWardrobe
+  if (slot === "accessories") return mw.accessories.length > 0
+  return Boolean(mw[slot])
+}
+
+const getSlotDyeOverride = (slot: WardrobeSlotKey) => {
+  if (!isDyeableSlot(slot)) return null
+  return (props.modularWardrobe.color_overrides as WardrobeColorOverrides | undefined)?.[slot] || null
+}
+
+const activeDyeOverride = computed(() =>
+  props.dyePopoverSlot ? getSlotDyeOverride(props.dyePopoverSlot) : null
+)
+
+const activeDyeItem = computed(() => {
+  if (!props.dyePopoverSlot) return null
+  return props.modularWardrobe[props.dyePopoverSlot] || null
+})
+
+const getWardrobeSlotLabel = (slot: WardrobeSlotKey) =>
+  WARDROBE_SUB_TABS.find(t => t.key === slot)?.label || slot
+
+// ==================== 套装预设 ====================
+const outfitSaveOpen = ref(false)
+const outfitSaveName = ref("")
+const outfitSaveUseCanvas = ref(true)
+const savingOutfit = ref(false)
+
+const getWardrobeThumbUrl = (thumb?: string) =>
+  thumb
+    ? `${props.apiBase}/api/wardrobe/${props.styleId || "photography"}/thumbs/${encodeURIComponent(thumb)}`
+    : ""
+
+const sortedOutfitPresets = computed<WardrobeOutfitPreset[]>(() =>
+  (props.wardrobeCatalog.outfits || [])
+    .slice()
+    .sort((a, b) => Number(Boolean(b.favorite)) - Number(Boolean(a.favorite)))
+)
+
+const openQuickSaveOutfit = () => {
+  const mw = props.modularWardrobe
+  const autoName = [mw.inner_top?.label, mw.outerwear?.label, mw.bottom?.label]
+    .filter(Boolean)
+    .slice(0, 2)
+    .join(" + ")
+    .slice(0, 22)
+  outfitSaveName.value = autoName || "自定义套装"
+  outfitSaveUseCanvas.value = Boolean(props.generatedImage)
+  outfitSaveOpen.value = true
+}
+
+const uploadWardrobeThumbDataUrl = async (dataUrl: string): Promise<string | null> => {
+  try {
+    const small = await compressDataUrlToThumb(dataUrl, 360)
+    const res = await fetch(`${props.apiBase}/api/wardrobe/${props.styleId || "photography"}/thumbs`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ image_data_url: small }),
+    })
+    const data = await res.json()
+    return res.ok && data?.status === "success" && data?.thumb ? String(data.thumb) : null
+  } catch {
+    return null
+  }
+}
+
+const saveCurrentAsOutfitPreset = async () => {
+  const label = outfitSaveName.value.trim()
+  if (!label || savingOutfit.value) return
+  savingOutfit.value = true
+  try {
+    const mw = props.modularWardrobe
+    let thumbName: string | null = null
+    if (outfitSaveUseCanvas.value && props.generatedImage?.startsWith("data:")) {
+      thumbName = await uploadWardrobeThumbDataUrl(props.generatedImage)
+    }
+    const res = await fetch(`${props.apiBase}/api/wardrobe/${props.styleId || "photography"}/outfits`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        label,
+        thumb: thumbName,
+        support_mode: mw.support_mode,
+        outerwear_state: mw.outerwear ? mw.outerwear_state : "none",
+        tuck_state: mw.tuck_state,
+        inner_top_id: mw.inner_top?.id || null,
+        outerwear_id: mw.outerwear?.id || null,
+        bottom_id: mw.bottom?.id || null,
+        hosiery_id: mw.hosiery?.id || null,
+        footwear_id: mw.footwear?.id || null,
+        accessory_ids: (mw.accessories || []).map(a => a.id),
+        color_overrides: mw.color_overrides || {},
+      }),
+    })
+    const data = await res.json()
+    if (res.ok && data?.status === "success" && Array.isArray(data.outfits)) {
+      outfitSaveOpen.value = false
+      emit("outfit-saved", { outfits: data.outfits, label })
+    }
+  } finally {
+    savingOutfit.value = false
+  }
+}
+
+defineExpose({ openQuickSaveOutfit })
+</script>
+
+<template>
+  <aside class="right-pane">
+    <!-- 顶部：当前排列组合速览与随机灵感按钮 -->
+    <section class="combo-summary-card">
+      <div class="card-hd" style="margin-bottom: 8px">
+        <span class="step-badge">05</span>
+        <span class="card-title">当前排列组合矩阵</span>
+        <div class="combo-actions">
+          <button type="button" class="combo-rand-btn" @click="emit('randomize')"
+            title="随机抽取服装、姿态、场景并同步联动画幅、景别、机位、朝向、光影与手机设备（保持体型、罩杯、妆容不变）">
+            🎲 随机灵感
+          </button>
+          <button type="button" class="mini-link-btn" @click="emit('reset-combo')">
+            重置
+          </button>
+        </div>
+      </div>
+
+      <div class="active-combo-list">
+        <div v-for="tab in visibleVisualTabs" :key="tab.key" :class="[
+          'combo-slot-pill',
+          { focusing: activeVisualSlot === tab.key },
+        ]" @click="emit('update:activeVisualSlot', tab.key)">
+          <span class="cs-icon">{{ tab.icon }}</span>
+          <span class="cs-name">{{ tab.label.slice(0, 2) }}：</span>
+          <span class="cs-val">{{ selectedShortLabels[tab.key] }}</span>
+          <button v-if="tab.key === 'scene' && recommendedSceneMatch" type="button" class="cs-scene-link-btn"
+            @click.stop="emit('apply-recommended-scene', recommendedSceneMatch)"
+            :title="`切换至配套场景：${recommendedSceneMatch.shortLabel}`">
+            ✨ 切配套
+          </button>
+          <button v-if="hasSlotValues[tab.key]" type="button" class="cs-clear"
+            @click.stop="emit('clear-visual-slot', tab.key)" title="清空该项">
+            ×
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 主体：顶部紧凑工具区 + 扩容卡片网格区 -->
+    <section class="visual-library-card">
+      <div class="visual-top-zone">
+        <!-- 1. 3-Tab 导航栏 -->
+        <div class="visual-tabs-bar">
+          <button v-for="tab in visibleVisualTabs" :key="tab.key" type="button" :class="[
+            'v-tab-btn',
+            { active: activeVisualSlot === tab.key },
+          ]" @click="emit('update:activeVisualSlot', tab.key)">
+            <span class="v-tab-top">
+              <span>{{ tab.icon }} {{ tab.label }}</span>
+              <span class="v-tab-count">{{ getTotalSlotCount(tab.key) }}</span>
+            </span>
+          </button>
+        </div>
+
+        <!-- 2. 合并工具行：套装/纸娃娃双轨开关 + 关键词搜索框 -->
+        <div class="visual-tools-row">
+          <div v-if="activeVisualSlot === 'clothing' && styleId === 'photography'" class="wm-switch-group">
+            <button type="button" :class="['wm-pill', { active: wardrobeMode === 'preset' }]"
+              @click="emit('set-wardrobe-mode', 'preset')">
+              套装
+            </button>
+            <button type="button" :class="['wm-pill', { active: wardrobeMode === 'modular' }]"
+              @click="emit('set-wardrobe-mode', 'modular')">
+              纸娃娃
+            </button>
+          </div>
+
+          <div class="visual-search-bar" style="flex: 1; min-width: 0">
+            <span class="search-ic">🔍</span>
+            <input :value="searchQuery" type="text" class="visual-search-input"
+              @input="emit('update:searchQuery', ($event.target as HTMLInputElement).value)"
+              :placeholder="activeVisualSlot === 'clothing'
+                ? (wardrobeMode === 'modular'
+                  ? '搜索单品（罗纹 / 皮衣 / 黑丝 / 眼镜）…'
+                  : '搜索套装（民族 / Cosplay / 维密 / 红毯 / 旗袍）…')
+                : activeVisualSlot === 'pose'
+                  ? '搜索姿态（前倾 / 侧身 / 回眸 / 坐姿）…'
+                  : '搜索场景（泳池 / 榻榻米 / 咖啡 / 卧室）…'
+                " />
+            <button v-if="searchQuery" type="button" class="search-clear-btn"
+              @click="emit('update:searchQuery', '')">
+              ×
+            </button>
+          </div>
+
+          <button v-if="styleId === 'photography'" type="button" class="wm-manage-btn"
+            @click="emit('open-asset-manager')" title="打开全域可视化资产库管理服装、姿态与场景">
+            📁 资产库
+          </button>
+        </div>
+
+        <!-- 分支 A：自由纸娃娃模式（3×2 规整槽位网格 + 穿法微控条） -->
+        <template v-if="activeVisualSlot === 'clothing' && styleId === 'photography' && wardrobeMode === 'modular'">
+          <div class="modular-sub-grid-wrap">
+            <div class="modular-sub-grid">
+              <button v-for="sub in WARDROBE_SUB_TABS" :key="sub.key" type="button" :class="[
+                'sub-slot-cell',
+                'sub-occ-' + (activeOcclusionMap[sub.key]?.status || 'none'),
+                { active: activeWardrobeSubSlot === sub.key },
+              ]" :title="activeOcclusionMap[sub.key]?.reason_zh || ''"
+                @click="emit('update:activeWardrobeSubSlot', sub.key)">
+                <span class="sub-dot"></span>
+                <span class="sub-cell-name">{{ sub.label.replace("(多选)", "") }}</span>
+                <span v-if="isDyeableSlot(sub.key) && isSlotEquipped(sub.key)" role="button" tabindex="0"
+                  class="sub-dye-dot" :class="{
+                    dyed: !!getSlotDyeOverride(sub.key),
+                    open: dyePopoverSlot === sub.key,
+                  }"
+                  :style="getSlotDyeOverride(sub.key) ? { backgroundColor: getSlotDyeOverride(sub.key)!.hex } : undefined"
+                  :title="getSlotDyeOverride(sub.key)
+                    ? `已染色：${getSlotDyeOverride(sub.key)!.labelZh}（点击调色或还原）`
+                    : '点击为该件单品自由调色'" @click.stop="emit('open-dye-popover', sub.key)"
+                  @keydown.enter.stop.prevent="emit('open-dye-popover', sub.key)"></span>
+                <span class="sub-state-tag">{{
+                  getOcclusionStatusTag(activeOcclusionMap[sub.key]?.status || "none")
+                }}</span>
+              </button>
+            </div>
+
+            <!-- 可视化衣物调色盘浮层（精准锚定在 3×2 槽位下方，零撑高右栏） -->
+            <WardrobeDyePopover :slot-key="dyePopoverSlot"
+              :slot-label="dyePopoverSlot ? getWardrobeSlotLabel(dyePopoverSlot) : ''" :item="activeDyeItem"
+              :override="activeDyeOverride"
+              @apply-hex="(s: DyeableWardrobeSlot, h: string) => emit('apply-dye-hex', s, h)"
+              @clear="(s: DyeableWardrobeSlot) => emit('clear-slot-dye', s)"
+              @close="emit('close-dye-popover')" />
+          </div>
+
+          <div v-if="currentWardrobeCategories.length > 0 || currentSlotFavCount > 0" class="modular-cat-strip">
+            <button type="button" :class="['mc-pill', { active: activeWardrobeCategory === 'ALL' }]"
+              @click="activeWardrobeCategory = 'ALL'">
+              全部
+            </button>
+            <button v-if="currentSlotFavCount > 0" type="button"
+              :class="['mc-pill', { active: activeWardrobeCategory === '__FAV__' }]"
+              @click="activeWardrobeCategory = '__FAV__'">
+              ⭐ 常用 ({{ currentSlotFavCount }})
+            </button>
+            <button v-for="cat in currentWardrobeCategories" :key="cat" type="button"
+              :class="['mc-pill', { active: activeWardrobeCategory === cat }]"
+              @click="activeWardrobeCategory = cat">
+              {{ cat }}
+            </button>
+          </div>
+
+          <div class="wear-state-bar">
+            <div class="ws-group">
+              <span class="ws-lbl" :title="activeOcclusionMap.support?.reason_zh || ''">
+                承托<em class="ws-occ-mini">({{ getOcclusionStatusTag(activeOcclusionMap.support?.status || "none")
+                }})</em>：
+              </span>
+              <button v-for="sm in SUPPORT_MODE_OPTIONS" :key="sm.value" type="button" :class="[
+                'ws-pill',
+                { active: modularWardrobe.support_mode === sm.value },
+              ]" @click="emit('update-wear-state', 'support_mode', sm.value)">
+                {{ sm.label }}
+              </button>
+            </div>
+
+            <div v-if="modularWardrobe.outerwear" class="ws-group">
+              <span class="ws-lbl">外套：</span>
+              <button v-for="os in OUTERWEAR_STATE_OPTIONS" :key="os.value" type="button" :class="[
+                'ws-pill',
+                { active: modularWardrobe.outerwear_state === os.value },
+              ]" @click="emit('update-wear-state', 'outerwear_state', os.value)">
+                {{ os.label }}
+              </button>
+            </div>
+
+            <div v-if="
+              modularWardrobe.inner_top &&
+              modularWardrobe.bottom &&
+              !(modularWardrobe.outerwear && modularWardrobe.outerwear_state === 'closed')
+            " class="ws-group">
+              <span class="ws-lbl">腰线：</span>
+              <button v-for="ts in TUCK_STATE_OPTIONS" :key="ts.value" type="button" :class="[
+                'ws-pill',
+                { active: modularWardrobe.tuck_state === ts.value },
+              ]" @click="emit('update-wear-state', 'tuck_state', ts.value)">
+                {{ ts.label }}
+              </button>
+            </div>
+          </div>
+          <!-- 👗 套装预设快选与一键收藏当前穿搭 -->
+          <div class="outfit-quick-strip">
+            <span class="ws-lbl">套装：</span>
+            <button type="button" class="oq-save-btn"
+              @click="outfitSaveOpen ? (outfitSaveOpen = false) : openQuickSaveOutfit()"
+              title="将当前纸娃娃 6 槽搭配与穿戴状态存为可复用套装">
+              ＋ 存当前
+            </button>
+            <button v-for="of in sortedOutfitPresets" :key="of.id" type="button" class="oq-pill"
+              @click="emit('apply-outfit', of)" :title="`一键换装：${of.label}`">
+              <img v-if="of.thumb" :src="getWardrobeThumbUrl(of.thumb)" class="oq-mini-thumb" alt="" loading="lazy" />
+              <span>{{ of.favorite ? "⭐" : "👗" }} {{ of.label }}</span>
+            </button>
+          </div>
+
+          <div v-if="outfitSaveOpen" class="outfit-save-inline">
+            <input v-model="outfitSaveName" type="text" class="os-inline-input" placeholder="输入套装名称（如：暮色天台针织裙）…"
+              @keydown.enter="saveCurrentAsOutfitPreset" />
+            <label v-if="generatedImage" class="os-chk" title="自动截取当前画布成片作为套装封面缩略图">
+              <input v-model="outfitSaveUseCanvas" type="checkbox" />
+              <span>用成片作封面</span>
+            </label>
+            <button type="button" class="ws-pill active" :disabled="!outfitSaveName.trim() || savingOutfit"
+              @click="saveCurrentAsOutfitPreset">
+              {{ savingOutfit ? "保存中…" : "保存" }}
+            </button>
+            <button type="button" class="ws-pill" @click="outfitSaveOpen = false">取消</button>
+          </div>
+        </template>
+
+        <!-- 分支 B：主题套装 / 姿态 / 场景二级分类胶囊栏 -->
+        <div v-else class="cat-pills-bar">
+          <button type="button" :class="[
+            'cat-pill',
+            { active: activeCategoryMap[activeVisualSlot] === 'ALL' },
+          ]" @click="emit('set-category', activeVisualSlot, 'ALL')">
+            全部 ({{ getTotalSlotCount(activeVisualSlot) }})
+          </button>
+          <button v-for="cat in getSlotCategories(activeVisualSlot)" :key="cat.label" type="button" :class="[
+            'cat-pill',
+            { active: activeCategoryMap[activeVisualSlot] === cat.label },
+          ]" @click="emit('set-category', activeVisualSlot, cat.label)">
+            {{ cat.shortLabel }} ({{ cat.count }})
+          </button>
+        </div>
+      </div>
+
+      <!-- 下半区 (50%)：具体细节内容卡片网格 -->
+      <div class="right-options-scroll">
+        <!-- 分支 A：自由纸娃娃单品网格 -->
+        <template v-if="activeVisualSlot === 'clothing' && styleId === 'photography' && wardrobeMode === 'modular'">
+          <div v-if="filteredWardrobeItems.length === 0" class="empty-search-state">
+            当前分类暂无匹配单品，可点击上方「✨ AI 添新衣」一句话生成入库。
+          </div>
+          <div class="options-grid-2col" v-else>
+            <button v-for="item in filteredWardrobeItems" :key="item.id" type="button" :class="[
+              'option-card',
+              {
+                selected: isWardrobeItemSelected(activeWardrobeSubSlot, item),
+                'has-thumb': !!item.thumb,
+              },
+            ]" @click="emit('toggle-wardrobe-item', activeWardrobeSubSlot, item)" :title="item.value">
+              <img v-if="item.thumb" :src="getWardrobeThumbUrl(item.thumb)" class="opt-item-thumb" alt="" loading="lazy" />
+              <div class="opt-card-content">
+                <div class="opt-card-top">
+                  <span class="opt-main-title">
+                    <span v-if="item.favorite" class="opt-fav-star">⭐</span>{{ item.label }}
+                  </span>
+                  <span class="opt-check" v-if="isWardrobeItemSelected(activeWardrobeSubSlot, item)">✓</span>
+                </div>
+                <span class="opt-sub-title">{{ item.value }}</span>
+              </div>
+            </button>
+          </div>
+        </template>
+
+        <!-- 分支 B：主题套装 / 姿态 / 场景卡片网格 -->
+        <template v-else>
+          <div v-if="getFlatFilteredOptions(activeVisualSlot).length === 0" class="empty-search-state">
+            未找到匹配的选项，请尝试清空搜索词或切换分类。
+          </div>
+
+          <div class="options-grid-2col" v-else>
+            <button v-for="opt in getFlatFilteredOptions(activeVisualSlot)" :key="opt.label" type="button" :class="[
+              'option-card',
+              { selected: selectedValues[activeVisualSlot] === opt.value },
+            ]" @click="emit('select-slot-option', activeVisualSlot, opt.value)" :title="opt.value">
+              <div class="opt-card-top">
+                <span class="opt-main-title">{{
+                  opt.label.split("(")[0].trim()
+                }}</span>
+                <span class="opt-check" v-if="selectedValues[activeVisualSlot] === opt.value">✓</span>
+              </div>
+              <span class="opt-sub-title" v-if="opt.label.includes('(')">
+                {{
+                  opt.label
+                    .slice(opt.label.indexOf("(") + 1)
+                    .replace(/\)$/, "")
+                }}
+              </span>
+            </button>
+          </div>
+        </template>
+      </div>
+    </section>
+  </aside>
+</template>
+
+<style scoped>
+.combo-summary-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 11px 13px;
+  flex-shrink: 0;
+}
+.combo-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.combo-rand-btn {
+  padding: 3px 9px;
+  border-radius: 7px;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.18);
+  color: #e0f2fe;
+  font-size: 0.71rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.combo-rand-btn:hover {
+  background: rgba(56, 189, 248, 0.32);
+  color: #ffffff;
+}
+.active-combo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.combo-slot-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: rgba(35, 44, 64, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.74rem;
+  cursor: pointer;
+  transition: all 0.14s;
+}
+.combo-slot-pill.focusing {
+  border-color: var(--accent-bright);
+  background: rgba(99, 102, 241, 0.2);
+}
+.cs-name {
+  color: var(--text-sec);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.cs-val {
+  color: #ffffff;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+}
+.cs-scene-link-btn {
+  flex-shrink: 0;
+  font-size: 0.62rem;
+  line-height: 1.1;
+  padding: 1px 5px;
+  border-radius: 5px;
+  border: 1px solid rgba(129, 140, 248, 0.5);
+  background: rgba(99, 102, 241, 0.22);
+  color: #e0e7ff;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s;
+}
+.cs-scene-link-btn:hover {
+  background: rgba(99, 102, 241, 0.4);
+  color: #ffffff;
+}
+/* 右栏视觉库主卡片（占满剩余高度） */
+.visual-library-card {
+  flex: 1;
+  min-height: 0;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  overflow: hidden;
+}
+.visual-tabs-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  flex-shrink: 0;
+}
+.v-tab-btn {
+  padding: 8px 8px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(35, 44, 64, 0.75);
+  color: var(--text-sec);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.v-tab-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+.v-tab-btn.active {
+  background: linear-gradient(135deg,
+      rgba(99, 102, 241, 0.42),
+      rgba(56, 189, 248, 0.28));
+  border-color: var(--border-highlight);
+  color: #ffffff;
+}
+.v-tab-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+.v-tab-count {
+  font-size: 0.66rem;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.45);
+  color: #cbd5e1;
+}
+/* 搜索框 */
+.visual-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: var(--bg-input);
+  border: 1px solid rgba(226, 232, 240, 0.16);
+  flex-shrink: 0;
+}
+.search-ic {
+  font-size: 0.8rem;
+}
+.search-clear-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 1rem;
+  cursor: pointer;
+}
+/* 右栏上半区 (50%)：包含 3-Tab + 搜索框 + 二级分类胶囊矩阵 */
+.visual-top-zone {
+  flex: 1 1 50%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+/* 二级分类胶囊栏（占满上半区剩余空间，彻底移除灰白滚动条） */
+.cat-pills-bar {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 6px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+/* 右栏下半区 (50%)：具体细节内容卡片网格（无滚动条干扰） */
+.right-options-scroll {
+  flex: 1 1 50%;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding-top: 2px;
+}
+.options-grid-2col {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+}
+.option-card {
+  text-align: left;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(226, 232, 240, 0.13);
+  background: rgba(35, 44, 64, 0.78);
+  color: var(--text-main);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: all 0.14s ease;
+}
+.option-card:hover {
+  background: var(--bg-card-hover);
+  border-color: rgba(129, 140, 248, 0.45);
+  transform: translateY(-1px);
+}
+.option-card.selected {
+  background: linear-gradient(135deg,
+      rgba(99, 102, 241, 0.38),
+      rgba(56, 189, 248, 0.22));
+  border-color: #818cf8;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
+}
+.opt-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+.opt-main-title {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.32;
+}
+.opt-check {
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: #38bdf8;
+  flex-shrink: 0;
+}
+.opt-sub-title {
+  font-size: 0.66rem;
+  color: var(--text-sec);
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.empty-search-state {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+.wear-state-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.1);
+  flex-shrink: 0;
+}
+.ws-group {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.visual-top-zone {
+  flex: 0 0 auto !important;
+  max-height: 44%;
+}
+.right-options-scroll {
+  flex: 1 1 auto !important;
+}
+.sub-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #64748b;
+}
+.sub-occ-visible .sub-dot {
+  background: #10b981;
+}
+.sub-occ-partial .sub-dot {
+  background: #38bdf8;
+}
+.sub-state-tag {
+  font-size: 0.62rem;
+  opacity: 0.82;
+}
+.ws-occ-mini {
+  font-style: normal;
+  color: #38bdf8;
+  margin-left: 2px;
+}
+/* 右栏合并工具行 & 纸娃娃 3×2 规整网格 */
+.visual-tools-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.modular-sub-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  flex-shrink: 0;
+}
+.sub-slot-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  border: 1px solid rgba(226, 232, 240, 0.14);
+  background: rgba(35, 44, 64, 0.72);
+  color: var(--text-sec);
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-width: 0;
+  transition: all 0.14s ease;
+}
+.sub-slot-cell:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.11);
+}
+.sub-slot-cell.active {
+  background: #6366f1;
+  border-color: #818cf8;
+  color: #ffffff;
+}
+.sub-cell-name {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sub-state-tag {
+  font-size: 0.62rem;
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+/* ==================== Phase 2：右栏资产库入口与分类胶囊条 ==================== */
+.wm-manage-btn {
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(129, 140, 248, 0.45);
+  background: rgba(99, 102, 241, 0.2);
+  color: #e0e7ff;
+  font-size: 0.71rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.14s ease;
+}
+.wm-manage-btn:hover {
+  background: rgba(99, 102, 241, 0.38);
+  color: #ffffff;
+}
+.modular-cat-strip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+.modular-cat-strip::-webkit-scrollbar {
+  display: none;
+}
+.mc-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(226, 232, 240, 0.15);
+  background: rgba(25, 32, 48, 0.72);
+  color: var(--text-sec);
+  font-size: 0.67rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.mc-pill:hover {
+  color: #ffffff;
+  border-color: rgba(129, 140, 248, 0.45);
+}
+.mc-pill.active {
+  background: rgba(99, 102, 241, 0.42);
+  border-color: #818cf8;
+  color: #ffffff;
+}
+.opt-fav-star {
+  margin-right: 3px;
+  font-size: 0.68rem;
+}
+/* ==================== Phase 3：视觉缩略图 & 套装预设快选条 ==================== */
+.outfit-quick-strip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.09);
+  flex-shrink: 0;
+}
+.outfit-quick-strip::-webkit-scrollbar {
+  display: none;
+}
+.oq-save-btn {
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px dashed rgba(52, 211, 153, 0.55);
+  background: rgba(16, 185, 129, 0.14);
+  color: #a7f3d0;
+  font-size: 0.66rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.oq-save-btn:hover {
+  background: rgba(16, 185, 129, 0.28);
+  color: #ffffff;
+}
+.oq-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  background: rgba(30, 41, 59, 0.82);
+  color: #e0f2fe;
+  font-size: 0.67rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.oq-pill:hover {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.22);
+  color: #ffffff;
+}
+.oq-mini-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.outfit-save-inline {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: rgba(20, 28, 44, 0.88);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  flex-shrink: 0;
+}
+.os-inline-input {
+  flex: 1;
+  min-width: 110px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(226, 232, 240, 0.18);
+  background: var(--bg-input);
+  color: #ffffff;
+  font-size: 0.7rem;
+  outline: none;
+}
+.os-chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.66rem;
+  color: var(--text-sec);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.os-chk input {
+  accent-color: #10b981;
+}
+.option-card.has-thumb {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+}
+.opt-item-thumb {
+  width: 34px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  flex-shrink: 0;
+  background: #171f30;
+}
+.opt-card-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+/* ==================== 可视化衣物自由调色盘 ==================== */
+.modular-sub-grid-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+.sub-dye-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1.5px dashed rgba(226, 232, 240, 0.58);
+  background: conic-gradient(from 0deg, #f87171, #fbbf24, #34d399, #60a5fa, #c084fc, #f87171);
+  opacity: 0.78;
+  cursor: pointer;
+  transition: transform 0.14s ease, opacity 0.14s ease, box-shadow 0.14s ease;
+}
+.sub-dye-dot:hover,
+.sub-dye-dot.open {
+  opacity: 1;
+  transform: scale(1.18);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.65);
+}
+.sub-dye-dot.dyed {
+  border: 1.5px solid #ffffff;
+  opacity: 1;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.75);
+}
+</style>

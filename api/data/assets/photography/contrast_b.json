@@ -1,0 +1,92 @@
+[
+  {
+    "tab": "eat",
+    "label": "🍜 吃",
+    "options": [
+      {
+        "id": "cb_eat_01",
+        "label": "外卖袋蹲店门口",
+        "value": "squatting on the curb outside a takeaway shop at night, gripping two sweating plastic bags in one hand and a phone in the other, chin tilted down, no eye contact, cheap fluorescent light spilling from the shopfront",
+        "desc": "拎着两份外卖蹲在店门口，低头回消息顾不上镜头。"
+      },
+      {
+        "id": "cb_eat_02",
+        "label": "排队等位刷手机",
+        "value": "standing in a narrow queue outside a crowded hotpot restaurant, shoulder bag slipping down one arm, eyes fixed on the phone screen, lips pressed in mild fatigue, warm hall light and steam drifting behind her",
+        "desc": "网红店门口排号，肩膀挂着包，被人流挤得站不直。"
+      },
+      {
+        "id": "cb_eat_03",
+        "label": "便利店关东煮",
+        "value": "standing at a convenience store counter at midnight, holding a paper cup of oden with a wooden skewer, blowing on it, gaze lowered to the food, cool white store light on her face",
+        "desc": "深夜便利店捧着一杯关东煮，吹着热气低头吃。"
+      },
+      {
+        "id": "cb_eat_04",
+        "label": "路边摊塑料凳",
+        "value": "sitting on a low red plastic stool at a roadside noodle stall, chopsticks halfway to her mouth, elbows on the greasy folding table, distracted by a phone vibration, harsh bulb overhead",
+        "desc": "路边摊坐塑料凳吃面，筷子停在半空被手机震走神。"
+      }
+    ]
+  },
+  {
+    "tab": "travel",
+    "label": "🚌 行",
+    "options": [
+      {
+        "id": "cb_travel_01",
+        "label": "地铁换乘抓扶手",
+        "value": "standing in a packed subway car during rush hour, one hand gripping the overhead rail, the other holding a tote bag against her ribs, head turned away from the camera, tired neutral mouth, cold carriage lighting",
+        "desc": "早高峰地铁里一手抓扶手一手护着托特包，脸别向车窗。"
+      },
+      {
+        "id": "cb_travel_02",
+        "label": "末班公交靠窗",
+        "value": "sitting by the window on the last bus of the night, forehead resting near the glass, holding a folded umbrella and a phone, eyes half-closed, dim greenish interior light and passing street reflections",
+        "desc": "末班公交靠窗打盹，怀里夹着伞，路灯一盏盏扫过脸。"
+      },
+      {
+        "id": "cb_travel_03",
+        "label": "出站口拎箱子",
+        "value": "walking up the subway exit stairs with a small hard-shell suitcase in one hand and a phone in the other, wind pushing her hair across her face, squinting against daylight, mid-stride and unposed",
+        "desc": "出站爬楼梯，一手拎登机箱一手看导航，头发被风吹乱。"
+      },
+      {
+        "id": "cb_travel_04",
+        "label": "路边扫共享单车",
+        "value": "standing beside a shared bicycle on a busy sidewalk, one hand scanning the code with her phone, the other holding a takeaway drink, brow slightly furrowed at the screen, flat afternoon light",
+        "desc": "人行道上扫共享单车，皱着眉对焦二维码，饮料夹在臂弯。"
+      }
+    ]
+  },
+  {
+    "tab": "live",
+    "label": "🏠 住",
+    "options": [
+      {
+        "id": "cb_live_01",
+        "label": "阳台洗衣机旁",
+        "value": "standing on a narrow rental apartment balcony beside a compact washing machine, holding an empty laundry basket, watching the drum spin, hair tied up loosely, cold tube light overhead",
+        "desc": "出租屋阳台等洗衣机甩干，抱着空衣篓发呆。"
+      },
+      {
+        "id": "cb_live_02",
+        "label": "工位加班泡面",
+        "value": "slumped at an office desk at eleven at night, an instant noodle cup steaming beside the keyboard, one hand on the mouse, eyes on the monitor, shoulders rounded, only desk lamp and screen light",
+        "desc": "十一点还趴在工位，泡面冒着热气，眼睛黏在屏幕上。"
+      },
+      {
+        "id": "cb_live_03",
+        "label": "出租屋拆快递",
+        "value": "sitting cross-legged on the floor of a small rented room, tearing open a cardboard parcel with a key, surrounded by flattened boxes, looking down at the contents, single warm bulb overhead",
+        "desc": "出租屋地板上一圈纸箱，拿钥匙划开快递低头看。"
+      },
+      {
+        "id": "cb_live_04",
+        "label": "合租厨房洗碗",
+        "value": "standing at a shared kitchen sink in a small rental flat, sleeves pushed to the elbows, hands in dishwater, glancing sideways at a ringing phone, harsh ceiling light, worn tiles behind her",
+        "desc": "合租房水槽前洗碗，袖子挽到手肘，侧头看响个不停的手机。"
+      }
+    ]
+  }
+]

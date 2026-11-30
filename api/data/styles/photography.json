@@ -1,15 +1,15 @@
 {
   "id": "photography",
   "name": "真实摄影 (Realism)",
-  "description": "拟真摄影风格，模拟高端相机与光影质感",
+  "description": "拟真手机直出摄影风格，默认采用普通朋友旗舰手机随手拍光学管线",
   "controller": {
-    "role": "You are a world-class photographer using high-end equipment like Leica and Hasselblad. Your goal is to capture award-winning, photorealistic images with perfect lighting and composition.",
-    "negative_prompt": "low quality, worst quality, sketches, painting, 3d render, anime, cartoon, drawing, illustration, text, watermark, signature, bad anatomy, bad proportions, extra limbs, missing limbs, disfigured, deformed, blurry, pixelated, noise, grain, ugly, distorted face, mutated hands"
+    "role": "You are a master editorial photographer capturing unretouched, optically authentic portraits with real-world available light and natural single-exposure shadow falloff.",
+    "negative_prompt": "low quality, worst quality, sketches, painting, 3d render, anime, cartoon, drawing, illustration, text, watermark, signature, bad anatomy, bad proportions, extra limbs, missing limbs, disfigured, deformed, blurry, pixelated, ugly, distorted face, mutated hands"
   },
-  "template": "Photorealistic {shot_type} of a model with {body_type}. {pose} {makeup} Wearing {clothing}. Location is {scene}. Lighting is {lighting}. Shot on {camera}, {film_type}",
+  "template": "Photorealistic {shot_type} of a model with {body_type}. {pose} {makeup} Wearing {clothing}. Location is {scene}. Lighting is {lighting}. Shot on {camera}",
   "dictionaries": {
     "trigger_words": {
-      "value": "award-winning photography, highly detailed, sharp focus, cinematic lighting, 8k resolution, raw style"
+      "value": "authentic unretouched optical photography captured in an unrepeatable transient moment, selective planar focus locked on the eyes with natural depth-of-field falloff, genuine single-exposure shadow contrast"
     }
   },
   "slots": {
@@ -34,12 +34,8 @@
       "source": "photography/lighting.json"
     },
     "camera": {
-      "label": "相机 (Camera)",
+      "label": "手机设备 (Phone)",
       "source": "photography/camera.json"
-    },
-    "film_type": {
-      "label": "胶片 (Film)",
-      "source": "photography/film.json"
     }
   }
 }

@@ -1,193 +1,205 @@
-# Genesis Prompt Generator (AIGC-M Studio)
+# AIGC-M Studio
 
+> **Volcengine Ark · Seedream 5.5 / 5.0 Pro + DeepSeek 视觉人像与物理穿搭创作工作台**
 
+AIGC-M Studio 是一套面向**高写实手机直出人像创作**的本地全栈工作台，深度结合 **火山方舟 Doubao Seedream** 图像生成模型与 **DeepSeek 多模态/文本物理先验引擎**，提供从「主题套装 + 配套场景联动」、「自由纸娃娃 + 可视化染色」、拟真环境痕迹控制、AI 看图拆衣/场景解析、全域可视化资产库管理到 PNG 元数据无损归档复现的完整创作闭环。
 
+---
 
+## 核心特性
 
+### 1. 三栏单屏沉浸式工作台（1080p 零滚动）
+* **左栏（参数控制与参考垫图）**：
+  * `01 写实档位`：原相机生活照 / 生图抓拍 / 精致写真三档直切；
+  * `02 拍摄与光学参数`：集成 **4 档拍摄方式**（朋友他拍 / 对镜自拍 / 玻璃对影 / 隔玻璃拍）与 4×2 自适应暗色下拉（画幅 / 分辨率 / 景别 / 构图 / 机位 / 朝向 / 光影 / 手机设备）；
+  * `03 人物与神态参数`：东亚体型校准、纯 3D 物理体量、妆容、微表情 2×2 下拉，顶栏内嵌 0px 增高 **`💧 痕迹`** 触发浮层；
+  * `04 锁脸与多图融合参考`：支持最多 10 张参考图与「仅锁五官（允许发型随场景自由变化）」开关，1080p 单屏直达无需滚动。
+* **中栏（全高画布 + 提示词灵动岛 + 分裂渲染按钮）**：
+  * **顶部三段式工具栏**：左侧集成 `📂 导入`、`✨ AI 解构`、`🧠 物理仲裁`；正中采用 **提示词灵动岛**（胶囊展示词数与 Lint 状态，悬停/点击展开检视、手动编辑、固定面板或一键复制）；右侧为 **渲染分裂按钮（Split Button）**，默认直出 `Seedream 5.5`，下拉可切 `Seedream 5.0 Pro`。
+  * **底部状态与操作条**：统一展示画幅/分辨率/像素/景别规格、复现回执、渲染耗时与本地归档路径，出图后提供 `🔍 放大`、`⬇️ PNG`、`🗑️ 清空` 快捷操作。
+* **右栏（05 组合矩阵与三大视觉灵感库）**：
+  * 支持 `🎲 随机灵感` 跨维度 6 步级联抽卡（含主题风格域与 65% 配套场景亲和度，锁定体型/罩杯/妆容不变）；
+  * 统一浏览 `👗 服装与配饰`（**套装 / 纸娃娃**双轨）、`💃 姿态动作`、`🏞️ 环境场景` 三大视觉库，支持搜索、星标置顶与分类筛选。
 
+### 2. 真实感四段式提示词引擎 & DeepSeek 物理先验仲裁
+* **0ms 本地结构化编译**：按 `Shot & Subject / Attire, Skin & Pose / Scene & Lighting / Hard Boundaries` 四段式实时编译，内建 **5 态重力体量物理**、**多面镜/玻璃反射防穿帮**、服装袖长与皮肤区域联动收敛、场景光影防呆及实时 `lint.ts` 冲突校验。
+* **自由纸娃娃 `3×2` 原子穿搭 + 可视化自由调色盘**：
+  * 涵盖 `内搭上装`、`外套`、`下装`、`丝袜腿饰`、`鞋履`、`配饰（多选互斥）` 6 大槽位，实时标注各槽位遮挡状态（可见 / 局部 / 遮挡 / 画外），支持微调承托形态、外套穿法（敞开 / 披肩 / 闭合）与腰线塞衣状态；
+  * **可视化衣物自由调色盘 (`colorDye.ts`)**：5 个可染色槽位内置 24 色写实穿搭色卡 + 原生自由取色盘，HSL 精准映射英文写实穿搭色词，无痕替换底色同时保护拉链五金、花边、肤色与球鞋鞋底，支持 DeepSeek 仲裁透传、套装预设持久化与归档无损复现。
+* **💧 外界物理干扰与拟真痕迹系统 (`traces.ts`)**：
+  * 支持 **皮肤与发丝**（运动微汗 / 雨后微湿 / 风吹发丝）与 **衣物与鞋帽**（运动汗渍 / 衣物微尘褶皱 / 鞋履微脏磨损）共 6 项痕迹、`轻微 / 明显` 两档强度、最多同时叠加 3 项；
+  * 具备物理自适应能力：非全身/赤足自动静默鞋履磨损、戴帽自动追加帽檐微尘、微汗/雨湿/微风自动放行参考图发型锁并内置防塑料油光锚点，0ms 实时叠加且不破坏 DeepSeek 仲裁缓存。
+* **🧠 DeepSeek 物理仲裁**：对多层穿搭执行 Z-Index 遮挡、织物垂坠重力与手持道具几何融合，并配备后端反保守化与防 AI 套话审计门禁。
 
-**Genesis Prompt Generator (AIGC-M Studio)** 是一个高度模块化、配置驱动的 **AIGC 结构化提示词构建与多协议图像生成工作台**。
+### 3. 主题套装库大扩充 & 配套场景一键联动
+* **主题套装库 (`clothing.json` · 12 组 / 88 套)**：在原有纯欲针织、曲线紧身、华美旗袍、泳装度假、晚宴礼服、都市御姐、运动芭蕾、东方国风基础上，新增 **🌍 全球民族特色**、**🎭 Cosplay 角色高定**（真实织物/皮革/拉丝金属工艺转译）、**🪽 维密与秀场高定**（真羽纹理与鱼骨刺绣）、**✨ 明星红毯与颁奖礼服** 四大主题库。
+* **实拍与主题场景库 (`scenes.json` · 11 组 / 65 场景)**：涵盖 **🏠 真实日常与市井生活**、**🪞 日常镜面与玻璃反射空间**，以及 **🌍 异域与传统古建实景**、**✨ 红毯T台与秀场空间**、**🎭 漫展影棚与主题实景**。
+* **✨ 一键切配套场景**：全库 40 套强主题套装已绑定 `recommended_scene`；选中套装后绝不强行覆盖当前场景，仅在场景不一致时于右栏 05 矩阵场景行亮起 **`✨ 切配套`** 按钮，点一下即可切换。
 
-它并非简单的“提示词拼接器”，而是一套具备**构图裁切锁（Framing Crop Lock）、场景内源光校验（Diegetic Lighting）、人体与织物物理引擎（Unified Physics Engine）、防磨皮微纹理控制（Anti-Airbrush LOD）以及自动冲突消解（Prompt Lint）**的双端编译系统，面向**高保真商业人像摄影、日系二次元插画与宏大奇幻概念设计**提供工程级的可控生成体验。
+### 4. DeepSeek 多模态资产解构器（`✨ AI 解构`）& 全域资产库（`📁 资产库`）
+* **AI 解构三模式**：支持 **🖼️ 看图拆衣**（上传/拖拽/`Ctrl + V` 粘贴截图，自动绑定单品缩略图并批量入库穿上）、**✍️ 文字拆衣** 与 **🏞️ 解析场景**（看图/文字双模式剥离人物与套话词，提炼真实环境材质与自然光）。
+* **4 域统一资产库**：在一个弹窗内管理 **🧩 纸娃娃衣柜**（含 6 槽位与 **👗 套装预设**）、**👗 主题套装**（支持可视化编辑 `recommended_scene` 配套场景）、**💃 姿态动作**、**🏞️ 环境场景**；支持分类/分组增删改、跨槽位纠错迁移、批量管理及 360px 视觉缩略图引用计数自动清理。
 
-当前版本 **v0.2.2** 标志着系统完成三大核心跃迁：
-> 📌 **三栏悬浮式工作室重构（3-Column Floating Workbench）+ [4SToken AI Gateway](https://www.google.com/search?q=https%3A%2F%2Fwww.4stoken.cn%2Fdocs) 四大协议全量打通 + 真实摄影服装资产库扩充至 8 大类 60 款（新增华美旗袍与泳装度假高定）**
+### 5. 元数据无损归档与一键复现（`📂 导入`）
+* 每次渲染自动归档至本地 `output/YYYY-MM-DD/` 目录，同时无损写入 **PNG `iTXt` 块（`aigc_m_meta`）** 与 **同名 `.json` 侧车文件**（含完整 `state_snapshot`，覆盖纸娃娃单品、`color_overrides` 自定义染色与 `environmental_traces` 拟真痕迹）并追加 `output/index.jsonl` 台账。
+* 点击画布顶栏 **`📂 导入`**，读取历史 `.json` 或 `.png` 原图即可一键还原全部参数与穿搭，并自动兼容旧版 v1 归档。
 
-## 🖥️ 工作台界面预览
+---
 
+## 技术栈与目录结构
 
-
-> **三栏协同布局**：**左栏**掌管创作风格、生成模型、画幅景别、人体几何与光学氛围参数；**中栏上部**为主视觉渲染画布（支持取景框预览、四阶段扫描过渡动画、8 类错误诊断卡片与全屏滚轮缩放灯箱），**中栏下部**为实时组合提示词与后端编译蓝图控制台；**右栏**为上下 50% : 50% 分栏的「服装 · 姿态 · 场景」三维视觉排列组合灵感库。
-
-## ✨ 核心能力概览
-
-### 🧠 1. 结构化 PromptBuilder 引擎（前后端双层编译）
-- **多段式工程蓝图架构**：自动组织 `Role` / `Task` / `Render Priority` / `Framing & Crop Lock` / `Equipment` / `Subject Description` / `Attire & Styling` / `Environment & Cinematography` / `Realism Enhancers (Physics & Material)` / `Constraints & Negative`。
-- **渲染优先级锁定（Render Priority）**：人脸参考身份与人体三维几何比例优先，画幅裁切锁次之，真实皮肤微纹理与自然光学紧随其后。
-- **实时联动与自动回退防呆**：前端切换任意构图、服装、姿态或光学参数时，实时重算结构化草稿并自动解除过期的后端编译锁定，确保生图请求永远同步最新组合。
-
-### 📸 2. 真实摄影专用引擎（Photography Builder v1.1.7）
-- **双重画幅完整性锁（Frame Integrity Lock）**：
-  - **七分身硬性裁切锁（Mid-Thigh / American Shot Crop Lock）**：针对 `3:4` / `2:3` 竖幅搭配长裙、旗袍或和服时模型易退远画全身的痛点，强制画幅底边在大腿中部（膝盖以上）水平截断，自动剥离服装描述中的鞋袜脚链词汇并注入 `knees/feet/shoes out of frame` 双向负向约束。
-  - **全身构图锁（Full-Body Lock）**：全身与广角景别下强制从头到脚完整入画，并根据场景（榻榻米和室、卧室泳池、运动场、晚宴礼服、海滩泳装）智能匹配专属鞋履或赤足细节。
-- **反 AI 磨皮微纹理引擎（Anti-Airbrush Skin Realism）**：在特写、半身与七分身景别下强制保留真实表皮毛孔、面颊细微绒毛（Vellus Fuzz）、次表面散射（SSS）与 T 区自然高光，杜绝塑料感与网红滤镜磨皮。
-- **人体几何与织物受力物理引擎（Unified Physics Engine）**：
-  - **胸腰三维张力映射**：覆盖 `A Cup` 至 `G Cup` 的真实软组织重力分布、下胸接触遮蔽阴影（Underbust Occlusion）与胸腰纵深比约束。
-  - **六大材质光学与物理响应**：内置**东方旗袍与新中式盘扣张力**、**高弹莱卡泳装与肌肤水珠折射（Hydro-Surface Physics）**、**罗纹针织拉伸**、**真丝缎面高光滚落**、**蕾丝薄纱透肉梯度**以及**珠宝项链锁骨贴合反射**。
-  - **姿态生物力学耦合（Pose Biomechanics）**：根据前倾撑台、卧姿侧躺、S 型扭腰反差、抬臂展肩等动作动态计算软组织重心偏移与布料褶皱走向。
-- **场景内源光合法性校验（Diegetic Lighting & Lint）**：自动拦截“影棚柔光箱 / 虚假硬轮廓光”等非物理光源，并在“夜景暗室 + 正午阳光”冲突时自动修正为场景合理的霓虹反射、壁炉火光或暖调室内氛围光。
-
-### 🎨 3. 悬浮式三栏工作室 UI（v0.2.2 全新架构）
-- **左栏（基础构图、人体几何与光学参数）**：
-  - **01 创作模式与生成模型**：一键切换「摄影写实 / 二次元动漫 / 奇幻概念」，支持 10 款 4SToken 主力模型及协议速率标签展示。
-  - **02 画幅构图与人体几何**：7 种画幅比例胶囊、镜头景别、体型轮廓、6 档胸围张力标尺、机位高度与人物朝向控制。
-  - **03 光学氛围与质感参数**：采用自定义暗色无滚动条悬浮下拉菜单（`.studio-dropdown`），支持妆容风格、光影氛围、摄影器材、胶片色调（或动漫名家画风与笔触）平滑选配。
-  - **04 锁脸与多图融合参考**：支持最多 10 张参考人脸或风格垫图上传预览。
-- **中栏（上大画布渲染舞台 + 下紧凑实时提示词控制台）**：
-  - **上部主视觉画布（约占 68% 高度）**：空闲态提供动态比例光学取景框与三元组速览；生图时呈现四阶段激光扫描与旋转光圈动画（含 0.1s 计时与随时中止）；完成后支持悬浮操作坞、**全屏灯箱无极滚轮缩放（50%–350%）**与智能命名 PNG 原图下载。
-  - **全方位错误诊断面板**：内置账户余额不足（402）、深度推理超时（504）、安全审核拦截（403）、密钥无效（401）、并发限流（429）、通道维护（404）、垫图超限（413）与网络中断 8 类可视化诊断卡片，支持一键切换极速模型或 NSFW 渠道重试。
-  - **下部实时提示词面板（约占 32% 高度）**：支持「实时组合提示词」与「后端编译蓝图」双标签切换、词数字符统计、构图/光照冲突实时胶囊预警与一键复制。
-- **右栏（三大视觉排列组合灵感库）**：
-  - **05 当前排列组合矩阵**：实时速览「服装 + 姿态 + 场景」激活组合，支持**🎲 随机灵感抽取**与一键重置。
-  - **上下 50% : 50% 对半分栏视觉库**：上半区集成「服装与配饰 / 姿态动作 / 环境场景」3-Tab 切换、实时关键词搜索与全展开二级分类胶囊矩阵；下半区展示双列高密度细节卡片网格，全程无灰白滚动条干扰。
-
-## 🔌 4SToken AI Gateway 多协议路由矩阵
-
-后端 `api/index.py` 基于 [4SToken 官方接口规范](https://www.google.com/search?q=https%3A%2F%2Fwww.4stoken.cn%2Fdocs) 实现了 `detect_protocol()` 自动协议分流与跨端点降级重试，彻底移除旧版已废弃的 `Z-image` 逻辑：
-
-| 协议标准 | 4SToken 官方端点路径 | 适用模型系列 | 垫图 / 锁脸传参格式 | 核心特性与容错机制 |
-| :--- | :--- | :--- | :--- | :--- |
-| **Volcengine Standard**<br>（火山方舟标准） | `POST /api/v3/images/generations`<br>*(自动回退 `/v1/images/generations`)* | `dola-seedream-5-0-pro-260628`<br>`dola-seedream-5-0-flash-260915`<br>`seedream-5-0-260128`<br>`seedream-4-5-251128` | JSON `"image": ["data:image/..."]`（支持最多 10 张多图参考） | 自动映射 2K 精确像素（如 `3:4` → `1728x2304`），默认关闭水印，400 时自动回退 `"2K"` 档位词 |
-| **Vendor-Native Standard**<br>（Google 原生标准） | `POST /v1beta/models/{model}:generateContent` | `gemini-3-pro-image-preview`<br>`gemini-3-pro-image`<br>`gemini-nano-banana-2.1`<br>`gemini-3.1-flash-lite-image` | `contents[].parts[].inline_data`（自动嗅探 PNG/JPEG/WebP） | 声明 `["TEXT", "IMAGE"]` 多模态输出，上游渠道不支持 `2K` 参数时自动无损降级重试 |
-| **OpenAI-Compatible Standard**<br>（OpenAI 兼容标准） | `POST /v1/images/generations`<br>`GET /v1/models` | `gpt-image-2.5`<br>`gpt-image-2`<br>`gpt-image-1` | JSON `"image": [...]` 数组透传 | 自动映射竖屏 `1024x1536`、横屏 `1536x1024` 与方图 `1024x1024` |
-| **Gateway Extension & NewAPI**<br>（网关扩展与账户标准） | `GET /v1/images/tasks/{taskId}`<br>`GET /api/user/self` | 所有异步任务通道与顶栏网关状态检测 | 自动轮询无需手动传参 | 识别 `taskId` 自动轮询出图；临时签名 URL（24h 过期）自动由后端下载并转为永久 Base64 Data URI |
-
-## 🏗️ 技术架构与目录结构
+* **后端**：Python + FastAPI + Uvicorn + HTTPX / Requests（原子写盘 `.tmp -> os.replace`）
+* **前端**：Vue 3 (Composition API) + TypeScript + Vite（零重型 UI 框架依赖，全组件化原生暗色主题）
 
 ```text
 AIGC-M/
-├── docs/
-│   └── preview.jpg                       # 工作台主界面高清预览图 (供 README 展示)
-├── api/                                  # FastAPI 后端服务与配置真相源
-│   ├── index.py                          # 4SToken 四大协议网关路由、蓝图编译净化、异步轮询与静态托管
+├── api/
+│   ├── index.py                         # FastAPI 主入口（生图网关、归档、全域资产 CRUD、缩略图与套装接口）
+│   ├── deepseek_prior.py                # DeepSeek 物理遮挡仲裁、看图/文字拆衣与场景解析引擎
 │   └── data/
-│       ├── global.json                   # 全局模型列表 (10款)、画幅比例、景别、体型与胸围标尺配置
-│       ├── styles/                       # 三大风格 Manifest 定义 (photography / anime / fantasy)
-│       └── assets/
-│           ├── photography/              # 真实摄影资产库 (服装8类60款 / 姿态30款 / 场景32款 / 妆容15款 / 光影15款 / 相机11款 / 胶片9款)
-│           └── anime/                    # 二次元资产库 (画风 / 笔触 / 服装 / 姿态 / 头饰 / 武器 / 场景 / VFX)
-├── frontend/                             # Vue 3 + TypeScript + Vite 前端工程
-│   ├── src/
-│   │   ├── App.vue                       # 悬浮式三栏工作室主界面 (左栏控制 | 中栏画布+提示词 | 右栏视觉库)
-│   │   ├── main.js                       # 轻量化应用入口 (零冗余 UI 库体积，构建包缩减 69%)
-│   │   └── prompt/
-│   │       ├── registry.ts               # 风格 Builder 注册中心 (支持 photography / anime / fantasy 别名映射)
-│   │       └── builders/
-│   │           ├── photography/          # 摄影写实 Builder (engine.ts 物理与光学引擎 + index.ts 结构拼装)
-│   │           ├── anime/                # 二次元动漫 Builder (画师基调、笔触与夸张动态适配)
-│   │           └── template_style/       # 通用模板 Builder (服务奇幻概念风格与自定义扩展风格)
-│   └── vite.config.js                    # Vite 构建配置 (默认编译输出至 ../public 供后端单端口托管)
-├── public/                               # 前端生产环境构建产物目录 (npm run build 自动生成)
-├── requirements.txt                      # Python 后端依赖清单 (fastapi, uvicorn, httpx, requests, python-dotenv, pydantic)
-└── vercel.json                           # Vercel 全栈路由重写配置
+│       ├── global.json                  # 全局模型、画幅、景别、体型、纯物理体量与构图配置
+│       ├── styles/                      # 风格清单 manifest（photography.json）
+│       └── assets/photography/
+│           ├── wardrobe.json            # 纸娃娃 6 槽单品、自定义分类与套装预设 (outfits)
+│           ├── clothing.json            # 主题套装分组词库（12 组 / 88 套，支持 recommended_scene）
+│           ├── scenes.json              # 环境场景分组词库（11 组 / 65 场景）
+│           ├── pose.json                # 姿态动作分组词库
+│           ├── lighting.json            # 光影预设词库
+│           ├── makeup.json              # 妆容风格词库
+│           ├── camera.json              # 手机主摄直出预设
+│           └── thumbs/                  # 单品与套装本地 360px 视觉缩略图（不入云端审计同步）
+├── frontend/
+│   ├── index.html
+│   ├── package.json
+│   ├── vite.config.js                   # Vite 构建配置（输出至 ../public）
+│   └── src/
+│       ├── main.js                      # 前端入口（挂载 App 与全局样式 workbench.css）
+│       ├── App.vue                      # 三栏工作台主控编排与全局状态真相源
+│       ├── styles/
+│       │   └── workbench.css            # 全局主题变量、三栏骨架、共享原子类与关键帧动画
+│       ├── config/
+│       │   └── studioOptions.ts         # 静态选项枚举、分辨率像素表与 PRIOR_SENSITIVE_KEYS
+│       ├── utils/
+│       │   ├── archiveReplay.ts         # PNG iTXt 元数据提取与新旧归档纸娃娃复现
+│       │   ├── imageUtils.ts            # 图片压缩、360px 缩略图生成与原图下载
+│       │   ├── renderErrors.ts          # 火山方舟错误码分类诊断目录
+│       │   └── smartRandomizer.ts       # 主题风格域与 6 步上下文感知智能随机引擎
+│       ├── components/
+│       │   ├── TopbarGatewayHeader.vue  # 顶栏品牌、全网关余额/用量监控浮层与运行状态
+│       │   ├── LeftControlPanel.vue     # 左栏 01-04 参数控制与参考垫图面板
+│       │   ├── StudioDropdown.vue       # 通用自适应翻转暗色下拉组件（平铺/分组/可清空）
+│       │   ├── EnvironmentalTracesPopover.vue  # 拟真痕迹 0px 增高悬浮配置面板
+│       │   ├── PromptIslandBar.vue      # 画布顶栏工具、提示词灵动岛与模型分裂渲染按钮
+│       │   ├── CanvasViewportStage.vue  # 画布 4 态视口（加载扫描/错误诊断/成片/取景器）与底栏
+│       │   ├── RightInspirationPanel.vue  # 右栏 05 组合矩阵、主题套装/纸娃娃与配套场景联动
+│       │   ├── WardrobeDyePopover.vue   # 24 色写实色卡 + HSL 自由取色悬浮调色盘
+│       │   ├── DeconstructModal.vue     # DeepSeek 资产解构器（看图拆衣/文字拆衣/解析场景）
+│       │   ├── AssetManagerModal.vue    # 全域可视化资产库弹窗（4 域统一管理）
+│       │   ├── GroupedAssetView.vue     # 主题套装 / 姿态 / 场景分组管理与配套场景编辑视图
+│       │   └── LightboxModal.vue        # 全屏高清原图滚轮缩放检视灯箱
+│       └── prompt/
+│           ├── lint.ts                  # 实时物理、景别、拍摄方式与拟真痕迹冲突校验
+│           └── builders/
+│               ├── registry.ts          # 编译器注册入口
+│               ├── types.ts             # 编译上下文与结果契约
+│               └── photography/
+│                   ├── index.ts         # 摄影提示词四段式总装管线
+│                   ├── engine.ts        # 5 态重力体量、多面反射防穿帮、姿态与光学协调引擎
+│                   ├── wardrobe.ts      # 纸娃娃 6 槽遮挡树与自然语言编译器
+│                   ├── colorDye.ts      # HSL 写实穿搭色词映射与无痕染色替换引擎
+│                   └── traces.ts        # 外界物理干扰与拟真痕迹自适应编译引擎
+├── output/                              # 本地成片自动归档目录（PNG + 同名 JSON 侧车 + index.jsonl）
+├── start.bat                            # Windows 一键启动脚本
+├── sync_ai_audit.ps1                    # 严格白名单纯净云端审计镜像脚本（含密钥守卫与 rclone sync）
+└── .env                                 # 本地密钥配置（严格隔离，严禁提交或同步）
 ```
 
-## 📦 真实摄影视觉资产矩阵（v0.2.2 统计）
+---
 
-| 资产模块 | 配置文件路径 | 分类 / 数量 | 核心覆盖内容 |
-| :--- | :--- | :--- | :--- |
-| **👗 服装与配饰** | `api/data/assets/photography/clothing.json` | **8 大类 · 60 款** | 纯欲私享针织 (5)、极致曲线紧身 (7)、**🪭 华美旗袍与新中式高定 (16)**、**👙 泳装与海滩度假 (14)**、都会权力剪裁 (4)、红毯高定礼服 (6)、运动芭蕾风尚 (4)、松弛感日常与和服 (4) |
-| **💃 姿态与动作** | `api/data/assets/photography/pose.json` | **5 大类 · 30 款** | 胸部曲线与前倾张力 (8)、腰臀比与 S 曲线站姿 (7)、私享卧姿与慵懒沙发 (6)、局部特写与玉足美腿 (5)、日常松弛与对镜自拍 (4) |
-| **🏞️ 环境与场景** | `api/data/assets/photography/scene.json` | **5 大类 · 32 款** | 私密闺房与奢华套房 (8)、高定商业与都市摩登 (6)、东方美学与静谧庭院 (6)、水光浴场与度假秘境 (6)、自然光影与生活空间 (6) |
-| **💄 妆容与肤质** | `api/data/assets/photography/makeup.json` | **5 大类 · 15 款** | 伪素颜水光肌、微醺宿醉纯欲妆、清冷疏离厌世颜、港风复古红唇、日杂蜜桃元气妆、出水芙蓉湿发素颜等 |
-| **☀️ 光影氛围** | `api/data/assets/photography/lighting.json` | **5 大类 · 15 款** | 黄金时刻侧逆光、漫射窗光、伦勃朗立体光、王家卫霓虹冷暖撞色、烛光壁炉暖调、水波焦散折射光等 |
-| **📷 相机与胶片** | `camera.json` / `film_type.json` | **11 款相机 · 9 款胶片** | 哈苏 X2D 100C、徕卡 M11 Noctilux、索尼 A7R V 85mm GM；柯达 Portra 400/800、富士 Pro 400H/Velvia 50、CineStill 800T |
+## 快速开始
 
-## 🚀 快速开始（本地开发与运行）
+### 1. 环境配置
 
-### 1. 环境要求
-- **Python**：3.10+
-- **Node.js**：18+（推荐 LTS）
-- **API 令牌**：在 [4SToken 控制台](https://www.google.com/search?q=https%3A%2F%2Fwww.4stoken.cn%2Fdocs) 创建的 API Key（`sk-...`）
+在项目根目录准备 `.env` 文件，填入火山方舟与 DeepSeek 凭证：
 
-### 2. 克隆仓库并安装依赖
-```bash
-git clone https://github.com/shingo0083/AIGC-M.git
-cd AIGC-M
+```env
+# 火山方舟（Volcengine Ark · Seedream 5.5 / 5.0 Pro）
+ARK_API_KEY=your_volcengine_ark_api_key
 
-# 安装 Python 后端依赖（含异步连接池 httpx）
-pip install -r requirements.txt
-
-# 安装前端依赖
-cd frontend
-npm install
-cd ..
+# DeepSeek（物理遮挡仲裁 / 看图拆衣 / 场景解析）
+DEEPSEEK_API_KEY=your_deepseek_api_key
+DEEPSEEK_VISION_MODEL=your_vision_model_name
 ```
 
-### 3. 配置 `.env` 环境变量
-在项目根目录 `AIGC-M/.env` 创建配置文件（切勿将 `.env` 提交至 Git 仓库）：
+### 2. 启动工作台
 
-```ini
-# 4SToken AI Gateway 根地址（默认 https://api.4stoken.cn）
-FOURSTOKEN_API_URL=https://api.4stoken.cn
+双击或命令行运行根目录启动脚本即可拉起服务：
 
-# 你的 4SToken Client API Key
-FOURSTOKEN_API_KEY=sk-your_4stoken_api_key_here
+```powershell
+.\start.bat
 ```
-> 兼容说明：后端同时向后兼容旧版变量名 `GEMINI_API_URL` 与 `GEMINI_API_KEY`。
 
-### 4. 启动方式 A：前后端分离热更新开发模式（推荐日常调试）
-**终端 1 — 启动 FastAPI 后端（端口 `8000`）**：
-```bash
-python api/index.py
-```
-**终端 2 — 启动 Vite 前端开发服（端口 `5173`）**：
-```bash
-cd frontend
-npm run dev
-```
-浏览器打开 `http://localhost:5173` 即可使用。
+### 3. 日常开发校验与纯净云端同步
 
-### 5. 启动方式 B：单端口生产打包模式
-前端构建产物会自动输出至根目录 `public/` 并由 FastAPI 直接托管：
-```bash
-cd frontend
+每次修改前后端代码或资产词库后，按以下顺序校验、构建并同步：
+
+```powershell
+# 1. 校验 Python 语法与核心资产 JSON 完整性
+cd D:\AIGC-M
+python -m py_compile api\index.py api\deepseek_prior.py
+python -c "import json; [json.load(open(p, encoding='utf-8')) for p in ['api/data/global.json','api/data/assets/photography/wardrobe.json','api/data/assets/photography/clothing.json','api/data/assets/photography/pose.json','api/data/assets/photography/scenes.json']]; print('ASSETS_OK')"
+
+# 2. 构建前端生产包
+cd D:\AIGC-M\frontend
 npm run build
-cd ..
-python api/index.py
+
+# 3. 同步严格白名单纯净云端镜像（自动重建 _ai_audit 并经 rclone sync 清理云端孤儿文件）
+powershell -ExecutionPolicy Bypass -File D:\AIGC-M\sync_ai_audit.ps1
 ```
-浏览器直接访问 `http://127.0.0.1:8000` 即可体验完整单端口应用。
 
-## 🌐 部署指南（Vercel）
+构建完成后重启 `start.bat`，并在浏览器按 `Ctrl + F5` 强制刷新页面即可生效。
 
-- **Framework Preset**：`Vite`（或结合 `vercel.json` 使用 Python Serverless Functions + 静态产物）
-- **Build Command**：
-  ```bash
-  cd frontend && npm install && npm run build
-  ```
-- **Output Directory**：`public`
-- **Environment Variables**：
-  - `FOURSTOKEN_API_URL` = `https://api.4stoken.cn`
-  - `FOURSTOKEN_API_KEY` = `sk-...`
+---
 
-## 🏷️ 版本演进历史
+## 核心 API 接口速览
 
-- **`v0.2.2`（当前稳定版）**：
-  - 重构为「左 · 中（上画布 + 下提示词） · 右（上下 50%:50% 视觉组合库）」三栏悬浮式工作台，整体调亮为星雾珍珠岩灰蓝工作室色板。
-  - 左栏 `03 光学氛围与质感参数` 升级为自定义暗色无滚动条悬浮下拉菜单，彻底消除 Windows 原生下拉框灰白滚动条。
-  - 画布集成四阶段光学扫描过渡动画、8 类可视化错误诊断卡片、全屏滚轮无极缩放灯箱与语义化文件命名下载。
-  - 移除全部废弃 `Z-image` 代码与未使用的全量 `ElementPlus` 依赖，前端构建体积缩减 69%。
-- **`v0.2.1`**：
-  - 全面对接 [4SToken AI Gateway](https://www.google.com/search?q=https%3A%2F%2Fwww.4stoken.cn%2Fdocs) 四大协议，支持 Seedream 5.0 Pro/Flash、Gemini 3 Pro Image、GPT-Image 2.5 等 10 款主力模型、异步任务轮询与远程 URL 自动转永久 Base64。
-  - 新增「👙 泳装与海滩度假」14 款高定资产与水光/莱卡拉伸物理引擎。
-- **`v0.1.5` – `v0.2.0`**：
-  - 扩充「🪭 华美旗袍与新中式高定」16 款资产，实装七分身硬性裁切锁（Mid-Thigh Crop Lock）与反 AI 磨皮微纹理规则。
-- **`v0.1.1`**：
-  - Photography PromptBuilder 初始稳定版（Full-Body Lock + Diegetic Lighting + 初始物理引擎）。
+| 模块 | 方法与路径 | 说明 |
+| :--- | :--- | :--- |
+| **配置与网关** | `GET /api/init` / `GET /api/styles/{style_id}` | 读取全局参数配置、风格清单与各槽位分组词库 |
+| | `GET /api/gateway/overview` | 聚合查询火山方舟与 DeepSeek 连通状态、余额与本会话用量 |
+| **生图与归档** | `POST /api/generate` | 调用火山方舟生图，无损写入 PNG `iTXt` 元数据并落盘 `output/` |
+| | `POST /api/prior/arbitrate` | DeepSeek 纸娃娃多层穿搭物理遮挡与重力仲裁 |
+| **纸娃娃单品** | `GET /api/wardrobe/{style_id}` | 读取 6 槽单品、自定义分类与套装预设 |
+| | `POST /api/wardrobe/{style_id}/items` / `/items/batch` | 新增单个或批量入库单品 |
+| | `PUT / DELETE /api/wardrobe/{style_id}/items/{slot}/{item_id}` | 编辑单品（支持跨槽位迁移）或删除并清理孤立缩略图 |
+| | `POST /api/wardrobe/{style_id}/items/bulk` | 批量归类、批量跨槽位移动、批量标星或删除 |
+| | `PUT /api/wardrobe/{style_id}/categories` | 纸娃娃自定义分类新增 / 重命名 / 删除 |
+| **缩略图与套装** | `POST /api/wardrobe/{style_id}/thumbs` · `GET /api/wardrobe/{style_id}/thumbs/{filename}` | 上传 / 读取 360px 视觉缩略图封面 |
+| | `POST /api/wardrobe/{style_id}/outfits` · `PUT / DELETE /api/wardrobe/{style_id}/outfits/{outfit_id}` | 收藏、编辑、删除纸娃娃套装预设（支持持久化 `color_overrides`） |
+| **全域分组资产** | `POST / PUT /api/assets/{style_id}/{slot_key}/items` | `clothing` / `pose` / `scene` 新增、编辑与跨组迁移（支持 `recommended_scene`） |
+| | `POST /api/assets/{style_id}/{slot_key}/items/bulk` | 分组资产批量移组或批量删除 |
+| | `PUT /api/assets/{style_id}/{slot_key}/groups` | 分组目录新增 / 重命名 / 安全删除 |
+| **DeepSeek 解构** | `POST /api/prior/deconstruct-item` | 中文一句话解构单品与物理 `meta` |
+| | `POST /api/prior/deconstruct-image` | 看图批量拆衣解构 |
+| | `POST /api/prior/deconstruct-scene` | 看图或文字解析真实实拍场景（剥离人物与套话） |
 
-## 📜 License
+---
 
-MIT License
+## 更新日志（近期里程碑）
 
-> **Genesis Prompt Generator (AIGC-M Studio)**
-> 从“拼凑提示词标签”进化为“控制三维构图几何、材质物理与多协议光学渲染”。
+### 2026-11-28 · 三大可玩性系统 + 前端全组件化重构 + 云端纯净同步
+
+* **主题套装库 & 配套场景联动（T-07 / T-08）**：高定栏升级为「主题套装库」，新增 4 大主题分组 28 套高写实套装（总计 12 组 / 88 套）与 3 大配套实景分组 15 个场景（总计 11 组 / 65 场景），打通后端 `recommended_scene` 持久化、资产库编辑与右栏 0px 增高 `✨ 切配套` 一键联动。
+* **外界物理干扰与拟真痕迹系统（T-06 / T-06b）**：新增 `traces.ts` 与 `EnvironmentalTracesPopover.vue`，支持 6 项皮肤/发丝/衣物/鞋帽拟真痕迹 × 2 档强度（上限 3 项）、景别/赤足/帽饰自适应、发型锁联动及单一真相源预览与 Lint 校验。
+* **云端纯净白名单同步（T-05）**：改造 `sync_ai_audit.ps1` 为严格白名单 + 密钥内容守卫 + 全量重建 + `rclone sync` 孤儿清理模式，云端仅留核心源码、配置与词库。
+* **前端三栏全组件化瘦身（T-01 ~ T-04）**：外迁 5 个纯 TS 模块与全局样式 `workbench.css`（清理 30 个死类），拆出 8 个独立高内聚子组件，`App.vue` 体积压缩 75%+，修复旧归档复现空指针、仲裁缓存失效与换装串色等隐性缺陷。
+* **可视化衣物自由调色盘**：新增 `colorDye.ts` 与 `WardrobeDyePopover.vue`，支持 24 色写实穿搭色卡 + HSL 自由取色无痕染色，打通仲裁透传、套装持久化与归档复现。
+
+### 2026-11-27 · 拍摄方式 4 档、纯 3D 物理体量与全域资产纳管
+
+* 新增朋友他拍 / 对镜自拍 / 玻璃对影 / 隔玻璃拍 4 档光学与反射防穿帮、东亚体型校准与 5 态重力物理。
+* 资产库升级为 4 域统一管理，新增 DeepSeek「🏞️ 解析场景」与日常市井/镜面反射场景库。
+
+### 早期基线（Phase 1 – Phase 3）
+
+* 完成三栏单屏 1080p 零滚动工作台、提示词灵动岛、分裂渲染按钮、可视化资产管理库、360px 缩略图封面与 PNG iTXt 无损归档复现闭环。
