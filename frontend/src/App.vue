@@ -62,6 +62,11 @@ import {
   applyModularWardrobeReplay,
 } from "./utils/archiveReplay"
 import { randomizeVisualCombo as runSmartRandomize } from "./utils/smartRandomizer"
+import {
+  NO_EFFECT_ID,
+  composePromptWithEffect,
+  findPromptEffect,
+} from "./config/promptEffects"
 
 // 兼容开发模式 (Vite 5173 -> 8000) 与生产单端口托管模式
 const API_BASE =
@@ -118,6 +123,8 @@ const formState = reactive<Record<string, any>>({
   expression: EXPRESSION_OPTIONS[1].value,
   unlock_hairstyle: false,
   lens_policy: "suggest",
+  // 风格特效（提示词侧叠加）：none = 原片直出
+  prompt_effect: NO_EFFECT_ID as string,
   environmental_traces: createEmptyTraces(),
 })
 
@@ -1225,6 +1232,11 @@ const applyArchiveRecord = (record: any) => {
   // 无论 modular 还是 preset 归档，导入后都关闭可能残留的调色盘
   dyePopoverSlot.value = null
 
+  // 风格特效：归档里没有该字段（历史图）时回落「原片直出」，不污染旧图复现
+  formState.prompt_effect = findPromptEffect(snap.prompt_effect || meta.prompt_effect)
+    ? String(snap.prompt_effect || meta.prompt_effect)
+    : NO_EFFECT_ID
+
   // 拟真痕迹：历史归档缺失时安全回落为空选择
   formState.environmental_traces = normalizeEnvironmentalTraces(snap.environmental_traces)
   tracesPopoverOpen.value = false
@@ -1537,10 +1549,37 @@ const buildResult = computed(() => {
   }
 
   const builder = getBuilder(currentStyleId.value)
-  return builder.build(ctx)
+  const built = builder.build(ctx)
+
+  // 风格特效：仅在启用时把效果段拼到提示词末尾，仍是「提示词 → 模型出图」一条链路
+  return {
+    ...built,
+    prompt: composePromptWithEffect(built.prompt, formState.prompt_effect),
+  }
 })
 
+// 特效启用时把过贵的档位收回到建议档，避免手滑点 2K 白烧钱
+// （1K 比建议档更便宜，属于用户自己的选择，不强行上调）
+watch(
+  () => formState.prompt_effect,
+  () => {
+    const effect = findPromptEffect(formState.prompt_effect)
+    if (!effect) return
+    if (formState.image_size === "2K" && effect.preferredImageSize !== "2K") {
+      formState.image_size = effect.preferredImageSize
+    }
+  }
+)
+
 const computedDraftPrompt = computed(() => buildResult.value.prompt)
+
+/**
+ * 发送前统一叠特效：草稿文本已含效果段时不重复追加。
+ * 手改过提示词（compiledBlueprint）或 B 面第三方编译结果也要吃到特效，
+ * 否则切了特效但提示词被编辑过就静默失效。
+ */
+const applyPromptEffect = (text: string): string =>
+  composePromptWithEffect(text, formState.prompt_effect)
 
 const displayedPrompt = computed({
   get() {
@@ -1701,6 +1740,7 @@ const buildRenderMetadata = () => ({
     capture_mode: formState.capture_mode,
     aspect_ratio: formState.aspect_ratio,
     image_size: formState.image_size,
+    prompt_effect: formState.prompt_effect,
     shot_type: formState.shot_type,
     composition: formState.composition,
     body_type: formState.body_type,
@@ -1757,7 +1797,7 @@ const handleGenerate = async () => {
       headers: { "Content-Type": "application/json" },
       signal: activeAbortController.signal,
       body: JSON.stringify({
-        prompt: promptToSend,
+        prompt: applyPromptEffect(promptToSend),
         model: formState.model,
         aspect_ratio: formState.aspect_ratio,
         image_size: formState.image_size,
@@ -1923,7 +1963,7 @@ const handleGenerateContrastB = async () => {
       headers: { "Content-Type": "application/json" },
       signal: bAbortController.signal,
       body: JSON.stringify({
-        prompt: compileData.prompt,
+        prompt: applyPromptEffect(compileData.prompt),
         model: formState.model,
         aspect_ratio: formState.aspect_ratio,
         image_size: formState.image_size,
