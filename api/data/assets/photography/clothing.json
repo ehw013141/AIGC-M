@@ -1,6 +1,7 @@
 [
   {
     "label": "✨ 纯欲私享与轻奢针织 (Pure Desire & Luxe Knit)",
+    "category": "私房氛围",
     "options": [
       {
         "label": "低桃心领细吊带罗纹针织裙 (Sweetheart Ribbed Knit · 丰满标杆)",
@@ -26,6 +27,10 @@
   },
   {
     "label": "🔥 极致曲线与紧身张力 (Sculpted Bodycon & High-Tension)",
+    "category": "高定秀场",
+    "tags": [
+      "风格:张力"
+    ],
     "options": [
       {
         "label": "深V挂脖金属环扣针织包臀裙 (Halter O-Ring Sculpted Knit)",
@@ -59,6 +64,7 @@
   },
   {
     "label": "🪭 华美旗袍与新中式高定 (Cheongsam & Qipao Couture)",
+    "category": "新中式东方",
     "options": [
       {
         "label": "老上海绯红金丝重磅织锦缎旗袍 (1930s Crimson Gold Brocade Qipao · 经典标杆)",
@@ -130,6 +136,7 @@
   },
   {
     "label": "👙 泳装与海滩度假 (Swimwear & Resort Couture)",
+    "category": "度假泳装",
     "options": [
       {
         "label": "黑金O型环腰部镂空高定连体泳衣 (Black-Gold O-Ring Cutout Monokini · Level 1 度假标杆)",
@@ -192,6 +199,7 @@
   },
   {
     "label": "🍸 高定晚宴与名媛礼服 (Haute Couture & Evening Glamour)",
+    "category": "高定秀场",
     "options": [
       {
         "label": "勃艮第酒红丝绒抹胸鱼尾礼服 (Burgundy Velvet Mermaid Gown)",
@@ -218,6 +226,7 @@
   },
   {
     "label": "🖤 都市御姐与制服诱惑 (Urban Chic & Tailored Allure)",
+    "category": "都市摩登",
     "options": [
       {
         "label": "真空穿法式双排扣修身西装裙 (Tailored Double-Breasted Blazer Dress)",
@@ -239,6 +248,7 @@
   },
   {
     "label": "🏃‍♀️ 蜜桃运动与芭蕾形体 (Sculpted Athleisure & Ballet Core)",
+    "category": "运动形体",
     "options": [
       {
         "label": "芭蕾风交叉绑带露背形体连体衣 (Ballet Core Wrap Bodysuit)",
@@ -264,6 +274,10 @@
   },
   {
     "label": "🏮 东方国风与异域雅韵 (Oriental & Exotic Elegance)",
+    "category": "新中式东方",
+    "tags": [
+      "跨类目:民族异域"
+    ],
     "options": [
       {
         "label": "盛唐织金抹胸大袖衫配齐胸襦裙 (Tang Dynasty Gold-Brocade Bustier Hanfu)",
@@ -293,6 +307,7 @@
   },
   {
     "label": "🌍 全球民族特色 (Global Ethnic & Heritage Attire)",
+    "category": "民族异域",
     "options": [
       {
         "label": "明制织金立领琵琶袖配马面裙 (Ming Dynasty Gold-Woven Jacket & Mamianqun)",
@@ -333,6 +348,7 @@
   },
   {
     "label": "🎭 Cosplay 角色高定 (Realistic High-Craft Cosplay)",
+    "category": "角色扮演",
     "options": [
       {
         "label": "复古丝绒重工蕾丝战斗女仆装 (Velvet & Guipure Lace Battle Maid Cosplay)",
@@ -373,6 +389,7 @@
   },
   {
     "label": "🪽 维密与秀场高定 (Runway & Angel Wings Couture)",
+    "category": "高定秀场",
     "options": [
       {
         "label": "纯白真羽天使巨翼蕾丝鱼骨秀场装 (White Real-Feather Angel Wings & Lace Corset)",
@@ -413,6 +430,7 @@
   },
   {
     "label": "✨ 明星红毯与颁奖礼服 (Celebrity Red Carpet & Gala Gowns)",
+    "category": "高定秀场",
     "options": [
       {
         "label": "戛纳深V重磅黑丝绒拖尾红毯礼服 (Cannes Plunging Black Velvet Red-Carpet Gown)",

@@ -1,6 +1,7 @@
 [
   {
     "label": "素颜/伪素颜 (Natural)",
+    "category": "日常",
     "options": [
       {
         "label": "完全素颜 (Raw Unretouched Skin · 原生毛孔与真实毛流)",
@@ -18,6 +19,7 @@
   },
   {
     "label": "约会/纯欲 (Date/Pure)",
+    "category": "私房氛围",
     "options": [
       {
         "label": "水光感 (Dewy/Glass Skin)",
@@ -35,6 +37,7 @@
   },
   {
     "label": "通勤/气质 (Daily/Chic)",
+    "category": "都市摩登",
     "options": [
       {
         "label": "大地色系 (Earth Tone)",
@@ -52,6 +55,7 @@
   },
   {
     "label": "浓颜/复古 (Glamour)",
+    "category": "高定秀场",
     "options": [
       {
         "label": "复古红唇 (Vintage Red)",
@@ -69,6 +73,10 @@
   },
   {
     "label": "特殊/情绪 (Artistic)",
+    "category": "私房氛围",
+    "tags": [
+      "表现:情绪特写"
+    ],
     "options": [
       {
         "label": "哭泣妆 (Crying)",

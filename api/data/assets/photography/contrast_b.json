@@ -2,6 +2,7 @@
   {
     "tab": "eat",
     "label": "🍜 吃",
+    "category": "日常",
     "options": [
       {
         "id": "cb_eat_01",
@@ -32,6 +33,7 @@
   {
     "tab": "travel",
     "label": "🚌 行",
+    "category": "都市摩登",
     "options": [
       {
         "id": "cb_travel_01",
@@ -62,6 +64,10 @@
   {
     "tab": "live",
     "label": "🏠 住",
+    "category": "日常",
+    "tags": [
+      "场景:居家"
+    ],
     "options": [
       {
         "id": "cb_live_01",

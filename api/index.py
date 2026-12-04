@@ -71,6 +71,52 @@ DEFAULT_ARK_MODEL = "doubao-seedream-5-5-261028"
 logger = logging.getLogger("aigc-m")
 http_client = None
 
+# tier-1 资源分类取值域（分组资产 group.category）
+TIER1_CATEGORIES = {
+    "日常",
+    "私房氛围",
+    "高定秀场",
+    "新中式东方",
+    "运动形体",
+    "度假泳装",
+    "民族异域",
+    "角色扮演",
+    "都市摩登",
+}
+# 新建分组尚未归类时的默认 tier-1 值
+DEFAULT_TIER1_CATEGORY = "日常"
+# group.tags 归一化上限
+MAX_GROUP_TAGS = 8
+MAX_GROUP_TAG_LEN = 20
+
+
+def _normalize_group_category(value: Any) -> str:
+    """归一化 tier-1 分类：去空白；非法取值记 warning 并降级为未分类。"""
+    text = str(value or "").strip()
+    if text and text not in TIER1_CATEGORIES:
+        logger.warning("grouped asset: unknown tier-1 category %r, fallback to unclassified", text)
+        return ""
+    return text
+
+
+def _normalize_group_tags(value: Any) -> List[str]:
+    """归一化 group.tags：只保留非空字符串，去重后截断到上限。"""
+    if not isinstance(value, list):
+        return []
+    out: List[str] = []
+    for raw in value:
+        if not isinstance(raw, str):
+            continue
+        text = raw.strip()[:MAX_GROUP_TAG_LEN]
+        if text and text not in out:
+            out.append(text)
+    return out[:MAX_GROUP_TAGS]
+
+
+def _new_group(label: str) -> Dict[str, Any]:
+    """新建分组：始终带上 tier-1 分类键（未分类为空串）。"""
+    return {"label": label, "category": DEFAULT_TIER1_CATEGORY, "options": []}
+
 SESSION_USAGE: Dict[str, Any] = {
     "ark": {"requests": 0, "images": 0, "last_model": ""},
     "deepseek": {
@@ -2076,6 +2122,12 @@ def _load_grouped_asset(style_id: str, slot_key: str) -> Tuple[str, List[Dict[st
                 groups.append(
                     {
                         "label": str(g.get("label") or "未分组").strip(),
+                        "category": _normalize_group_category(g.get("category")),
+                        **(
+                            {"tags": _group_tags}
+                            if (_group_tags := _normalize_group_tags(g.get("tags")))
+                            else {}
+                        ),
                         "options": [
                             {
                                 "label": str(o.get("label") or "").strip(),
@@ -2158,7 +2210,7 @@ def create_grouped_asset_item(
     path, groups = _load_grouped_asset(style_id, slot_key)
     target_g = next((g for g in groups if g["label"] == group_lbl), None)
     if target_g is None:
-        target_g = {"label": group_lbl, "options": []}
+        target_g = _new_group(group_lbl)
         groups.insert(0, target_g)
 
     new_item = {"label": label, "value": value}
@@ -2207,7 +2259,7 @@ def update_grouped_asset_item(
         src_g["options"].pop(src_idx)
         dest_g = next((g for g in groups if g["label"] == new_group_lbl), None)
         if dest_g is None:
-            dest_g = {"label": new_group_lbl, "options": []}
+            dest_g = _new_group(new_group_lbl)
             groups.insert(0, dest_g)
         dest_g["options"].insert(0, updated)
 
@@ -2262,7 +2314,7 @@ def bulk_grouped_asset_items(
             g["options"] = kept
         dest_g = next((g for g in groups if g["label"] == dest_lbl), None)
         if dest_g is None:
-            dest_g = {"label": dest_lbl, "options": []}
+            dest_g = _new_group(dest_lbl)
             groups.insert(0, dest_g)
         dest_g["options"] = moved + dest_g["options"]
 
@@ -2283,7 +2335,7 @@ def manage_grouped_asset_groups(
 
     if req.action == "add":
         if not any(g["label"] == name for g in groups):
-            groups.insert(0, {"label": name, "options": []})
+            groups.insert(0, _new_group(name))
     elif req.action == "rename":
         new_name = (req.new_name or "").strip()[:48]
         if not new_name:
@@ -2307,7 +2359,9 @@ def manage_grouped_asset_groups(
             if remaining:
                 remaining[0]["options"].extend(orphan_items)
             else:
-                remaining.append({"label": "默认分组", "options": orphan_items})
+                fallback_g = _new_group("默认分组")
+                fallback_g["options"] = orphan_items
+                remaining.append(fallback_g)
         groups = remaining
 
     _save_grouped_asset(path, groups)

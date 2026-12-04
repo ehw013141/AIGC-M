@@ -1,6 +1,7 @@
 [
   {
     "label": "🏠 真实日常与市井生活 (Everyday Grounded & Lived-In)",
+    "category": "日常",
     "options": [
       {
         "label": "老小区单元楼下梧桐树影步道 (Quiet Old Residential Walkway)",
@@ -46,6 +47,7 @@
   },
   {
     "label": "🍍日常镜面与玻璃反射空间 (Everyday Mirrors & Glass)",
+    "category": "日常",
     "options": [
       {
         "label": "普通写字楼/住宅拉丝不锈钢电梯间 (Everyday Stainless Elevator)",
@@ -83,6 +85,7 @@
   },
   {
     "label": "🛏️ 纯欲私房与静谧居家 (Intimate Boudoir & Cozy Domestic)",
+    "category": "私房氛围",
     "options": [
       {
         "label": "晨光薄纱阳光卧室 (Sun-Drenched Sheer Curtain Bedroom)",
@@ -112,6 +115,7 @@
   },
   {
     "label": "🥂 奢华酒店与名媛夜宴 (Luxury Suite & High-Society Night)",
+    "category": "高定秀场",
     "options": [
       {
         "label": "云端夜景落地窗行政套房 (Skyline Floor-to-Ceiling Penthouse)",
@@ -141,6 +145,7 @@
   },
   {
     "label": "☕ 都市街拍与电影感霓虹 (Cinematic Urban & Cafe Vibes)",
+    "category": "都市摩登",
     "options": [
       {
         "label": "雨天玻璃窗畔复古咖啡馆 (Rainy Day Cozy Window Cafe · 标杆)",
@@ -170,6 +175,7 @@
   },
   {
     "label": "🌊 阳光海岛与无边泳池度假 (Tropical Resort & Infinity Pool)",
+    "category": "度假泳装",
     "options": [
       {
         "label": "悬崖海景无边际泳池畔 (Cliffside Ocean Infinity Pool)",
@@ -195,6 +201,7 @@
   },
   {
     "label": "🏮 东方美学与古韵庭院 (Oriental Aesthetics & Classical Courtyard)",
+    "category": "新中式东方",
     "options": [
       {
         "label": "江南烟雨雕花木窗临水茶室 (Jiangnan Rainy Carved-Wood Teahouse)",
@@ -220,6 +227,7 @@
   },
   {
     "label": "🎾 现代艺术与运动美学空间 (Editorial Gallery & Athletic Spaces)",
+    "category": "运动形体",
     "options": [
       {
         "label": "阳光镜面芭蕾普拉提形体房 (Sunlit Mirrored Ballet & Pilates Studio)",
@@ -241,6 +249,7 @@
   },
   {
     "label": "🌍 异域与传统古建实景 (World Heritage & Cultural Landmarks)",
+    "category": "民族异域",
     "options": [
       {
         "label": "首尔北村韩屋石墙古巷 (Seoul Bukchon Hanok Stone Alley)",
@@ -270,6 +279,7 @@
   },
   {
     "label": "✨ 红毯T台与秀场空间 (Red Carpet, Runway & Backstage)",
+    "category": "高定秀场",
     "options": [
       {
         "label": "电影节红毯闪光灯媒体墙阶梯 (Film Festival Red Carpet & Press Wall)",
@@ -295,6 +305,7 @@
   },
   {
     "label": "🎭 漫展影棚与主题实景 (Cosplay Convention, Studio & Themed Sets)",
+    "category": "角色扮演",
     "options": [
       {
         "label": "二次元漫展场馆自然光落地窗外廊 (Anime Convention Hall Daylight Concourse)",

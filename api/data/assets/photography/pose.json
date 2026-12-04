@@ -1,6 +1,7 @@
 [
   {
     "label": "📷 日常生活抓拍 (Everyday Candid & Unposed)",
+    "category": "日常",
     "options": [
       {
         "label": "随手把碎发别到耳后 (Casual Hair-Tuck Behind Ear)",
@@ -46,6 +47,7 @@
   },
   {
     "label": "✨ 纯欲呼吸与撩人微动作 (Pure Desire & Intimate Micro-Actions)",
+    "category": "私房氛围",
     "options": [
       {
         "label": "指尖轻撩长发 (Fingers Through Hair · 曲线标杆)",
@@ -71,6 +73,10 @@
   },
   {
     "label": "🔥 极致S曲线与站姿张力 (S-Curve & High-Tension Standing)",
+    "category": "高定秀场",
+    "tags": [
+      "风格:张力"
+    ],
     "options": [
       {
         "label": "四分之三侧身挺胸立姿 (3/4 Profile Silhouette Projection)",
@@ -100,6 +106,7 @@
   },
   {
     "label": "🛋️ 慵懒倚靠与窗台/吧台互动 (Sultry Lounging & Surface Contact)",
+    "category": "私房氛围",
     "options": [
       {
         "label": "窗台/吧台双肘前倾倚靠 (Surface Edge Forearm Lean)",
@@ -125,6 +132,7 @@
   },
   {
     "label": "🛏️ 魅惑卧姿与床榻私房 (Alluring Reclining & Boudoir)",
+    "category": "私房氛围",
     "options": [
       {
         "label": "真丝床单侧卧支颐 (Side-Lying Elbow Prop Curve)",
@@ -150,6 +158,7 @@
   },
   {
     "label": "👠 美背美腿与高定礼服互动 (Back, Leg Reveal & Couture Action)",
+    "category": "高定秀场",
     "options": [
       {
         "label": "绝美露背脊柱沟侧回眸 (Backless Spine Groove & Side-Bust)",
@@ -175,6 +184,7 @@
   },
   {
     "label": "🧘‍♀️ 芭蕾形体与蜜桃运动塑形 (Ballet Core & Sculpted Athleisure)",
+    "category": "运动形体",
     "options": [
       {
         "label": "芭蕾把杆天鹅展臂 (Ballet Barre Swan Arch)",

@@ -1,6 +1,7 @@
 [
   {
     "label": "影楼外景光型 (Studio Outdoor Lighting)",
+    "category": "日常",
     "options": [
       {
         "label": "阴天漫射自然光",
@@ -38,6 +39,7 @@
   },
   {
     "label": "人造/影棚 (Artificial)",
+    "category": "高定秀场",
     "options": [
       {
         "label": "伦勃朗光 (Rembrandt)",
@@ -51,6 +53,10 @@
   },
   {
     "label": "特殊氛围 (Atmospheric)",
+    "category": "私房氛围",
+    "tags": [
+      "氛围:光线"
+    ],
     "options": [
       {
         "label": "丁达尔效应 (God Rays)",
