@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import os
+import random
 import re
 from typing import Any, Dict, List, Literal, Optional, Tuple
 
@@ -1011,7 +1012,6 @@ XHS_TITLE_MAX = 20
 XHS_BANNED_PHRASES = [
     "在这个快节奏的时代",
     "让我们一起",
-    "不得不说",
     "姐妹们冲",
     "宝子们",
     "yyds",
@@ -1020,19 +1020,61 @@ XHS_BANNED_PHRASES = [
     "治愈系",
     "释放你的美",
     "干货满满",
-    "必看",
-    "惊艳",
     "高级感拉满",
 ]
 XHS_TAG_FALLBACKS = [
     "#反差感",
-    "#精致穷",
-    "#通勤日常",
-    "#出租屋生活",
+    "#真实日常",
+    "#生活碎片",
+    "#图1vs图2",
+    "#拍照幕后",
     "#祛魅",
-    "#真实生活",
-    "#AB面",
 ]
+
+# 三套活人语感，按洗牌袋随机轮换，避免连续两条笔记腔调雷同。
+XHS_VOICE_PRESETS: Dict[str, Dict[str, str]] = {
+    "sensory_rant": {
+        "label": "体感吐槽流",
+        "guide": (
+            "写法：只写拍完这两张照片的真实身体感受——饿、累、被衣服勒着、怕弄脏、"
+            "懒得换装直接冲出去。语气像刚坐下就随手发的一条动态，句子短，有情绪但不夸张，"
+            "不要总结人生，不要替读者升华。"
+        ),
+    },
+    "friend_expose": {
+        "label": "朋友视角揭底流",
+        "guide": (
+            "写法：围绕「我发朋友圈的图1 vs 朋友手机里的图2」，轻松互损，"
+            "强调被抓拍、被出卖的真实感。可以说朋友手快、角度刁钻、自己没来得及准备，"
+            "但不要攻击具体的人，也不要上升到生活态度。"
+        ),
+    },
+    "dry_self_mock": {
+        "label": "轻幽默自嘲流",
+        "guide": (
+            "写法：克制地自嘲「装不过三分钟」「一秒破功」，只讲画面外的尴尬或反差细节，"
+            "比如衣服太紧、姿势维持不住、笑场、脚麻。别拔高，别说教，别写金句收尾。"
+        ),
+    },
+}
+
+_LAST_XHS_VOICE: Optional[str] = None
+_XHS_VOICE_BAG: List[str] = []
+
+
+def _draw_xhs_voice() -> str:
+    """从洗牌袋抽取语感：袋内不重复，跨袋首张也不与上一次相邻重复。"""
+    global _LAST_XHS_VOICE, _XHS_VOICE_BAG
+    if not _XHS_VOICE_BAG:
+        bag = list(XHS_VOICE_PRESETS.keys())
+        random.shuffle(bag)
+        if len(bag) > 1 and bag[0] == _LAST_XHS_VOICE:
+            swap_at = random.randrange(1, len(bag))
+            bag[0], bag[swap_at] = bag[swap_at], bag[0]
+        _XHS_VOICE_BAG = bag
+    voice = _XHS_VOICE_BAG.pop(0)
+    _LAST_XHS_VOICE = voice
+    return voice
 
 
 class CompileContrastBRequest(BaseModel):
@@ -1257,11 +1299,10 @@ def _shape_xhs_titles(raw_titles: Any, fallback_label: str) -> List[str]:
                 out.append(s)
             if len(out) >= 3:
                 break
-    seed = (fallback_label or "反差").strip()
     fallbacks = [
-        f"{seed}的AB面",
-        "同一个人，两种活法",
-        "精致是A面，生活是B面",
+        "图1是营业，图2是本人",
+        "拍完这张直接破功",
+        "朋友镜头下的我",
     ]
     for cand in fallbacks:
         if len(out) >= 3:
@@ -1287,11 +1328,11 @@ def _shape_xhs_tags(raw_tags: Any) -> List[str]:
                 continue
             out.append(s)
     for cand in XHS_TAG_FALLBACKS:
-        if len(out) >= 6:
+        if len(out) >= 4:
             break
         if cand not in out:
             out.append(cand)
-    return out[:8]
+    return out[:6]
 
 
 async def compile_contrast_b_prompt(
@@ -1433,19 +1474,34 @@ async def compile_contrast_b_prompt(
         return {"status": "fallback", "reason": f"B 面编译调用异常：{exc}"}
 
 
-XHS_COPY_SYSTEM_PROMPT = """You are a Xiaohongshu (RED) note writer for a real-life contrast photo series.
-You receive the A-side prompt (polished staged portrait) and the B-side prompt (the SAME person caught by ordinary life), plus labels for scene, clothing and pose.
-Write ONE note in first person, grounded in the concrete A/B contrast: same person, class-gap environment drop, and being occupied by a real task. Never write vague sentiment.
+XHS_COPY_SYSTEM_PROMPT = """你是小红书「真实反差照」系列的文案作者。读者已经同时看到 A/B 两张图：A 是摆好的精致写真，B 是同一个人被普通生活抓拍的瞬间。请写一条第一人称图文笔记，像真人随手发的一条动态，而不是给图片配解说词。
 
-Return ONLY a JSON object:
+只返回一个 JSON 对象，不要任何多余文字：
 {"titles": ["t1", "t2", "t3"], "body": "...", "tags": ["#...", ...]}
 
-Hard rules:
-- exactly 3 titles, each <= 20 Chinese characters, no emoji spam.
-- body 120-180 Chinese characters, first person, short sentences, no parallel-structure slogans, no exclamation rallying.
-- 6-8 tags, each starts with "#", tied to the real context of 精致穷 / 反差 / 祛魅 / 通勤 / 出租屋.
-- Do NOT use any of these phrases: 在这个快节奏的时代, 让我们一起, 不得不说, 姐妹们冲, 宝子们, yyds, 绝绝子, 氛围感拉满, 治愈系, 释放你的美, 干货满满, 必看, 惊艳, 高级感拉满.
-- Do NOT invent products, prices, locations, or events that are absent from the A/B prompts."""
+硬性规则：
+- 读者已经看过 A/B 两张图，严禁逐条翻译或复述生图提示词。
+- 严禁罗列服装剪裁细节（高领、盘扣、开衩、袖长、面料、工艺等），也不要写镜头动作说明（如「我没看镜头」「站得笔直」「一手掐腰」）。
+- 允许并鼓励根据画面合理推演 1-2 个图外的生活体感细节：拍太久饿了、修身衣服坐矮凳不敢大喘气、怕汤汁油点溅到衣服、被同行的人偷拍等；只写画面外自然能想到的，不要编造产品、价格、地点。
+- 结尾严禁上价值、下定义或写对称鸡汤金句，特别禁止这类句式：「……大概就是……」「A 面是……B 面是……」「……是给别人看的，……才是自己的」。
+- 标题恰好 3 个，每个不超过 20 个汉字，口语自然，不堆 emoji。
+- 正文 50-95 个汉字，2-4 句自然短句，第一人称，不排比、不喊口号。
+- 标签 4-6 个，每个以 # 开头，必须严格贴合本次 A/B 的实际画面；严禁强塞「通勤」「出租屋」「精致穷」等与画面无关的标签。
+- 禁用词（出现即违规）：在这个快节奏的时代、让我们一起、姐妹们冲、宝子们、yyds、绝绝子、氛围感拉满、治愈系、释放你的美、干货满满、高级感拉满。
+"""
+
+
+def _build_xhs_system_prompt(voice: str) -> str:
+    """在基础模板后拼接当前语感流派的写作指令（纯字符串拼接，避开 JSON 花括号）。"""
+    preset = XHS_VOICE_PRESETS.get(voice) or XHS_VOICE_PRESETS["sensory_rant"]
+    return (
+        XHS_COPY_SYSTEM_PROMPT
+        + "\n本次必须使用的语感流派：【"
+        + preset["label"]
+        + "】\n"
+        + preset["guide"]
+        + "\n整篇只保持这一种语气，不要混入其他流派的腔调。"
+    )
 
 
 async def generate_xhs_copy(
@@ -1459,6 +1515,8 @@ async def generate_xhs_copy(
     if not api_key:
         return {"status": "fallback", "reason": "未配置 DEEPSEEK_API_KEY"}
 
+    voice = _draw_xhs_voice()
+
     user_payload = {
         "a_prompt": (req.a_prompt or "").strip(),
         "b_prompt": (req.b_prompt or "").strip(),
@@ -1469,11 +1527,11 @@ async def generate_xhs_copy(
     }
     request_body = {
         "model": model_name,
-        "temperature": 0.7,
+        "temperature": 0.8,
         "max_tokens": 800,
         "response_format": {"type": "json_object"},
         "messages": [
-            {"role": "system", "content": XHS_COPY_SYSTEM_PROMPT},
+            {"role": "system", "content": _build_xhs_system_prompt(voice)},
             {
                 "role": "user",
                 "content": (
@@ -1514,16 +1572,13 @@ async def generate_xhs_copy(
         body = _strip_xhs_banned(str(parsed.get("body") or ""))
         tags = _shape_xhs_tags(parsed.get("tags"))
 
-        # 正文长度兜底：过短补一句 A/B 反差中性句，过长按句号截断到 220 字内
-        if body:
-            if len(body) < 120:
-                body = f"{body} 同一个人，A 面是摆好的精致，B 面是被生活占用的真实。".strip()
-            elif len(body) > 220:
-                clipped = body[:220]
-                cut = max(clipped.rfind("。"), clipped.rfind("！"), clipped.rfind("？"))
-                body = (clipped[: cut + 1] if cut >= 0 else clipped).strip()
+        # 正文长度兜底：过长按句末标点截断到 130 字内；50-95 字原样保留，不再追加句子
+        if body and len(body) > 130:
+            clipped = body[:130]
+            cut = max(clipped.rfind("。"), clipped.rfind("！"), clipped.rfind("？"))
+            body = (clipped[: cut + 1] if cut >= 0 else clipped).strip()
 
-        if len(titles) < 3 or not body:
+        if len(titles) < 3 or not body or len(body) < 20:
             return {
                 "status": "fallback",
                 "reason": "模型返回的小红书文案不完整，请重试",
@@ -1534,6 +1589,7 @@ async def generate_xhs_copy(
             "status": "success",
             "model": model_name,
             "usage": raw_json.get("usage"),
+            "voice": voice,
             "copy": {"titles": titles, "body": body, "tags": tags},
         }
 
