@@ -15,10 +15,31 @@
   --text-main: #f8fafc;
   --text-sec: #cbd5e1;
   --text-muted: #94a3b8;
+  /* 第一批 UI 修复新增 Token（不改动任何既有变量值） */
+  --pill-sm-h: 22px;
+  --focus-ring: 0 0 0 2px rgba(129, 140, 248, 0.9), 0 0 0 4px rgba(15, 23, 42, 0.85);
+  --fade-scroll: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
 }
 
 * {
   box-sizing: border-box;
+}
+
+/* 全局键盘焦点环：改用 outline，避免与组件内 box-shadow 竞争导致焦点不可见 */
+:where(button, [role="button"], input, textarea, select):focus-visible {
+  outline: 2px solid rgba(129, 140, 248, 0.9);
+  outline-offset: 2px;
+}
+
+/* 全局动效降级 */
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 body {
@@ -584,13 +605,15 @@ body {
 }
 
 .cat-pill {
-  padding: 5px 10px;
+  height: var(--pill-sm-h);
+  padding: 0 9px;
   border-radius: 999px;
-  border: 1px solid rgba(226, 232, 240, 0.14);
+  border: 1px solid rgba(226, 232, 240, 0.15);
   background: rgba(35, 44, 64, 0.7);
   color: var(--text-sec);
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   transition: all 0.14s;
 }
@@ -598,10 +621,11 @@ body {
 .cat-pill:hover {
   color: #ffffff;
   background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(129, 140, 248, 0.45);
 }
 
 .cat-pill.active {
-  background: #6366f1;
+  background: rgba(99, 102, 241, 0.42);
   border-color: #818cf8;
   color: #ffffff;
 }
@@ -636,17 +660,24 @@ body {
 }
 
 .ws-pill {
-  padding: 2px 6px;
+  height: var(--pill-sm-h);
+  padding: 0 9px;
   border-radius: 5px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(226, 232, 240, 0.15);
   background: rgba(25, 32, 48, 0.7);
   color: var(--text-sec);
-  font-size: 0.66rem;
+  font-size: 0.68rem;
+  white-space: nowrap;
   cursor: pointer;
 }
 
+.ws-pill:hover {
+  border-color: rgba(129, 140, 248, 0.45);
+  color: #ffffff;
+}
+
 .ws-pill.active {
-  background: rgba(99, 102, 241, 0.36);
+  background: rgba(99, 102, 241, 0.42);
   border-color: #818cf8;
   color: #ffffff;
   font-weight: 600;

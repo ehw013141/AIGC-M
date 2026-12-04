@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue"
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue"
 import {
   OUTERWEAR_STATE_OPTIONS,
   SUPPORT_MODE_OPTIONS,
@@ -73,7 +73,13 @@ const activeWardrobeCategory = ref<string>("ALL")
 watch(
   () => props.activeWardrobeSubSlot,
   () => {
-    activeWardrobeCategory.value = "ALL"
+    // 仅当原类目已不在新槽位的类目值域内时才回退「全部」，仍在值域内则保留用户选择
+    const cat = activeWardrobeCategory.value
+    if (cat === "ALL") return
+    const stillValid = cat === "__FAV__"
+      ? currentSlotFavCount.value > 0
+      : currentWardrobeCategories.value.includes(cat)
+    if (!stillValid) activeWardrobeCategory.value = "ALL"
   }
 )
 
@@ -174,6 +180,54 @@ const currentWardrobeCategories = computed<string[]>(() => {
 
 const currentSlotFavCount = computed<number>(() =>
   (props.wardrobeCatalog.slots[props.activeWardrobeSubSlot] || []).filter(x => x.favorite).length
+)
+
+// 分类胶囊条溢出检测：全局滚动条被系统性隐藏，改用底部渐隐 mask 提示可滚动
+const catStripRef = ref<HTMLElement | null>(null)
+const catStripFadeBottom = ref(false)
+let catStripObserver: ResizeObserver | null = null
+let observedCatStripEl: HTMLElement | null = null
+
+const refreshCatStripScrollable = () => {
+  const el = catStripRef.value
+  if (el !== observedCatStripEl) {
+    if (observedCatStripEl) {
+      observedCatStripEl.removeEventListener("scroll", refreshCatStripScrollable)
+    }
+    catStripObserver?.disconnect()
+    observedCatStripEl = el
+    if (el) {
+      el.addEventListener("scroll", refreshCatStripScrollable, { passive: true })
+      catStripObserver?.observe(el)
+    }
+  }
+  // 仅当下方仍有内容时才显示底部渐隐；滚到底后撤掉，避免末行被永久淡出
+  catStripFadeBottom.value = !!el && el.scrollHeight - el.scrollTop - el.clientHeight > 1
+}
+
+onMounted(() => {
+  if (typeof ResizeObserver !== "undefined") {
+    catStripObserver = new ResizeObserver(() => refreshCatStripScrollable())
+  }
+  refreshCatStripScrollable()
+})
+
+onUnmounted(() => {
+  observedCatStripEl?.removeEventListener("scroll", refreshCatStripScrollable)
+  catStripObserver?.disconnect()
+  catStripObserver = null
+  observedCatStripEl = null
+})
+
+watch(
+  [
+    catStripRef,
+    () => props.activeWardrobeSubSlot,
+    () => currentWardrobeCategories.value.length,
+    () => currentSlotFavCount.value,
+    () => (props.wardrobeCatalog.slots[props.activeWardrobeSubSlot] || []).length,
+  ],
+  () => nextTick(refreshCatStripScrollable)
 )
 
 const filteredWardrobeItems = computed<WardrobeItem[]>(() => {
@@ -452,7 +506,8 @@ defineExpose({ openQuickSaveOutfit })
               @close="emit('close-dye-popover')" />
           </div>
 
-          <div v-if="currentWardrobeCategories.length > 0 || currentSlotFavCount > 0" class="modular-cat-strip">
+          <div v-if="currentWardrobeCategories.length > 0 || currentSlotFavCount > 0" ref="catStripRef"
+            :class="['modular-cat-strip', { 'is-scrollable': catStripFadeBottom }]">
             <button type="button" :class="['mc-pill', { active: activeWardrobeCategory === 'ALL' }]"
               @click="activeWardrobeCategory = 'ALL'">
               全部
@@ -559,7 +614,7 @@ defineExpose({ openQuickSaveOutfit })
         <!-- 分支 A：自由纸娃娃单品网格 -->
         <template v-if="activeVisualSlot === 'clothing' && styleId === 'photography' && wardrobeMode === 'modular'">
           <div v-if="filteredWardrobeItems.length === 0" class="empty-search-state">
-            当前分类暂无匹配单品，可点击上方「✨ AI 添新衣」一句话生成入库。
+            当前分类暂无匹配单品，可点击上方「📁 资产库」新增单品或调整筛选。
           </div>
           <div class="options-grid-2col" v-else>
             <button v-for="item in filteredWardrobeItems" :key="item.id" type="button" :class="[
@@ -840,6 +895,11 @@ defineExpose({ openQuickSaveOutfit })
   font-weight: 700;
   color: #ffffff;
   line-height: 1.32;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .opt-check {
   font-size: 0.72rem;
@@ -877,9 +937,17 @@ defineExpose({ openQuickSaveOutfit })
   align-items: center;
   gap: 3px;
 }
+/* 上半区：类目条改 wrap 后最多 2 行，内容增高约 27px，原 44% 上限会被顶破并溢出压住下半区。
+   放宽到 56% 容纳两行类目；overflow-y 作为安全阀，内容再多时在区内滚动而不是溢出重叠。 */
 .visual-top-zone {
   flex: 0 0 auto !important;
-  max-height: 44%;
+  max-height: 56%;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.visual-top-zone::-webkit-scrollbar {
+  display: none;
 }
 .right-options-scroll {
   flex: 1 1 auto !important;
@@ -975,22 +1043,32 @@ defineExpose({ openQuickSaveOutfit })
 }
 .modular-cat-strip {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  align-content: flex-start;
   gap: 5px;
-  overflow-x: auto;
+  max-height: 56px;
+  overflow-y: auto;
+  overflow-x: hidden;
   scrollbar-width: none;
   flex-shrink: 0;
 }
 .modular-cat-strip::-webkit-scrollbar {
   display: none;
 }
+/* 溢出时用底部渐隐替代被隐藏的滚动条 */
+.modular-cat-strip.is-scrollable {
+  -webkit-mask-image: var(--fade-scroll);
+  mask-image: var(--fade-scroll);
+}
 .mc-pill {
-  padding: 2px 8px;
+  height: var(--pill-sm-h);
+  padding: 0 9px;
   border-radius: 999px;
   border: 1px solid rgba(226, 232, 240, 0.15);
   background: rgba(25, 32, 48, 0.72);
   color: var(--text-sec);
-  font-size: 0.67rem;
+  font-size: 0.68rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;

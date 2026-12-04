@@ -2346,7 +2346,7 @@ const downloadLightboxImage = async () => {
           :selected-short-labels="selectedShortLabels"
           :has-slot-values="hasSlotValues"
           :generated-image="generatedImage"
-          @update:active-visual-slot="activeVisualSlot = $event"
+          @update:active-visual-slot="activeVisualSlot = $event; visualSearchQuery = ''"
           @update:active-wardrobe-sub-slot="activeWardrobeSubSlot = $event"
           @update:search-query="visualSearchQuery = $event"
           @set-category="(slot, cat) => activeCategoryMap[slot] = cat"

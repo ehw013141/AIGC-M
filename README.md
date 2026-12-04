@@ -44,6 +44,14 @@ AIGC-M Studio 是一套面向**高写实手机直出人像创作**的本地全�
 * 每次渲染自动归档至本地 `output/YYYY-MM-DD/` 目录，同时无损写入 **PNG `iTXt` 块（`aigc_m_meta`）** 与 **同名 `.json` 侧车文件**（含完整 `state_snapshot`，覆盖纸娃娃单品、`color_overrides` 自定义染色与 `environmental_traces` 拟真痕迹）并追加 `output/index.jsonl` 台账。
 * 点击画布顶栏 **`📂 导入`**，读取历史 `.json` 或 `.png` 原图即可一键还原全部参数与穿搭，并自动兼容旧版 v1 归档。
 
+### 6. AB 反差双拍 & 小红书文案
+* **AB 反差双拍**：以已生成的 **A 面**（主图）为基准，**锁脸、锁衣、锁发型**生成一张「真实生活」**B 面**对照图，画布进入左 A 右 B 并排对比视图。
+  * 内置 **吃 / 行 / 住** 三大日常维度共 12 个反差预设（`contrast_b.json`：外卖袋蹲店门口 / 地铁换乘抓扶手 / 阳台洗衣机旁 等），也可直接输入自定义一句话；
+  * 编译入口与出口均设 **双语安全白名单守卫**，命中即拦截且不调用 DeepSeek；
+  * 开跑前 **锁存 A 面快照**，B 面跑完不再读取实时状态，避免错配；A 面重新生成后自动清理残留 B 面与文案。
+* **导出**：`⬇️ 双图下载`（A/B 各一张）与 `🖼️ 导出 AB 拼图`（前端 Canvas 横向拼接，中间留 24px 间距）。
+* **📕 小红书文案**：A/B 双面就绪后一键生成 **多候选标题 + 正文 + 标签**，标题可切换选择，支持一键复制；生成走确定性后置整形，避免模型自由发挥跑偏。
+
 ---
 
 ## 技术栈与目录结构
@@ -65,6 +73,7 @@ AIGC-M/
 │           ├── scenes.json              # 环境场景分组词库（11 组 / 65 场景）
 │           ├── pose.json                # 姿态动作分组词库
 │           ├── lighting.json            # 光影预设词库
+│           ├── contrast_b.json          # B 面反差预设（吃 / 行 / 住 3 维度 × 4 预设）
 │           ├── makeup.json              # 妆容风格词库
 │           ├── camera.json              # 手机主摄直出预设
 │           └── thumbs/                  # 单品与套装本地 360px 视觉缩略图（不入云端审计同步）
@@ -96,6 +105,8 @@ AIGC-M/
 │       │   ├── DeconstructModal.vue     # DeepSeek 资产解构器（看图拆衣/文字拆衣/解析场景）
 │       │   ├── AssetManagerModal.vue    # 全域可视化资产库弹窗（4 域统一管理）
 │       │   ├── GroupedAssetView.vue     # 主题套装 / 姿态 / 场景分组管理与配套场景编辑视图
+│       │   ├── ContrastBPopover.vue     # B 面反差预设选择与自定义一句话输入浮层
+│       │   ├── XhsCopyPopover.vue       # 小红书文案（标题切换 / 正文 / 标签 / 一键复制）
 │       │   └── LightboxModal.vue        # 全屏高清原图滚轮缩放检视灯箱
 │       └── prompt/
 │           ├── lint.ts                  # 实时物理、景别、拍摄方式与拟真痕迹冲突校验
@@ -182,18 +193,24 @@ powershell -ExecutionPolicy Bypass -File D:\AIGC-M\sync_ai_audit.ps1
 | **DeepSeek 解构** | `POST /api/prior/deconstruct-item` | 中文一句话解构单品与物理 `meta` |
 | | `POST /api/prior/deconstruct-image` | 看图批量拆衣解构 |
 | | `POST /api/prior/deconstruct-scene` | 看图或文字解析真实实拍场景（剥离人物与套话） |
+| **AB 反差与文案** | `GET /api/contrast-b/presets` | 读取 B 面反差预设（吃 / 行 / 住 维度） |
+| | `POST /api/prior/compile-contrast-b` | A 面提示词 + B 面母版/自定义一句话 → 锁脸锁衣锁发型的 B 面提示词（含双语安全白名单守卫） |
+| | `POST /api/prior/xhs-copy` | 基于 A/B 双面提示词生成小红书标题 / 正文 / 标签（确定性后置整形） |
 
 ---
 
 ## 更新日志（近期里程碑）
 
-### 2026-11-28 · 三大可玩性系统 + 前端全组件化重构 + 云端纯净同步
+### 2026-11-28 · 三大可玩性系统 + 前端全组件化重构 + 云端纯净同步 + AB 反差双拍 / 小红书文案
 
 * **主题套装库 & 配套场景联动（T-07 / T-08）**：高定栏升级为「主题套装库」，新增 4 大主题分组 28 套高写实套装（总计 12 组 / 88 套）与 3 大配套实景分组 15 个场景（总计 11 组 / 65 场景），打通后端 `recommended_scene` 持久化、资产库编辑与右栏 0px 增高 `✨ 切配套` 一键联动。
 * **外界物理干扰与拟真痕迹系统（T-06 / T-06b）**：新增 `traces.ts` 与 `EnvironmentalTracesPopover.vue`，支持 6 项皮肤/发丝/衣物/鞋帽拟真痕迹 × 2 档强度（上限 3 项）、景别/赤足/帽饰自适应、发型锁联动及单一真相源预览与 Lint 校验。
 * **云端纯净白名单同步（T-05）**：改造 `sync_ai_audit.ps1` 为严格白名单 + 密钥内容守卫 + 全量重建 + `rclone sync` 孤儿清理模式，云端仅留核心源码、配置与词库。
 * **前端三栏全组件化瘦身（T-01 ~ T-04）**：外迁 5 个纯 TS 模块与全局样式 `workbench.css`（清理 30 个死类），拆出 8 个独立高内聚子组件，`App.vue` 体积压缩 75%+，修复旧归档复现空指针、仲裁缓存失效与换装串色等隐性缺陷。
 * **可视化衣物自由调色盘**：新增 `colorDye.ts` 与 `WardrobeDyePopover.vue`，支持 24 色写实穿搭色卡 + HSL 自由取色无痕染色，打通仲裁透传、套装持久化与归档复现。
+* **AB 反差双拍**：新增 `contrast_b.json`（吃 / 行 / 住 3 维度 × 4 预设）、`ContrastBPopover.vue` 与 `GET /api/contrast-b/presets`、`POST /api/prior/compile-contrast-b`，实现锁脸锁衣锁发型的真实生活 B 面生成、A 面快照锁存与左 A 右 B 并排对比视图。
+* **导出能力**：新增 A/B 双图分别下载与前端 Canvas 横向拼接的 AB 拼图导出。
+* **小红书文案**：新增 `XhsCopyPopover.vue` 与 `POST /api/prior/xhs-copy`，基于 A/B 双面提示词生成多候选标题、正文与标签，支持标题切换与一键复制。
 
 ### 2026-11-27 · 拍摄方式 4 档、纯 3D 物理体量与全域资产纳管
 
