@@ -4,3 +4,4 @@ httpx
 python-dotenv
 requests
 pydantic
+Pillow

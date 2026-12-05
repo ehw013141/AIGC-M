@@ -10,6 +10,8 @@ export interface GalleryItem {
   date_folder: string
   image_path: string
   media_url: string
+  /** 作品库缩略图（WebP，长边 ≤480）；旧后端无此字段时回退到 media_url */
+  thumb_url?: string
   created_at: string
   model: string
   aspect_ratio: string
@@ -44,8 +46,10 @@ const props = withDefaults(
     refreshKey?: number
     actionError?: string
     actionBusy?: boolean
+    /** 作品库当前是否可见（v-show 常驻）；隐藏时收到 refreshKey 只记账不请求 */
+    active?: boolean
   }>(),
-  { refreshKey: 0, actionError: "", actionBusy: false }
+  { refreshKey: 0, actionError: "", actionBusy: false, active: true }
 )
 
 const emit = defineEmits<{
@@ -168,6 +172,11 @@ const formatTime = (value: string) => {
 }
 
 const mediaUrl = (url: string) => `${props.apiBase}${url}`
+/** 网格 / 小图 / 检视区一律走缩略图（灯箱、下载、载入画布仍用原图 media_url） */
+const thumb = (item: GalleryItem) => item.thumb_url || item.media_url
+
+// 作品库隐藏时收到的刷新信号（避免切入时重复双请求）
+let pendingRefresh = false
 
 // ==================== 列表加载 ====================
 const loadGallery = async () => {
@@ -390,6 +399,21 @@ watch(
 watch(
   () => props.refreshKey,
   () => {
+    // 隐藏期不请求，只记账；切回 visible 时静默补一次
+    if (!props.active) {
+      pendingRefresh = true
+      return
+    }
+    loadGallery()
+  }
+)
+
+watch(
+  () => props.active,
+  (isActive) => {
+    if (!isActive || !pendingRefresh) return
+    pendingRefresh = false
+    // 静默刷新：不清空 groups，新数据返回后整体替换
     loadGallery()
   }
 )
@@ -466,7 +490,7 @@ onBeforeUnmount(() => {
               :class="{ selected: group.group_id === (activeGroup ? activeGroup.group_id : '') }">
               <button type="button" class="card-main" :aria-label="`查看 ${group.root.filename}`"
                 @click="selectGroupRoot(group)">
-                <img :src="mediaUrl(group.root.media_url)" :alt="group.root.clothing || group.root.filename"
+                <img :src="mediaUrl(thumb(group.root))" :alt="group.root.clothing || group.root.filename"
                   loading="lazy" decoding="async" />
                 <span v-if="group.children.length" class="card-badge">{{ derivativeBadge(group) }}</span>
               </button>
@@ -475,7 +499,7 @@ onBeforeUnmount(() => {
                 <button v-for="child in group.children.slice(0, 4)" :key="child.filename" type="button"
                   class="thumb-btn" :class="{ selected: child.filename === selectedFilename && group.group_id === (activeGroup ? activeGroup.group_id : '') }"
                   :aria-label="`查看衍生图 ${child.filename}`" @click="selectMember(group, child)">
-                  <img :src="mediaUrl(child.media_url)" alt="" loading="lazy" decoding="async" />
+                  <img :src="mediaUrl(thumb(child))" alt="" loading="lazy" decoding="async" />
                 </button>
                 <button v-if="group.children.length > 4" type="button" class="thumb-more"
                   :aria-label="`还有 ${group.children.length - 4} 张衍生图`"
@@ -525,7 +549,7 @@ onBeforeUnmount(() => {
 
         <div v-if="selectedItem" class="insp-body">
           <button type="button" class="insp-preview" @click="previewSelected">
-            <img :src="mediaUrl(selectedItem.media_url)" alt="选中作品预览" loading="lazy" decoding="async" />
+            <img :src="mediaUrl(thumb(selectedItem))" alt="选中作品预览" loading="lazy" decoding="async" />
           </button>
 
           <dl class="insp-props">

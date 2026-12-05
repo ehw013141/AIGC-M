@@ -25,6 +25,13 @@ try:
 except ImportError:
     httpx = None
 
+# Pillow 仅用于作品库缩略图；缺失时优雅降级为直接回源原图，服务启动不受影响
+try:
+    from PIL import Image, ImageOps
+except ImportError:
+    Image = None
+    ImageOps = None
+
 load_dotenv()
 
 try:
@@ -996,6 +1003,19 @@ def archive_and_embed_metadata(
     except Exception as exc:
         logger.warning("Failed to archive generated image to output/: %s", exc)
 
+    # 缩略图静默预热（作品库首屏秒开）：失败仅告警，绝不影响出图 / 归档 / 返回值
+    try:
+        if Image is not None and ImageOps is not None:
+            prewarm_img_path = os.path.join(OUTPUT_DIR, date_folder, filename)
+            if os.path.isfile(prewarm_img_path):
+                _gallery_ensure_thumb(
+                    prewarm_img_path, _gallery_thumb_path(date_folder, filename)
+                )
+    except Exception as exc:
+        logger.warning(
+            "Gallery thumb prewarm failed for %s/%s: %s", date_folder, filename, exc
+        )
+
     return new_uri, archive_info
 
 # ==================== 作品库 Gallery 只读路由（守卫 + 辅助） ====================
@@ -1008,6 +1028,10 @@ GALLERY_MEDIA_TYPES = {
     "webp": "image/webp",
     "gif": "image/gif",
 }
+# 作品库缩略图：长边上限 / WebP 编码参数 / 缓存目录名
+THUMB_MAX_SIDE = 480
+THUMB_WEBP_QUALITY = 82
+THUMB_DIR_NAME = ".thumbs"
 
 
 def _gallery_output_root() -> str:
@@ -1040,6 +1064,73 @@ def _gallery_image_path(date_folder: str, filename: str) -> str:
     return path
 
 
+def _gallery_thumbs_root() -> str:
+    """缩略图缓存根（output/.thumbs）的 realpath，运行时读取以兼容 monkeypatch。"""
+    return os.path.realpath(os.path.join(_gallery_output_root(), THUMB_DIR_NAME))
+
+
+def _gallery_thumb_path(date_folder: str, filename: str) -> str:
+    """output/.thumbs/{date_folder}/{stem}.webp；realpath 必须落在 .thumbs 目录树内。"""
+    if not date_folder or not filename:
+        raise HTTPException(status_code=400, detail="路径参数缺失")
+    if ".." in date_folder or ".." in filename:
+        raise HTTPException(status_code=400, detail="非法路径")
+    if not DATE_FOLDER_RE.match(date_folder) or not FILENAME_RE.match(filename):
+        raise HTTPException(status_code=400, detail="非法路径")
+    root = _gallery_thumbs_root()
+    stem = os.path.splitext(filename)[0]
+    target = os.path.realpath(os.path.join(root, date_folder, f"{stem}.webp"))
+    if target != root and not target.startswith(root + os.sep):
+        raise HTTPException(status_code=400, detail="非法路径")
+    return target
+
+
+def _gallery_ensure_thumb(orig_path: str, thumb_path: str) -> Optional[str]:
+    """确保 WebP 缩略图存在且不旧于原图；返回可用缩略图路径，失败返回 None（绝不抛错）。"""
+    if Image is None or ImageOps is None:
+        return None
+    try:
+        if not orig_path or not thumb_path:
+            return None
+        if os.path.isfile(thumb_path) and os.path.getmtime(thumb_path) >= os.path.getmtime(
+            orig_path
+        ):
+            return thumb_path
+    except OSError as exc:
+        logger.warning("Gallery thumb stat failed %s: %s", thumb_path, exc)
+        return None
+
+    tmp_path = ""
+    try:
+        os.makedirs(os.path.dirname(thumb_path), exist_ok=True)
+        with Image.open(orig_path) as im:
+            im = ImageOps.exif_transpose(im)
+            im.thumbnail((THUMB_MAX_SIDE, THUMB_MAX_SIDE), Image.Resampling.LANCZOS)
+            if im.mode in ("P", "LA"):
+                im = im.convert("RGBA")
+            elif im.mode not in ("RGB", "RGBA"):
+                im = im.convert("RGB")
+            stem = os.path.splitext(os.path.basename(thumb_path))[0]
+            tmp_path = os.path.join(
+                os.path.dirname(thumb_path),
+                f".{stem}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp.webp",
+            )
+            im.save(tmp_path, format="WEBP", quality=THUMB_WEBP_QUALITY, method=4)
+        # 同目录原子改名：并发下不会出现半截损坏的正式缓存文件
+        os.replace(tmp_path, thumb_path)
+        tmp_path = ""
+        return thumb_path
+    except Exception as exc:
+        logger.warning("Gallery thumb generation failed %s -> %s: %s", orig_path, thumb_path, exc)
+        return None
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
+
+
 def _gallery_sidecar(date_folder: str, filename: str) -> Dict[str, Any]:
     """读取同目录同 stem 的 .json 侧车；缺失或损坏一律返回空字典，不抛错。"""
     stem = os.path.splitext(filename)[0]
@@ -1061,14 +1152,20 @@ def _gallery_sidecar(date_folder: str, filename: str) -> Dict[str, Any]:
 def _gallery_sidecar_derivative(
     date_folder: str, filename: str, derivative_type: str, parent_filename: str
 ) -> Tuple[str, str]:
-    """旧记录兼容：index.jsonl 缺字段时用侧车 metadata 补齐，侧车坏掉按 original。"""
-    if derivative_type and derivative_type != "original" and parent_filename:
-        return derivative_type, parent_filename
+    """旧记录兼容：index.jsonl 缺字段时用侧车 metadata 补齐，侧车坏掉按 original。
+
+    性能：台账行已显式带非空 derivative_type（含 "original"）时直接信任，
+    绝不读磁盘 .json 侧车 —— 避免每张图多一次 IO（原实现对于
+    derivative_type 为空/"original" 的行必然读侧车）。
+    """
+    has_explicit_type = bool(str(derivative_type or "").strip())
+    if has_explicit_type:
+        return str(derivative_type).strip(), str(parent_filename or "")
     meta = _gallery_sidecar(date_folder, filename).get("metadata")
     if not isinstance(meta, dict):
         meta = {}
     paired = str(meta.get("paired_a_filename") or "")
-    resolved_type = derivative_type or str(meta.get("derivative_type") or "")
+    resolved_type = str(meta.get("derivative_type") or "")
     if not resolved_type:
         resolved_type = "contrast_b" if paired else "original"
     resolved_parent = parent_filename or str(meta.get("parent_filename") or "") or paired
@@ -1132,6 +1229,7 @@ def _gallery_collect_items() -> List[Dict[str, Any]]:
                 "date_folder": date_folder,
                 "image_path": f"output/{date_folder}/{filename}",
                 "media_url": f"/api/gallery/media/{date_folder}/{filename}",
+                "thumb_url": f"/api/gallery/thumb/{date_folder}/{filename}",
                 "created_at": str(row.get("created_at") or ""),
                 "model": str(row.get("model") or ""),
                 "aspect_ratio": str(row.get("aspect_ratio") or ""),
@@ -1333,6 +1431,49 @@ def get_gallery_media(date_folder: str, filename: str):
         path,
         media_type=media_type,
         headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
+@app.get("/api/gallery/thumb/{date_folder}/{filename}")
+async def get_gallery_thumb(date_folder: str, filename: str):
+    """只读缩略图回源：优先 output/.thumbs 的 WebP 缓存；无 Pillow / 生成失败一律回退原图。"""
+    # 完全复用原图守卫（非法日期目录 / .json / 非图片后缀 / 穿越 → 400 或 404）
+    path = _gallery_image_path(date_folder, filename)
+    ext = os.path.splitext(filename)[1].lstrip(".").lower()
+    original_media_type = GALLERY_MEDIA_TYPES.get(ext, "application/octet-stream")
+
+    def _fallback_response():
+        return FileResponse(
+            path,
+            media_type=original_media_type,
+            headers={"Cache-Control": "public, max-age=86400"},
+        )
+
+    if Image is None or ImageOps is None:
+        return _fallback_response()
+
+    try:
+        thumb_path = _gallery_thumb_path(date_folder, filename)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.warning("Gallery thumb path resolve failed %s/%s: %s", date_folder, filename, exc)
+        return _fallback_response()
+
+    try:
+        # Pillow 为阻塞 CPU 计算，放线程池避免堵事件循环
+        ready_path = await asyncio.to_thread(_gallery_ensure_thumb, path, thumb_path)
+    except Exception as exc:
+        logger.warning("Gallery thumb task failed %s/%s: %s", date_folder, filename, exc)
+        ready_path = None
+
+    if not ready_path or not os.path.isfile(ready_path):
+        return _fallback_response()
+
+    return FileResponse(
+        ready_path,
+        media_type="image/webp",
+        headers={"Cache-Control": "public, max-age=604800"},
     )
 
 

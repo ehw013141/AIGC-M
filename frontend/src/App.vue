@@ -213,6 +213,8 @@ const lightboxFilename = ref<string>("")
 const activeView = ref<"studio" | "asset" | "gallery">("studio")
 // 作品库刷新信号：正向生图 / 衍生图归档成功后 ++，Gallery 自行重新拉取
 const galleryRefreshKey = ref(0)
+// 作品库是否已挂载过：首次进入后常驻（v-show），切走再切回不销毁 DOM、不重解缩略图
+const galleryMounted = ref(false)
 
 // 全网关健康、余额与会话用量监控状态
 const gatewayOverview = ref<any>(null)
@@ -1939,9 +1941,12 @@ const downloadLightboxImage = async () => {
 const galleryActionError = ref("")
 const galleryActionBusy = ref(false)
 
-// 进入作品库时清空上一轮的操作反馈
+// 进入作品库时清空上一轮的操作反馈；首次进入时把作品库标记为常驻挂载
 watch(activeView, (next) => {
-  if (next === "gallery") galleryActionError.value = ""
+  if (next === "gallery") {
+    galleryActionError.value = ""
+    galleryMounted.value = true
+  }
 })
 
 const mediaUrlToDataUri = async (mediaUrl: string): Promise<string> => {
@@ -2389,7 +2394,8 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
           @clear-face-action-error="faceActionError = ''" />
 
         <!-- ==================== 全屏作品库（父原图 + 衍生谱系） ==================== -->
-        <GalleryView v-if="activeView === 'gallery'" :api-base="API_BASE" :refresh-key="galleryRefreshKey"
+        <GalleryView v-if="galleryMounted" v-show="activeView === 'gallery'" :api-base="API_BASE" :refresh-key="galleryRefreshKey"
+          :active="activeView === 'gallery'"
           :action-error="galleryActionError" :action-busy="galleryActionBusy"
           @close="activeView = 'studio'" @preview="handleGalleryPreview"
           @apply-params="handleGalleryApplyParams" @load-to-canvas="handleGalleryLoadToCanvas"
