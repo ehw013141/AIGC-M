@@ -106,6 +106,35 @@ body {
   }
 }
 
+/* 主体区：Activity Rail 与创作台/资产中心并排 */
+.workbench-main {
+  flex: 1;
+  display: flex;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 全屏资产中心：占据与 .workbench-body 同槽位 */
+.asset-workspace {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* 全屏作品库：同上槽位，页面级零滚动（内部两个滚动区各自接管） */
+.gallery-workspace {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 /* ==================== 三栏主体网格布局 (Left | Center | Right) ==================== */
 .workbench-body {
   flex: 1;
@@ -114,6 +143,7 @@ body {
   gap: 14px;
   padding: 14px;
   min-height: 0;
+  min-width: 0;
   overflow: hidden;
 }
 

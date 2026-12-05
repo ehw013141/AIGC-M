@@ -27,8 +27,11 @@ import {
   getBustImpactLevel,
   type CaptureMode,
 } from "./prompt/builders/photography/engine"
-import AssetManagerModal, { type AssetManagerDomain } from "./components/AssetManagerModal.vue"
+import type { AssetManagerDomain } from "./components/AssetManagerModal.vue"
 import type { GroupedAssetGroup, GroupedAssetSlotKey } from "./components/GroupedAssetView.vue"
+import ActivityRail from "./components/ActivityRail.vue"
+import LibraryView from "./components/LibraryView.vue"
+import GalleryView, { type GalleryItem } from "./components/GalleryView.vue"
 import LightboxModal from "./components/LightboxModal.vue"
 import TopbarGatewayHeader from "./components/TopbarGatewayHeader.vue"
 import CanvasViewportStage from "./components/CanvasViewportStage.vue"
@@ -62,11 +65,8 @@ import {
   applyModularWardrobeReplay,
 } from "./utils/archiveReplay"
 import { randomizeVisualCombo as runSmartRandomize } from "./utils/smartRandomizer"
-import {
-  NO_EFFECT_ID,
-  composePromptWithEffect,
-  findPromptEffect,
-} from "./config/promptEffects"
+import { useDerivativePipeline } from "./composables/useDerivativePipeline"
+import { NO_EFFECT_ID, findPromptEffect } from "./config/promptEffects"
 
 // 兼容开发模式 (Vite 5173 -> 8000) 与生产单端口托管模式
 const API_BASE =
@@ -206,48 +206,12 @@ let activeAbortController: AbortController | null = null
 // 全屏灯箱预览状态 (Lightbox)
 const lightboxOpen = ref(false)
 const lightboxTarget = ref<string | null>(null)
+const lightboxFilename = ref<string>("")
 
-// ==================== AB 反差双拍 + 小红书文案 ====================
-const contrastTabs = ref<Array<any>>([])
-const contrastTab = ref<string>("eat")
-const contrastSelectedId = ref<string>("")
-const contrastCustomText = ref<string>("")
-const contrastBLoading = ref<boolean>(false)
-const contrastBError = ref<string>("")
-const contrastBImage = ref<string | null>(null)
-const contrastBLabel = ref<string>("")
-const contrastBFilename = ref<string>("")
-const contrastBArchivedPath = ref<string>("")
-const contrastBPrompt = ref<string>("")
-const contrastBStage = ref<string>("")
-const contrastBElapsed = ref<number>(0)
-let bTimerInterval: ReturnType<typeof setInterval> | null = null
-let bAbortController: AbortController | null = null
-// A 面锁存（开跑 B 前快照，跑完不再读取实时状态）
-const pairedAImage = ref<string | null>(null)
-const pairedAFilename = ref<string>("")
-const pairedAArchivedPath = ref<string>("")
-const pairedAPrompt = ref<string>("")
-const pairedASceneLabel = ref<string>("")
-const pairedAClothingLabel = ref<string>("")
-const pairedAPoseLabel = ref<string>("")
-// 小红书文案状态
-const xhsTitles = ref<string[]>([])
-const xhsActiveTitleIndex = ref<number>(0)
-const xhsBody = ref<string>("")
-const xhsTags = ref<string[]>([])
-const xhsLoading = ref<boolean>(false)
-const xhsError = ref<string>("")
-const xhsCopyOk = ref<boolean>(false)
-let xhsCopyTimer: ReturnType<typeof setTimeout> | null = null
-let xhsAbortController: AbortController | null = null
-let xhsRequestSeq = 0
-
-const xhsReady = computed(() =>
-  Boolean(pairedAArchivedPath.value && contrastBArchivedPath.value)
-)
-
-const contrastStageLabel = computed(() => contrastBStage.value || "编译 B 面提示词")
+// ==================== 全屏视图（创作台 / 资产中心 / 作品库） ====================
+const activeView = ref<"studio" | "asset" | "gallery">("studio")
+// 作品库刷新信号：正向生图 / 衍生图归档成功后 ++，Gallery 自行重新拉取
+const galleryRefreshKey = ref(0)
 
 // 全网关健康、余额与会话用量监控状态
 const gatewayOverview = ref<any>(null)
@@ -428,16 +392,16 @@ const hasSlotValues = computed(() => ({
   scene: hasVisualSlotValue("scene"),
 }))
 
-const assetManagerOpen = ref(false)
 const assetManagerDomain = ref<AssetManagerDomain>("wardrobe")
 
+// 右柏入口：直接切到全屏资产中心视图并定位到当前 Tab 对应域
 const openAssetManagerForCurrentTab = () => {
   if (activeVisualSlot.value === "clothing") {
     assetManagerDomain.value = formState.wardrobe_mode === "modular" ? "wardrobe" : "clothing"
   } else {
     assetManagerDomain.value = activeVisualSlot.value
   }
-  assetManagerOpen.value = true
+  activeView.value = "asset"
 }
 
 const selectedGroupedValuesForManager = computed<Record<GroupedAssetSlotKey, string>>(() => ({
@@ -1454,13 +1418,6 @@ onUnmounted(() => {
   stopTimer()
   activeAbortController?.abort()
   activeAbortController = null
-  bAbortController?.abort()
-  bAbortController = null
-  stopContrastBTimer()
-  xhsRequestSeq += 1
-  xhsAbortController?.abort()
-  xhsAbortController = null
-  if (xhsCopyTimer) clearTimeout(xhsCopyTimer)
   window.removeEventListener("keydown", handleGlobalKeydown)
   window.removeEventListener("mousedown", handleGlobalClickOutside)
   if (importReplayTimer) clearTimeout(importReplayTimer)
@@ -1468,7 +1425,10 @@ onUnmounted(() => {
 
 const handleGlobalKeydown = (e: KeyboardEvent) => {
   if (e.key === "Escape") {
-    if (openDropdownKey.value) {
+    // 灯箱优先级最高：任何视图下第一下 Esc 先关大图
+    if (lightboxOpen.value) {
+      lightboxOpen.value = false
+    } else if (openDropdownKey.value) {
       openDropdownKey.value = null
     } else if (dyePopoverSlot.value) {
       dyePopoverSlot.value = null
@@ -1476,10 +1436,8 @@ const handleGlobalKeydown = (e: KeyboardEvent) => {
       tracesPopoverOpen.value = false
     } else if (deconstructModalOpen.value) {
       deconstructModalOpen.value = false
-    } else if (assetManagerOpen.value) {
-      assetManagerOpen.value = false
-    } else if (lightboxOpen.value) {
-      lightboxOpen.value = false
+    } else if (activeView.value !== "studio") {
+      activeView.value = "studio"
     } else {
       promptIslandRef.value?.closeIsland()
     }
@@ -1549,37 +1507,10 @@ const buildResult = computed(() => {
   }
 
   const builder = getBuilder(currentStyleId.value)
-  const built = builder.build(ctx)
-
-  // 风格特效：仅在启用时把效果段拼到提示词末尾，仍是「提示词 → 模型出图」一条链路
-  return {
-    ...built,
-    prompt: composePromptWithEffect(built.prompt, formState.prompt_effect),
-  }
+  return builder.build(ctx)
 })
 
-// 特效启用时把过贵的档位收回到建议档，避免手滑点 2K 白烧钱
-// （1K 比建议档更便宜，属于用户自己的选择，不强行上调）
-watch(
-  () => formState.prompt_effect,
-  () => {
-    const effect = findPromptEffect(formState.prompt_effect)
-    if (!effect) return
-    if (formState.image_size === "2K" && effect.preferredImageSize !== "2K") {
-      formState.image_size = effect.preferredImageSize
-    }
-  }
-)
-
 const computedDraftPrompt = computed(() => buildResult.value.prompt)
-
-/**
- * 发送前统一叠特效：草稿文本已含效果段时不重复追加。
- * 手改过提示词（compiledBlueprint）或 B 面第三方编译结果也要吃到特效，
- * 否则切了特效但提示词被编辑过就静默失效。
- */
-const applyPromptEffect = (text: string): string =>
-  composePromptWithEffect(text, formState.prompt_effect)
 
 const displayedPrompt = computed({
   get() {
@@ -1693,14 +1624,6 @@ const cancelGeneration = () => {
   }
   loading.value = false
   stopTimer()
-  if (bAbortController) {
-    bAbortController.abort()
-    bAbortController = null
-  }
-  if (contrastBLoading.value) {
-    contrastBLoading.value = false
-    stopContrastBTimer()
-  }
 }
 
 // 一键切换模型并立即重试（供错误诊断卡片快捷调用）
@@ -1777,9 +1700,82 @@ const buildRenderMetadata = () => ({
   },
 })
 
+// ==================== 衍生管线（AB 反差 / 2D 拼豆 / 小红书文案） ====================
+// 全部衍生状态与请求逻辑内聚于 composable（对 formState / refImages 只读）
+const resolveCurrentPrompt = () =>
+  activeStage.value === "compiled" && compiledBlueprint.value
+    ? compiledBlueprint.value
+    : computedDraftPrompt.value
+
+const {
+  derivativeLoading,
+  derivativeType,
+  derivativeImage,
+  derivativeFilename,
+  derivativeStage,
+  derivativeElapsed,
+  derivativeError,
+  sourceImage,
+  sourceFilename,
+  activeRecipe,
+  uploadSourceIndex,
+  contrastPresetTabs: contrastTabs,
+  contrastPresetTab: contrastTab,
+  contrastSelectedId,
+  contrastCustomText,
+  selectedContrastMaster,
+  xhsTitles,
+  xhsActiveTitleIndex,
+  xhsBody,
+  xhsTags,
+  xhsLoading,
+  xhsError,
+  xhsCopyOk,
+  xhsReady,
+  fetchContrastBPresets,
+  runContrastB,
+  runPixelBead,
+  cancelDerivative,
+  backToSingle,
+  downloadBoth,
+  exportCollage,
+  generateXhsCopy,
+  copyXhs,
+} = useDerivativePipeline({
+  apiBase: API_BASE,
+  formState: formState as Record<string, any>,
+  refImages: () => refImages.value,
+  generatedImage: () => generatedImage.value,
+  lastArchivedFilename: () => lastArchivedFilename.value,
+  lastArchivedPath: () => lastArchivedPath.value,
+  currentManifest: () => currentManifest.value,
+  resolvePrompt: resolveCurrentPrompt,
+  buildRenderMetadata,
+  onGatewayRefresh: fetchGatewayOverview,
+  isPrimaryLoading: () => loading.value,
+  getShortLabel: (slotKey: string) => getSelectedShortLabel(slotKey),
+})
+
+const derivativeStageLabel = computed(() => derivativeStage.value || "编译衍生提示词")
+
+// 画布衍生工坊上抛的生成入口
+const handleGenerateContrastB = () =>
+  runContrastB(selectedContrastMaster.value, contrastCustomText.value)
+
+const handleGeneratePixelBead = () =>
+  runPixelBead(uploadSourceIndex.value < 0 ? "canvas" : "upload")
+
+// 小红书浮层首次打开时自动拉取文案
+const openXhsCopy = () => {
+  if (!xhsReady.value) return
+  if (xhsTitles.value.length === 0 && !xhsLoading.value) {
+    generateXhsCopy()
+  }
+}
+
 // --- 核心动作 2: 生成图片 (Generate) ---
 const handleGenerate = async () => {
-  if (loading.value || contrastBLoading.value) return
+  if (loading.value || derivativeLoading.value) return
   loading.value = true
   renderError.value = null
   startTimer()
@@ -1797,7 +1793,7 @@ const handleGenerate = async () => {
       headers: { "Content-Type": "application/json" },
       signal: activeAbortController.signal,
       body: JSON.stringify({
-        prompt: applyPromptEffect(promptToSend),
+        prompt: promptToSend,
         model: formState.model,
         aspect_ratio: formState.aspect_ratio,
         image_size: formState.image_size,
@@ -1834,6 +1830,8 @@ const handleGenerate = async () => {
       lastRenderedModel.value = formState.model
       lastArchivedPath.value = data.archived_path || ""
       lastArchivedFilename.value = data.filename || ""
+      // 新成品已归档：通知作品库下次打开时重新拉取
+      galleryRefreshKey.value++
       if (data.final_prompt) {
         compiledBlueprint.value = data.final_prompt
       }
@@ -1860,347 +1858,29 @@ const handleGenerate = async () => {
   }
 }
 
-// ==================== AB 反差双拍（静默链路，不污染左栏） ====================
-const fetchContrastBPresets = async () => {
-  try {
-    const res = await fetch(`${API_BASE}/api/contrast-b/presets`)
-    const data = await res.json()
-    if (data?.status === "success" && Array.isArray(data.tabs) && data.tabs.length > 0) {
-      contrastTabs.value = data.tabs
-      if (!data.tabs.some((t: any) => t.tab === contrastTab.value)) {
-        contrastTab.value = data.tabs[0].tab
-      }
-    }
-  } catch (e) {
-    console.warn("contrast-B presets unavailable", e)
-  }
-}
-
-const selectedContrastMaster = computed<any | null>(() => {
-  const tab = contrastTabs.value.find((t: any) => t.tab === contrastTab.value)
-  const options = Array.isArray(tab?.options) ? tab.options : []
-  return options.find((o: any) => o.id === contrastSelectedId.value) || null
-})
-
-const startContrastBTimer = () => {
-  stopContrastBTimer()
-  contrastBElapsed.value = 0
-  bTimerInterval = setInterval(() => {
-    contrastBElapsed.value += 0.1
-  }, 100)
-}
-
-const stopContrastBTimer = () => {
-  if (bTimerInterval) {
-    clearInterval(bTimerInterval)
-    bTimerInterval = null
-  }
-}
-
-const handleGenerateContrastB = async () => {
-  if (contrastBLoading.value || loading.value) return
-  if (!generatedImage.value) {
-    contrastBError.value = "请先生成 A 面图片"
-    return
-  }
-  const master = selectedContrastMaster.value
-  const customZh = contrastCustomText.value.trim()
-  if (!master && !customZh) {
-    contrastBError.value = "请先选择一个母版，或输入一句话描述"
-    return
-  }
-
-  contrastBLoading.value = true
-  contrastBError.value = ""
-  contrastBStage.value = "编译 B 面提示词"
-
-  // 开跑前锁存 A 面（跑完不得再读实时 generatedImage）
-  const lockedAImage = generatedImage.value
-  const lockedAFilename = lastArchivedFilename.value
-  const lockedAPrompt =
-    activeStage.value === "compiled" && compiledBlueprint.value
-      ? compiledBlueprint.value
-      : computedDraftPrompt.value
-  pairedAImage.value = lockedAImage
-  pairedAFilename.value = lockedAFilename
-  pairedAArchivedPath.value = lastArchivedPath.value
-  pairedAPrompt.value = lockedAPrompt
-  pairedASceneLabel.value = getSelectedShortLabel("scene")
-  pairedAClothingLabel.value = getSelectedShortLabel("clothing")
-  pairedAPoseLabel.value = getSelectedShortLabel("pose")
-
-  startContrastBTimer()
-  bAbortController = new AbortController()
-
-  try {
-    const compileRes = await fetch(`${API_BASE}/api/prior/compile-contrast-b`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: bAbortController.signal,
-      body: JSON.stringify({
-        a_prompt: lockedAPrompt,
-        preset_id: master?.id || "",
-        preset_value: master?.value || "",
-        preset_label: master?.label || "",
-        custom_zh: customZh,
-        shot_type: getSelectedShortLabel("shot_type"),
-        scene: getSelectedShortLabel("scene"),
-        wardrobe: getSelectedShortLabel("clothing"),
-      }),
-    })
-    const compileData = await compileRes.json().catch(() => null)
-    if (compileData?.status !== "success" || !compileData?.prompt) {
-      contrastBError.value =
-        compileData?.reason || compileData?.message || "B 面提示词编译失败，请重试"
-      return
-    }
-
-    contrastBPrompt.value = compileData.prompt
-    contrastBStage.value = "生成 B 面图像"
-
-    const genRes = await fetch(`${API_BASE}/api/generate`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: bAbortController.signal,
-      body: JSON.stringify({
-        prompt: applyPromptEffect(compileData.prompt),
-        model: formState.model,
-        aspect_ratio: formState.aspect_ratio,
-        image_size: formState.image_size,
-        images: [...refImages.value.slice(0, 9), lockedAImage],
-        style_config: currentManifest.value?.controller,
-        disable_backend_physics: true,
-        metadata: {
-          ...buildRenderMetadata(),
-          paired_a_filename: lockedAFilename,
-          contrast_b: {
-            preset_id: master?.id || "",
-            preset_label: master?.label || customZh,
-            mode: customZh ? "custom" : "preset",
-          },
-        },
-      }),
-    })
-
-    let genData: any = null
-    const genText = await genRes.text()
-    try {
-      genData = genText ? JSON.parse(genText) : null
-    } catch {
-      genData = null
-    }
-
-    if (!genRes.ok || genData?.status !== "success" || !genData?.url) {
-      contrastBError.value =
-        genData?.message ||
-        genData?.detail ||
-        `B 面生成失败（HTTP ${genRes.status}）`
-      return
-    }
-
-    contrastBImage.value = genData.url
-    contrastBFilename.value = genData.filename || ""
-    contrastBArchivedPath.value = genData.archived_path || ""
-    contrastBLabel.value = master?.label || customZh || "B 面"
-    fetchGatewayOverview()
-  } catch (e: any) {
-    if (e?.name === "AbortError") {
-      contrastBError.value = "已取消本次反差生成"
-      return
-    }
-    contrastBError.value = e?.message ? String(e.message) : String(e)
-  } finally {
-    contrastBLoading.value = false
-    stopContrastBTimer()
-    bAbortController = null
-  }
-}
-
-const cancelContrastB = () => {
-  if (bAbortController) {
-    bAbortController.abort()
-    bAbortController = null
-  }
-  contrastBLoading.value = false
-  stopContrastBTimer()
-  contrastBError.value = "已取消本次反差生成"
-}
-
-const resetXhsState = () => {
-  if (xhsAbortController) {
-    xhsAbortController.abort()
-    xhsAbortController = null
-  }
-  xhsRequestSeq += 1
-  xhsTitles.value = []
-  xhsActiveTitleIndex.value = 0
-  xhsBody.value = ""
-  xhsTags.value = []
-  xhsError.value = ""
-  xhsLoading.value = false
-  xhsCopyOk.value = false
-  if (xhsCopyTimer) {
-    clearTimeout(xhsCopyTimer)
-    xhsCopyTimer = null
-  }
-}
-
-const backToSingle = () => {
-  contrastBImage.value = null
-  contrastBFilename.value = ""
-  contrastBArchivedPath.value = ""
-  contrastBError.value = ""
-  contrastBLabel.value = ""
-  contrastBPrompt.value = ""
-  contrastBStage.value = ""
-  pairedAImage.value = null
-  pairedAFilename.value = ""
-  pairedAArchivedPath.value = ""
-  pairedAPrompt.value = ""
-  pairedASceneLabel.value = ""
-  pairedAClothingLabel.value = ""
-  pairedAPoseLabel.value = ""
-  resetXhsState()
-}
-
-const downloadBoth = async () => {
-  // A 面一律使用开跑前锁存值，B 面使用成功时锁存的 contrastBImage/contrastBFilename
-  const aImage = pairedAImage.value || generatedImage.value
-  if (!aImage || !contrastBImage.value) return
-  await downloadImageUri(
-    aImage,
-    buildDownloadFilename(pairedAFilename.value || lastArchivedFilename.value)
-  )
-  await new Promise(r => setTimeout(r, 180))
-  await downloadImageUri(
-    contrastBImage.value,
-    contrastBFilename.value || buildDownloadFilename("")
-  )
-}
-
-const loadImageElement = (src: string) =>
-  new Promise<HTMLImageElement>((resolve, reject) => {
-    const img = new Image()
-    img.crossOrigin = "anonymous"
-    img.onload = () => resolve(img)
-    img.onerror = () => reject(new Error("图片加载失败"))
-    img.src = src
-  })
-
-const exportAbCollage = async () => {
-  // A 面读锁存值，避免 B 跑完后误用实时 generatedImage
-  const a = pairedAImage.value || generatedImage.value
-  const b = contrastBImage.value
-  if (!a || !b) {
-    contrastBError.value = "A/B 缺图，无法导出拼图"
-    return
-  }
-  contrastBError.value = ""
-  try {
-    const [imgA, imgB] = await Promise.all([loadImageElement(a), loadImageElement(b)])
-    const gap = 24
-    const w1 = imgA.naturalWidth || imgA.width
-    const h1 = imgA.naturalHeight || imgA.height
-    const w2 = imgB.naturalWidth || imgB.width
-    const h2 = imgB.naturalHeight || imgB.height
-    if (!w1 || !h1 || !w2 || !h2) throw new Error("图片尺寸无效")
-
-    const canvas = document.createElement("canvas")
-    canvas.width = w1 + w2 + gap
-    canvas.height = Math.max(h1, h2)
-    const ctx = canvas.getContext("2d")
-    if (!ctx) throw new Error("画布不可用")
-
-    ctx.fillStyle = "#f8fafc"
-    ctx.fillRect(0, 0, canvas.width, canvas.height)
-    ctx.drawImage(imgA, 0, Math.round((canvas.height - h1) / 2), w1, h1)
-    ctx.drawImage(imgB, w1 + gap, Math.round((canvas.height - h2) / 2), w2, h2)
-
-    await downloadImageUri(canvas.toDataURL("image/png"), buildDownloadFilename(""))
-  } catch (e: any) {
-    contrastBError.value = `拼图导出失败：${e?.message ? String(e.message) : String(e)}`
-  }
-}
-
-const generateXhsCopy = async () => {
-  if (!pairedAArchivedPath.value || !contrastBArchivedPath.value) {
-    xhsError.value = "A/B 双面归档完成后可用"
-    return
-  }
-  // 新一轮请求：中止旧请求并递增序号，防止在途响应脏写新状态
-  if (xhsAbortController) xhsAbortController.abort()
-  const seq = ++xhsRequestSeq
-  const controller = new AbortController()
-  xhsAbortController = controller
-  xhsLoading.value = true
-  xhsError.value = ""
-  try {
-    const res = await fetch(`${API_BASE}/api/prior/xhs-copy`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: controller.signal,
-      body: JSON.stringify({
-        a_prompt: pairedAPrompt.value,
-        b_prompt: contrastBPrompt.value,
-        preset_label: contrastBLabel.value,
-        scene_label: pairedASceneLabel.value,
-        clothing_label: pairedAClothingLabel.value,
-        pose_label: pairedAPoseLabel.value,
-      }),
-    })
-    const data = await res.json().catch(() => null)
-    if (seq !== xhsRequestSeq) return
-    if (data?.status !== "success" || !data?.copy) {
-      xhsError.value = data?.reason || data?.message || "小红书文案生成失败，请重试"
-      return
-    }
-    xhsTitles.value = Array.isArray(data.copy.titles) ? data.copy.titles : []
-    xhsBody.value = String(data.copy.body || "")
-    xhsTags.value = Array.isArray(data.copy.tags) ? data.copy.tags : []
-    xhsActiveTitleIndex.value = 0
-  } catch (e: any) {
-    if (e?.name === "AbortError" || seq !== xhsRequestSeq) return
-    xhsError.value = e?.message ? String(e.message) : String(e)
-  } finally {
-    if (seq === xhsRequestSeq) {
-      xhsLoading.value = false
-      if (xhsAbortController === controller) xhsAbortController = null
-    }
-  }
-}
-
-const openXhsCopy = () => {
-  if (!xhsReady.value) return
-  if (xhsTitles.value.length === 0 && !xhsLoading.value) {
-    generateXhsCopy()
-  }
-}
-
-const copyXhs = () => {
-  xhsCopyOk.value = true
-  if (xhsCopyTimer) clearTimeout(xhsCopyTimer)
-  xhsCopyTimer = setTimeout(() => {
-    xhsCopyOk.value = false
-    xhsCopyTimer = null
-  }, 2000)
-}
-
+// --- 清空画布 / 预览与下载 ---
 const handleClearImage = () => {
   backToSingle()
   generatedImage.value = null
   lightboxTarget.value = null
+  lightboxFilename.value = ""
 }
 
 // --- 预览与下载功能 ---
 const openLightbox = () => {
-  if (!generatedImage.value) return
-  lightboxTarget.value = generatedImage.value
+  // 对比态 / 衍生加载态：左图优先取锁存源图（可能是左栏上传图），否则回落当前成片
+  const target =
+    derivativeImage.value || derivativeLoading.value
+      ? sourceImage.value || generatedImage.value
+      : generatedImage.value
+  if (!target) return
+  lightboxTarget.value = target
   lightboxOpen.value = true
 }
 
 const openLightboxB = () => {
-  if (!contrastBImage.value) return
-  lightboxTarget.value = contrastBImage.value
+  if (!derivativeImage.value) return
+  lightboxTarget.value = derivativeImage.value
   lightboxOpen.value = true
 }
 
@@ -2212,15 +1892,160 @@ const downloadGeneratedImage = async () => {
 }
 
 const downloadLightboxImage = async () => {
-  if (lightboxTarget.value && lightboxTarget.value === contrastBImage.value) {
+  // 作品库预览：非工作台三源（成片/锁存源图/衍生图）时按下发的文件名直接下载原图
+  if (
+    lightboxTarget.value &&
+    lightboxFilename.value &&
+    lightboxTarget.value !== generatedImage.value &&
+    lightboxTarget.value !== sourceImage.value &&
+    lightboxTarget.value !== derivativeImage.value
+  ) {
+    await downloadImageUri(lightboxTarget.value, lightboxFilename.value)
+    return
+  }
+  if (
+    lightboxTarget.value &&
+    lightboxTarget.value === sourceImage.value &&
+    lightboxTarget.value !== generatedImage.value
+  ) {
     await downloadImageUri(
       lightboxTarget.value,
-      contrastBFilename.value || buildDownloadFilename("")
+      sourceFilename.value || buildDownloadFilename("")
+    )
+    return
+  }
+  if (lightboxTarget.value && lightboxTarget.value === derivativeImage.value) {
+    await downloadImageUri(
+      lightboxTarget.value,
+      derivativeFilename.value || buildDownloadFilename("")
     )
     return
   }
   await downloadGeneratedImage()
 }
+
+// ==================== 作品库 Gallery 桥接（只读回源，不碰左右栏参数语义） ====================
+const galleryActionError = ref("")
+const galleryActionBusy = ref(false)
+
+// 进入作品库时清空上一轮的操作反馈
+watch(activeView, (next) => {
+  if (next === "gallery") galleryActionError.value = ""
+})
+
+const mediaUrlToDataUri = async (mediaUrl: string): Promise<string> => {
+  try {
+    const res = await fetch(`${API_BASE}${mediaUrl}`)
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const blob = await res.blob()
+    return await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result || ""))
+      reader.onerror = () => reject(new Error("本地读取图片失败"))
+      reader.readAsDataURL(blob)
+    })
+  } catch (err: any) {
+    throw new Error(`原图回源失败：${err?.message || err}`)
+  }
+}
+
+const isRenderBusy = () => {
+  if (loading.value || derivativeLoading.value) {
+    showImportReplayMsg("⚠️ 正在生成中，请等待本轮出来后再载入")
+    return true
+  }
+  return false
+}
+
+const handleGalleryPreview = (mediaUrl: string, filename?: string) => {
+  if (!mediaUrl) return
+  lightboxTarget.value = `${API_BASE}${mediaUrl}`
+  lightboxFilename.value = filename || ""
+  lightboxOpen.value = true
+}
+
+// 复现参数到创作台：applyArchiveRecord 自带提示，这里不再叠加第二句提示
+const handleGalleryApplyParams = async (item: GalleryItem, record: any) => {
+  if (galleryActionBusy.value) return
+  galleryActionError.value = ""
+  if (isRenderBusy()) {
+    galleryActionError.value = "⚠️ 正在生成中，请等待本轮出来后再载入"
+    return
+  }
+  if (!record || typeof record !== "object") {
+    galleryActionError.value = "⚠️ 该作品没有归档侧车，无法复现参数"
+    showImportReplayMsg("⚠️ 该作品没有归档侧车，无法复现参数")
+    return
+  }
+  galleryActionBusy.value = true
+  try {
+    // 先回源取图：失败直接进 catch，绝不在取图失败时覆写表单
+    const dataUri = await mediaUrlToDataUri(item.media_url)
+    backToSingle()
+    renderError.value = null
+    applyArchiveRecord(record)
+    generatedImage.value = dataUri
+    lastArchivedPath.value = item.image_path
+    lastArchivedFilename.value = item.filename
+    if (record.final_prompt) {
+      compiledBlueprint.value = record.final_prompt
+      isUsingCompiled.value = true
+      activeStage.value = "compiled"
+    } else {
+      compiledBlueprint.value = ""
+      isUsingCompiled.value = false
+      activeStage.value = "draft"
+    }
+    activeView.value = "studio"
+  } catch (err: any) {
+    const msg = `⚠️ ${err?.message || err}`
+    galleryActionError.value = msg
+    showImportReplayMsg(msg)
+  } finally {
+    galleryActionBusy.value = false
+  }
+}
+
+// 载入画布去衍生：绝不调用 applyArchiveRecord，不覆写左右栏参数与参考图
+const handleGalleryLoadToCanvas = async (item: GalleryItem, record: any) => {
+  if (galleryActionBusy.value) return
+  galleryActionError.value = ""
+  if (isRenderBusy()) {
+    galleryActionError.value = "⚠️ 正在生成中，请等待本轮出来后再载入"
+    return
+  }
+  galleryActionBusy.value = true
+  try {
+    const dataUri = await mediaUrlToDataUri(item.media_url)
+    backToSingle()
+    renderError.value = null
+    generatedImage.value = dataUri
+    lastArchivedPath.value = item.image_path
+    lastArchivedFilename.value = item.filename
+    if (record && typeof record === "object" && record.final_prompt) {
+      compiledBlueprint.value = record.final_prompt
+      isUsingCompiled.value = true
+      activeStage.value = "compiled"
+    } else {
+      compiledBlueprint.value = ""
+      isUsingCompiled.value = false
+      activeStage.value = "draft"
+    }
+    activeView.value = "studio"
+    showImportReplayMsg("✅ 已载入画布，可直接打开 ✨ 衍生工坊")
+  } catch (err: any) {
+    const msg = `⚠️ ${err?.message || err}`
+    galleryActionError.value = msg
+    showImportReplayMsg(msg)
+  } finally {
+    galleryActionBusy.value = false
+  }
+}
+
+// 衍生图归档成功（composable 不可改）→ 通过文件名变化向作品库发刷新信号
+watch(derivativeFilename, (next, prev) => {
+  if (next && next !== prev) galleryRefreshKey.value++
+})
 </script>
 
 <template>
@@ -2241,8 +2066,13 @@ const downloadLightboxImage = async () => {
         @refresh="fetchGatewayOverview"
       />
 
-      <!-- 主体三栏工作区：左栏 (基础与光学) | 中栏 (上画布 + 下提示词) | 右栏 (三大视觉灵感库) -->
-      <div class="workbench-body">
+      <!-- 主体区：左侧 Activity Rail + 创作台三栏 / 全屏资产中心 -->
+      <div class="workbench-main">
+        <ActivityRail :active-view="activeView" @update:active-view="activeView = $event"
+          @open-deconstruct="openDeconstructModal()" />
+
+        <!-- 创作台：用 v-show 保住表单 / 参考图 / 成片 DOM 状态 -->
+        <div v-show="activeView === 'studio'" class="workbench-body">
         <!-- ==================== 左栏：基础构图、身材张力与光学控制 ==================== -->
         <LeftControlPanel
           :global-config="globalConfig"
@@ -2282,7 +2112,7 @@ const downloadLightboxImage = async () => {
               :blocking-lint-issues="blockingLintIssues"
               :info-lint-issues="infoLintIssues"
               :is-manual-edited="isManualPromptEdited"
-              :loading="loading || contrastBLoading"
+              :loading="loading || derivativeLoading"
               :elapsed-seconds="elapsedSeconds"
               :model="formState.model"
               :models="globalConfig?.models || null"
@@ -2308,7 +2138,7 @@ const downloadLightboxImage = async () => {
               :resolved-pixel-badge="resolvedPixelBadge"
               :shot-type-label="getSelectedShortLabel('shot_type')"
               :viewfinder-aspect-style="viewfinderAspectStyle"
-              :elapsed-seconds="contrastBLoading ? contrastBElapsed : elapsedSeconds"
+              :elapsed-seconds="derivativeLoading ? derivativeElapsed : elapsedSeconds"
               :loading-stage-info="loadingStageInfo"
               :loading-progress-percent="loadingProgressPercent"
               :combo-labels="{
@@ -2322,10 +2152,14 @@ const downloadLightboxImage = async () => {
               :last-render-duration="lastRenderDuration"
               :last-rendered-model="lastRenderedModel"
               :last-archived-path="lastArchivedPath"
-              :a-image="pairedAImage"
-              :ab-image="contrastBImage"
-              :b-loading="contrastBLoading"
-              :b-stage-label="contrastStageLabel"
+              :derivative-type="derivativeType"
+              :derivative-image="derivativeImage"
+              :source-image="sourceImage"
+              :derivative-loading="derivativeLoading"
+              :derivative-stage-label="derivativeStageLabel"
+              :ref-images="refImages"
+              :upload-source-index="uploadSourceIndex"
+              :active-recipe="activeRecipe"
               :xhs-ready="xhsReady"
               :xhs-titles="xhsTitles"
               :xhs-active-title-index="xhsActiveTitleIndex"
@@ -2338,8 +2172,7 @@ const downloadLightboxImage = async () => {
               :contrast-tab="contrastTab"
               :contrast-selected-id="contrastSelectedId"
               :contrast-custom-text="contrastCustomText"
-              :contrast-generating="contrastBLoading"
-              :contrast-error="contrastBError"
+              :derivative-error="derivativeError"
               @cancel="cancelGeneration"
               @retry="handleGenerate"
               @switch-model-retry="switchModelAndRetry"
@@ -2350,15 +2183,18 @@ const downloadLightboxImage = async () => {
               @clear-image="handleClearImage"
               @clear-replay-msg="importReplayMsg = ''"
               @generate-contrast-b="handleGenerateContrastB"
-              @cancel-contrast-generate="cancelContrastB"
+              @generate-pixel-bead="handleGeneratePixelBead"
+              @cancel-derivative="cancelDerivative"
               @select-contrast-tab="contrastTab = $event"
               @select-contrast-master="contrastSelectedId = $event"
               @update-contrast-custom-text="contrastCustomText = $event"
+              @update-active-recipe="activeRecipe = $event"
+              @update-upload-source-index="uploadSourceIndex = $event"
               @toggle-xhs-popover="openXhsCopy"
               @select-xhs-title="xhsActiveTitleIndex = $event"
               @copy-xhs="copyXhs"
               @regenerate-xhs="generateXhsCopy"
-              @export-collage="exportAbCollage"
+              @export-collage="exportCollage"
               @download-both="downloadBoth"
               @back-to-single="backToSingle"
             />
@@ -2406,12 +2242,30 @@ const downloadLightboxImage = async () => {
           @outfit-saved="handleOutfitSaved"
           @apply-recommended-scene="handleApplyRecommendedScene"
         />
+        </div>
+
+        <!-- ==================== 全屏资产中心（复用 AssetManagerModal 全能力） ==================== -->
+        <LibraryView v-if="activeView === 'asset'" :api-base="API_BASE" :style-id="currentStyleId || 'photography'"
+          :catalog="wardrobeCatalog" :initial-domain="assetManagerDomain" :initial-slot="activeWardrobeSubSlot"
+          :worn-id-map="wornWardrobeIdMap" :grouped-slots="slotGroupsMap"
+          :selected-grouped-values="selectedGroupedValuesForManager" @close="activeView = 'studio'"
+          @catalog-updated="handleAssetCatalogUpdated" @equip-item="handleModalEquipItem"
+          @open-ai-deconstruct="handleOpenAiFromManager" @apply-outfit="applyOutfitPreset"
+          @open-save-outfit="activeView = 'studio'; formState.wardrobe_mode = 'modular'; activeVisualSlot = 'clothing'; nextTick(() => rightPanelRef?.openQuickSaveOutfit())"
+          @grouped-updated="handleGroupedAssetUpdated" @select-grouped-item="handleSelectGroupedFromManager"
+          @open-ai-scene="openDeconstructModal('scene')" />
+
+        <!-- ==================== 全屏作品库（父原图 + 衍生谱系） ==================== -->
+        <GalleryView v-if="activeView === 'gallery'" :api-base="API_BASE" :refresh-key="galleryRefreshKey"
+          :action-error="galleryActionError" :action-busy="galleryActionBusy"
+          @close="activeView = 'studio'" @preview="handleGalleryPreview"
+          @apply-params="handleGalleryApplyParams" @load-to-canvas="handleGalleryLoadToCanvas" />
       </div>
     </div>
 
     <!-- ==================== 全屏高清预览灯箱 (Lightbox Modal) ==================== -->
     <LightboxModal :open="lightboxOpen" :image-url="lightboxTarget || generatedImage"
-      @close="lightboxOpen = false; lightboxTarget = null" @download="downloadLightboxImage" />
+      @close="lightboxOpen = false; lightboxTarget = null; lightboxFilename = ''" @download="downloadLightboxImage" />
     <DeconstructModal
       :open="deconstructModalOpen"
       :api-base="API_BASE"
@@ -2425,16 +2279,5 @@ const downloadLightboxImage = async () => {
       @scene-saved="handleDeconstructSceneSaved"
       @gateway-used="fetchGatewayOverview"
     />
-
-    <!-- ==================== 「📁 资产库」纸娃娃可视化资产管理弹窗 ==================== -->
-    <AssetManagerModal :open="assetManagerOpen" :api-base="API_BASE" :style-id="currentStyleId || 'photography'"
-      :catalog="wardrobeCatalog" :initial-domain="assetManagerDomain" :initial-slot="activeWardrobeSubSlot"
-      :worn-id-map="wornWardrobeIdMap" :grouped-slots="slotGroupsMap"
-      :selected-grouped-values="selectedGroupedValuesForManager" @close="assetManagerOpen = false"
-      @catalog-updated="handleAssetCatalogUpdated" @equip-item="handleModalEquipItem"
-      @open-ai-deconstruct="handleOpenAiFromManager" @apply-outfit="applyOutfitPreset"
-      @open-save-outfit="assetManagerOpen = false; formState.wardrobe_mode = 'modular'; activeVisualSlot = 'clothing'; nextTick(() => rightPanelRef?.openQuickSaveOutfit())"
-      @grouped-updated="handleGroupedAssetUpdated" @select-grouped-item="handleSelectGroupedFromManager"
-      @open-ai-scene="openDeconstructModal('scene')" />
   </div>
 </template>

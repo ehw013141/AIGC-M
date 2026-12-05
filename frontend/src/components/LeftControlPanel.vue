@@ -12,7 +12,6 @@ import {
 } from "../config/studioOptions"
 import type { CaptureMode } from "../prompt/builders/photography/engine"
 import type { EnvironmentalTracesSelection } from "../prompt/builders/photography/traces"
-import { NO_EFFECT_ID, PROMPT_EFFECTS, findPromptEffect } from "../config/promptEffects"
 import StudioDropdown from "./StudioDropdown.vue"
 import EnvironmentalTracesPopover from "./EnvironmentalTracesPopover.vue"
 
@@ -41,13 +40,12 @@ const props = defineProps<{
     makeup: string
     expression: string
     unlock_hairstyle: boolean
-    prompt_effect?: string
   }
 }>()
 
 const emit = defineEmits<{
   (e: "update:openDropdownKey", key: string | null): void
-  (e: "update-field", key: "realism_mode" | "capture_mode" | "unlock_hairstyle" | "prompt_effect", value: any): void
+  (e: "update-field", key: "realism_mode" | "capture_mode" | "unlock_hairstyle", value: any): void
   (e: "select-option", slotKey: string, value: string): void
   (e: "reset-regular"): void
   (e: "add-ref-image", dataUrl: string): void
@@ -57,10 +55,6 @@ const emit = defineEmits<{
   (e: "close-traces"): void
   (e: "update-traces", val: EnvironmentalTracesSelection): void
 }>()
-
-// 当前特效：未选或非法 id 一律视为「原片直出」
-const activeEffect = computed(() => findPromptEffect(props.values.prompt_effect))
-const effectNote = computed(() => activeEffect.value?.note || "")
 
 // ==================== 自适应暗色下拉定位引擎 ====================
 const activeTriggerEl = ref<HTMLElement | null>(null)
@@ -464,30 +458,6 @@ const handleFileChange = (e: Event) => {
         </div>
       </div>
     </section>
-
-    <!-- 05 风格特效（提示词侧叠加） -->
-    <section class="card">
-      <div class="card-hd" style="margin-bottom: 8px">
-        <span class="step-badge">05</span>
-        <span class="card-title">风格特效</span>
-        <span class="card-hint">{{ activeEffect ? activeEffect.label : "原片直出" }}</span>
-      </div>
-
-      <div class="fx-pills">
-        <button type="button" :class="['style-pill', { active: !activeEffect }]"
-          title="不加任何特效，按当前光学与人物参数直接出图"
-          @click="emit('update-field', 'prompt_effect', NO_EFFECT_ID)">
-          原片直出
-        </button>
-        <button v-for="fx in PROMPT_EFFECTS" :key="fx.id" type="button"
-          :class="['style-pill', { active: activeEffect?.id === fx.id }]" :title="fx.hint"
-          @click="emit('update-field', 'prompt_effect', fx.id)">
-          {{ fx.label }}
-        </button>
-      </div>
-
-      <p v-if="effectNote" class="fx-note">{{ effectNote }}</p>
-    </section>
   </aside>
 </template>
 
@@ -523,19 +493,6 @@ const handleFileChange = (e: Event) => {
   color: #ffffff;
   box-shadow: 0 3px 12px rgba(99, 102, 241, 0.25);
 }
-/* 05 风格特效 */
-.fx-pills {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 6px;
-}
-.fx-note {
-  margin: 8px 0 0;
-  font-size: 0.68rem;
-  line-height: 1.5;
-  color: var(--text-muted, rgba(148, 163, 184, 0.9));
-}
-
 /* 04 垫图上传 */
 .upload-row {
   display: flex;

@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ref, watch } from "vue"
+import { computed, ref, watch } from "vue"
 import type { RenderErrorState } from "../utils/renderErrors"
-import ContrastBPopover from "./ContrastBPopover.vue"
+import DerivativesPopover from "./DerivativesPopover.vue"
 import XhsCopyPopover from "./XhsCopyPopover.vue"
 
 type ContrastOption = { id: string; label: string; desc?: string; value?: string }
 type ContrastTab = { tab: string; label: string; options: ContrastOption[] }
+type DerivativeType = "contrast_b" | "pixel_bead" | ""
 
 const props = defineProps<{
   loading: boolean
@@ -26,10 +27,16 @@ const props = defineProps<{
   lastRenderDuration: string
   lastRenderedModel: string
   lastArchivedPath: string
-  aImage: string | null
-  abImage: string | null
-  bLoading: boolean
-  bStageLabel: string
+  derivativeType: DerivativeType
+  derivativeImage: string | null
+  /** 锁存的源图（对比态左图），缺失时回落当前成片 */
+  sourceImage: string | null
+  derivativeLoading: boolean
+  derivativeStageLabel: string
+  refImages: string[]
+  /** -1 = 当前成片；>=0 = 左栏第 N 张上传图 */
+  uploadSourceIndex: number
+  activeRecipe: "contrast_b" | "pixel_bead"
   xhsReady: boolean
   xhsTitles: string[]
   xhsActiveTitleIndex: number
@@ -42,8 +49,7 @@ const props = defineProps<{
   contrastTab: string
   contrastSelectedId: string
   contrastCustomText: string
-  contrastGenerating: boolean
-  contrastError: string
+  derivativeError: string
 }>()
 
 const emit = defineEmits<{
@@ -56,11 +62,14 @@ const emit = defineEmits<{
   (e: "clear-image"): void
   (e: "clear-replay-msg"): void
   (e: "generate-contrast-b"): void
-  (e: "cancel-contrast-generate"): void
+  (e: "generate-pixel-bead"): void
+  (e: "cancel-derivative"): void
   (e: "select-contrast-tab", tab: string): void
   (e: "select-contrast-master", id: string): void
   (e: "update-contrast-custom-text", text: string): void
-  (e: "close-contrast-popover"): void
+  (e: "update-active-recipe", recipe: "contrast_b" | "pixel_bead"): void
+  (e: "update-upload-source-index", index: number): void
+  (e: "close-derivatives-popover"): void
   (e: "toggle-xhs-popover"): void
   (e: "close-xhs-popover"): void
   (e: "select-xhs-title", index: number): void
@@ -81,29 +90,29 @@ watch(
   }
 )
 
-// AB 浮层互斥：同一时刻仅允许一个面板展开
-const contrastPopoverOpen = ref(false)
+// 衍生工坊 / 小红书浮层互斥：同一时刻仅允许一个面板展开
+const derivativesPopoverOpen = ref(false)
 const xhsPopoverOpen = ref(false)
 
-const toggleContrastPopover = () => {
-  contrastPopoverOpen.value = !contrastPopoverOpen.value
-  if (contrastPopoverOpen.value) xhsPopoverOpen.value = false
+const toggleDerivativesPopover = () => {
+  derivativesPopoverOpen.value = !derivativesPopoverOpen.value
+  if (derivativesPopoverOpen.value) xhsPopoverOpen.value = false
 }
 
 const toggleXhsPopover = () => {
   if (!props.xhsReady && !xhsPopoverOpen.value) return
   xhsPopoverOpen.value = !xhsPopoverOpen.value
   if (xhsPopoverOpen.value) {
-    contrastPopoverOpen.value = false
+    derivativesPopoverOpen.value = false
     emit("toggle-xhs-popover")
   } else {
     emit("close-xhs-popover")
   }
 }
 
-const closeContrastPopover = () => {
-  contrastPopoverOpen.value = false
-  emit("close-contrast-popover")
+const closeDerivativesPopover = () => {
+  derivativesPopoverOpen.value = false
+  emit("close-derivatives-popover")
 }
 
 const closeXhsPopover = () => {
@@ -111,15 +120,15 @@ const closeXhsPopover = () => {
   emit("close-xhs-popover")
 }
 
-// 回到单图 / A 面清空时，收起不再适用的浮层；B 面就绪后收起反差面板
+// 回到单图 / 源图清空时，收起不再适用的浮层；衍生图就绪后收起工坊面板
 watch(
-  () => props.abImage,
+  () => props.derivativeImage,
   v => {
     if (v) {
-      contrastPopoverOpen.value = false
+      derivativesPopoverOpen.value = false
     } else {
       xhsPopoverOpen.value = false
-      contrastPopoverOpen.value = false
+      derivativesPopoverOpen.value = false
     }
   }
 )
@@ -127,10 +136,32 @@ watch(
   () => props.generatedImage,
   v => {
     if (!v) {
-      contrastPopoverOpen.value = false
+      derivativesPopoverOpen.value = false
       xhsPopoverOpen.value = false
     }
   }
+)
+
+// 衍生图角标 / 加载占位文案按配方泛化
+const isPixelBead = computed(() => props.derivativeType === "pixel_bead")
+const sourceBadge = computed(() => (isPixelBead.value ? "原图" : "A 面"))
+const derivativeBadge = computed(() => (isPixelBead.value ? "2D 拼豆" : "B 面"))
+const sourceImg = computed(() => props.sourceImage || props.generatedImage || "")
+const derivativePendingTitle = computed(() =>
+  isPixelBead.value ? "2D 拼豆生成中…" : "B 面生成中…"
+)
+const contrastGenerating = computed(
+  () => props.derivativeLoading && props.derivativeType === "contrast_b"
+)
+// 衍生错误按当前配方 Tab 分流：AB Tab 只显示 AB 错误，拼豆 Tab 只显示拼豆错误
+const contrastErrorText = computed(() =>
+  props.activeRecipe === "contrast_b" ? props.derivativeError : ""
+)
+const pixelErrorText = computed(() =>
+  props.activeRecipe === "pixel_bead" ? props.derivativeError : ""
+)
+const canOpenDerivatives = computed(
+  () => Boolean(props.generatedImage) || props.refImages.length > 0
 )
 </script>
 
@@ -238,38 +269,38 @@ watch(
         </div>
       </div>
 
-      <!-- 状态 3A：AB 反差双拍并排对比（左 A 右 B） -->
-      <div v-else-if="abImage" key="state-ab" class="canvas-result-stage is-ab">
+      <!-- 状态 3A：原图 vs 衍生图并排对比（左源图右衍生） -->
+      <div v-else-if="derivativeImage" key="state-derivative" class="canvas-result-stage is-ab">
         <div class="ab-duo-wrap">
           <div class="ab-frame">
-            <span class="ab-badge a">A 面</span>
-            <img :src="aImage || generatedImage || ''" class="ab-img" alt="A 面成片" title="点击放大 A 面"
+            <span class="ab-badge a">{{ sourceBadge }}</span>
+            <img :src="sourceImg" class="ab-img" :alt="sourceBadge + '成片'" :title="'点击放大' + sourceBadge"
               @click="emit('open-lightbox')" />
           </div>
           <div class="ab-frame">
-            <span class="ab-badge b">B 面</span>
-            <img :src="abImage" class="ab-img" alt="B 面反差成片" title="点击放大 B 面"
-              @click="emit('open-lightbox-b')" />
+            <span class="ab-badge b">{{ derivativeBadge }}</span>
+            <img :src="derivativeImage" class="ab-img" :alt="derivativeBadge + '成片'"
+              :title="'点击放大' + derivativeBadge" @click="emit('open-lightbox-b')" />
           </div>
         </div>
       </div>
 
-      <!-- 状态 3B：B 面生成中（左侧 A 图常驻，右侧占位） -->
-      <div v-else-if="bLoading && (aImage || generatedImage)" key="state-b-pending"
+      <!-- 状态 3B：衍生图生成中（左源图常驻，右侧占位） -->
+      <div v-else-if="derivativeLoading && sourceImg" key="state-derivative-pending"
         class="canvas-result-stage is-ab">
         <div class="ab-duo-wrap">
           <div class="ab-frame">
-            <span class="ab-badge a">A 面</span>
-            <img :src="aImage || generatedImage || ''" class="ab-img" alt="A 面成片" title="点击放大 A 面"
+            <span class="ab-badge a">{{ sourceBadge }}</span>
+            <img :src="sourceImg" class="ab-img" :alt="sourceBadge + '成片'" :title="'点击放大' + sourceBadge"
               @click="emit('open-lightbox')" />
           </div>
           <div class="ab-frame is-placeholder">
-            <span class="ab-badge b">B 面</span>
+            <span class="ab-badge b">{{ derivativeBadge }}</span>
             <div class="ab-ph-ring"></div>
-            <div class="ab-ph-title">B 面生成中…</div>
-            <div class="ab-ph-sub">{{ bStageLabel }} · {{ elapsedSeconds.toFixed(1) }}s</div>
+            <div class="ab-ph-title">{{ derivativePendingTitle }}</div>
+            <div class="ab-ph-sub">{{ derivativeStageLabel }} · {{ elapsedSeconds.toFixed(1) }}s</div>
             <div class="ab-ph-pulse"></div>
-            <button type="button" class="ab-ph-cancel" @click="emit('cancel-contrast-generate')">
+            <button type="button" class="ab-ph-cancel" @click="emit('cancel-derivative')">
               ✕ 取消
             </button>
           </div>
@@ -331,10 +362,9 @@ watch(
           <button type="button" class="cs-clear" @click="emit('clear-replay-msg')" title="关闭提示">×</button>
         </span>
       </template>
-      <template v-else-if="abImage">
-        <span v-if="xhsReady">A 面 ✅ · B 面 ✅ · 点击任一张放大</span>
-        <span v-else>A 面 ✅ · B 面 处理中</span>
-        <span v-if="contrastError" class="cfb-inline-err" :title="contrastError">{{ contrastError }}</span>
+      <template v-else-if="derivativeImage">
+        <span>{{ sourceBadge }} ✅ · {{ derivativeBadge }} ✅<template v-if="xhsReady"> · 点击任一张放大</template></span>
+        <span v-if="derivativeError" class="cfb-inline-err" :title="derivativeError">{{ derivativeError }}</span>
       </template>
       <template v-else-if="generatedImage">
         <span>✅ <strong>{{ lastRenderDuration || "—" }}</strong></span>
@@ -344,58 +374,79 @@ watch(
           <span class="cfb-sep">·</span>
           <span class="cfb-path" :title="`已自动归档并写入元数据：${lastArchivedPath}`">📁 {{ lastArchivedPath }}</span>
         </template>
-        <span v-if="bLoading" class="cfb-sep">·</span>
-        <span v-if="bLoading">B 面生成中…</span>
-        <span v-if="contrastError" class="cfb-inline-err" :title="contrastError">{{ contrastError }}</span>
+        <span v-if="derivativeLoading" class="cfb-sep">·</span>
+        <span v-if="derivativeLoading">{{ derivativeBadge }}生成中…</span>
+        <span v-if="derivativeError" class="cfb-inline-err" :title="derivativeError">{{ derivativeError }}</span>
+      </template>
+      <template v-else-if="derivativeLoading || derivativeError">
+        <template v-if="derivativeLoading">
+          <span>{{ derivativeBadge }}生成中…</span>
+          <span class="cfb-sep">·</span>
+          <span class="cfb-muted">{{ derivativeStageLabel }} · {{ elapsedSeconds.toFixed(1) }}s</span>
+        </template>
+        <span v-else class="cfb-inline-err" :title="derivativeError">{{ derivativeError }}</span>
       </template>
       <template v-else>
         <span class="cfb-muted">{{ protocolLabel }} · 悬停顶部灵动岛可检视或复制提示词</span>
       </template>
     </div>
 
-    <div class="cfb-actions" v-if="generatedImage && !loading">
-      <template v-if="abImage">
-        <button type="button" class="cfb-btn" @click="emit('export-collage')" title="将 A/B 并排导出为一张拼图">
+    <div class="cfb-actions" v-if="!loading">
+      <template v-if="derivativeImage">
+        <button type="button" class="cfb-btn" @click="toggleDerivativesPopover" title="打开衍生工坊">
+          ✨ 衍生工坊
+        </button>
+        <button type="button" class="cfb-btn" @click="emit('export-collage')" title="将两张并排导出为一张拼图">
           🧩 导出拼图
         </button>
         <button type="button" class="cfb-btn accent" :disabled="!xhsReady"
-          :title="xhsReady ? '生成小红书文案' : 'A/B 双面归档完成后可用'" @click="toggleXhsPopover">
+          :title="xhsReady ? '生成小红书文案' : '双面归档完成后可用'" @click="toggleXhsPopover">
           ✍️ 小红书文案
         </button>
-        <button type="button" class="cfb-btn" @click="emit('download-both')" title="分别下载 A 面与 B 面原图">
+        <button type="button" class="cfb-btn" @click="emit('download-both')" title="分别下载两张原图">
           ⬇️ 分别下载
         </button>
         <button type="button" class="cfb-btn danger" @click="emit('back-to-single')" title="返回单图态">
           ↩️ 返回单图
         </button>
       </template>
-      <template v-else-if="bLoading">
-        <button type="button" class="cfb-btn" @click="emit('open-lightbox')" title="全屏放大检视 A 面">🔍 放大</button>
-        <button type="button" class="cfb-btn accent" disabled title="B 面反差图生成中">
-          ⏳ B面 {{ elapsedSeconds.toFixed(1) }}s
+      <template v-else-if="derivativeLoading">
+        <button type="button" class="cfb-btn" @click="emit('open-lightbox')" :title="'全屏放大检视 ' + sourceBadge">🔍 放大</button>
+        <button type="button" class="cfb-btn accent" disabled :title="derivativePendingTitle">
+          ⏳ {{ derivativeBadge }} {{ elapsedSeconds.toFixed(1) }}s
         </button>
-        <button type="button" class="cfb-btn primary" @click="emit('download')" title="下载带元数据的 PNG 原图">⬇️
+        <button v-if="generatedImage" type="button" class="cfb-btn primary" @click="emit('download')" title="下载带元数据的 PNG 原图">⬇️
           PNG</button>
-        <button type="button" class="cfb-btn danger" disabled title="B 面生成中，暂不可清空">🗑️</button>
+        <button type="button" class="cfb-btn danger" disabled title="衍生图生成中，暂不可清空">🗑️</button>
       </template>
-      <template v-else>
+      <template v-else-if="generatedImage">
         <button type="button" class="cfb-btn" @click="emit('open-lightbox')" title="全屏放大检视">🔍 放大</button>
-        <button type="button" class="cfb-btn accent" @click="toggleContrastPopover" title="基于 A 面拍一张反差 B 面">
-          ⚡ 反差B面
+        <button type="button" class="cfb-btn accent" @click="toggleDerivativesPopover" title="AB 反差 / 2D 拼豆衍生">
+          ✨ 衍生工坊
         </button>
         <button type="button" class="cfb-btn primary" @click="emit('download')" title="下载带元数据的 PNG 原图">⬇️
           PNG</button>
         <button type="button" class="cfb-btn danger" @click="emit('clear-image')" title="清空当前画布">🗑️</button>
       </template>
+      <template v-else-if="canOpenDerivatives">
+        <button type="button" class="cfb-btn accent" @click="toggleDerivativesPopover" title="用上传图直出 2D 拼豆">
+          ✨ 衍生工坊
+        </button>
+      </template>
     </div>
 
-    <!-- AB 浮层以底栏为锚点，绝对定位于上方，不引入中栏滚动容器 -->
-    <ContrastBPopover :open="contrastPopoverOpen" :active-tab="contrastTab" :tabs="contrastTabs"
-      :selected-id="contrastSelectedId" :custom-text="contrastCustomText" :generating="contrastGenerating"
-      :error="contrastError" @select-tab="emit('select-contrast-tab', $event)"
+    <!-- 衍生工坊 / 小红书浮层均以底栏为锚点，绝对定位于上方 -->
+    <DerivativesPopover :open="derivativesPopoverOpen" :active-recipe="activeRecipe" :contrast-tabs="contrastTabs"
+      :contrast-tab="contrastTab" :contrast-selected-id="contrastSelectedId" :contrast-custom-text="contrastCustomText"
+      :contrast-generating="contrastGenerating" :contrast-error="contrastErrorText" :ref-images="refImages"
+      :has-canvas-image="Boolean(generatedImage)" :generating="derivativeLoading" :error="pixelErrorText"
+      :upload-source-index="uploadSourceIndex" @select-tab="emit('select-contrast-tab', $event)"
       @select-master="emit('select-contrast-master', $event)"
-      @update:custom-text="emit('update-contrast-custom-text', $event)" @generate="emit('generate-contrast-b')"
-      @cancel="emit('cancel-contrast-generate')" @close="closeContrastPopover" />
+      @update:custom-text="emit('update-contrast-custom-text', $event)"
+      @update:active-recipe="emit('update-active-recipe', $event)"
+      @update:upload-source-index="emit('update-upload-source-index', $event)"
+      @generate-contrast="emit('generate-contrast-b')" @generate-pixel="emit('generate-pixel-bead')"
+      @cancel="emit('cancel-derivative')" @close="closeDerivativesPopover" />
 
     <XhsCopyPopover :open="xhsPopoverOpen" :titles="xhsTitles" :active-title-index="xhsActiveTitleIndex" :body="xhsBody"
       :tags="xhsTags" :loading="xhsLoading" :error="xhsError" :copy-ok="xhsCopyOk"
@@ -893,7 +944,7 @@ watch(
 .ab-duo-wrap {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 14px;
+  gap: 16px;
   width: 100%;
   height: 100%;
   min-height: 0;

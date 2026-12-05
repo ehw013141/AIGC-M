@@ -23,6 +23,8 @@ const props = defineProps<{
   wornIdMap: Record<WardrobeSlotKey, string[]>
   groupedSlots: Record<GroupedAssetSlotKey, GroupedAssetGroup[]>
   selectedGroupedValues: Record<GroupedAssetSlotKey, string>
+  /** modal = 居中弹窗（默认）；workspace = 全屏视图，由 LibraryView 复用 */
+  displayMode?: "modal" | "workspace"
 }>()
 
 const emit = defineEmits<{
@@ -50,6 +52,12 @@ const emit = defineEmits<{
   (e: "select-grouped-item", payload: { slotKey: GroupedAssetSlotKey; value: string }): void
   (e: "open-ai-scene"): void
 }>()
+
+// 全屏视图下没有遮罩层，点击空白不关闭（关闭入口只有右上 ×）
+const onBackdropClick = () => {
+  if (props.displayMode === "workspace") return
+  emit("close")
+}
 
 const DOMAIN_TABS: Array<{ key: AssetManagerDomain; label: string }> = [
   { key: "wardrobe", label: "🧩 纸娃娃衣柜" },
@@ -270,7 +278,8 @@ watch(
       confirmDeleteCat.value = null
       renamingCat.value = null
     }
-  }
+  },
+  { immediate: true }
 )
 
 watch(activeSlot, newSlot => {
@@ -883,8 +892,9 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
 
 <template>
   <Transition name="canvas-fade">
-    <div v-if="open" class="am-backdrop" @click.self="emit('close')">
-      <div class="am-modal" @click.stop>
+    <div v-if="open" :class="displayMode === 'workspace' ? 'am-workspace' : 'am-backdrop'"
+      @click.self="onBackdropClick">
+      <div class="am-modal" :class="{ 'is-workspace': displayMode === 'workspace' }" @click.stop>
         <!-- 顶部栏（全域 4 域切换） -->
         <header class="am-header">
           <div class="am-title-group">
@@ -1426,6 +1436,32 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
   color: var(--text-main);
 }
 
+/* ==================== 全屏视图模式（LibraryView 复用） ==================== */
+.am-workspace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  width: 100%;
+}
+
+.am-modal.is-workspace {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.am-modal.is-workspace .am-header {
+  height: 56px;
+  padding: 0 18px;
+  box-sizing: border-box;
+}
+
 .am-header {
   padding: 12px 18px;
   border-bottom: 1px solid var(--border-subtle);
@@ -1830,6 +1866,7 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
 .am-grid-wrap {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   overflow-y: auto;
   padding: 14px;
 }

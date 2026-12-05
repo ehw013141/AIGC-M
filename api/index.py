@@ -971,6 +971,17 @@ def archive_and_embed_metadata(
             "clothing": (extra_metadata or {}).get("clothing_label", ""),
             "pose": (extra_metadata or {}).get("pose_label", ""),
             "scene": (extra_metadata or {}).get("scene_label", ""),
+            # 作品库 Gallery 用：文件名 + 衍生谱系标记（不影响 PNG iTXt 与侧车 .json）
+            "filename": filename,
+            "derivative_type": str(
+                (extra_metadata or {}).get("derivative_type")
+                or ("contrast_b" if (extra_metadata or {}).get("paired_a_filename") else "original")
+            ),
+            "parent_filename": str(
+                (extra_metadata or {}).get("parent_filename")
+                or (extra_metadata or {}).get("paired_a_filename")
+                or ""
+            ),
         }
         with open(os.path.join(OUTPUT_DIR, "index.jsonl"), "a", encoding="utf-8") as f_idx:
             f_idx.write(json.dumps(index_line, ensure_ascii=False) + "\n")
@@ -982,7 +993,344 @@ def archive_and_embed_metadata(
 
     return new_uri, archive_info
 
+# ==================== 作品库 Gallery 只读路由（守卫 + 辅助） ====================
+DATE_FOLDER_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+FILENAME_RE = re.compile(r"^[a-zA-Z0-9_.-]+\.(?:png|jpg|jpeg|webp|gif)$")
+GALLERY_MEDIA_TYPES = {
+    "png": "image/png",
+    "jpg": "image/jpeg",
+    "jpeg": "image/jpeg",
+    "webp": "image/webp",
+    "gif": "image/gif",
+}
+
+
+def _gallery_output_root() -> str:
+    """运行时读取 OUTPUT_DIR，便于测试 monkeypatch，且保证 realpath 前缀比较统一。"""
+    return os.path.realpath(OUTPUT_DIR)
+
+
+def _gallery_guard(date_folder: str, filename: str) -> None:
+    """路径守卫：日期目录 + 图片文件名正则 + 反穿越 + realpath 必须落在 OUTPUT_DIR 内。"""
+    if not date_folder or not filename:
+        raise HTTPException(status_code=400, detail="路径参数缺失")
+    if ".." in date_folder or ".." in filename:
+        raise HTTPException(status_code=400, detail="非法路径")
+    if not DATE_FOLDER_RE.match(date_folder):
+        raise HTTPException(status_code=400, detail="非法日期目录")
+    if not FILENAME_RE.match(filename):
+        # .json / .jsonl / 其它非图片后缀一律拒绝
+        raise HTTPException(status_code=400, detail="仅支持图片文件名")
+    root = _gallery_output_root()
+    target = os.path.realpath(os.path.join(root, date_folder, filename))
+    if target != root and not target.startswith(root + os.sep):
+        raise HTTPException(status_code=400, detail="非法路径")
+
+
+def _gallery_image_path(date_folder: str, filename: str) -> str:
+    _gallery_guard(date_folder, filename)
+    path = os.path.join(_gallery_output_root(), date_folder, filename)
+    if not os.path.isfile(path):
+        raise HTTPException(status_code=404, detail="图片不存在")
+    return path
+
+
+def _gallery_sidecar(date_folder: str, filename: str) -> Dict[str, Any]:
+    """读取同目录同 stem 的 .json 侧车；缺失或损坏一律返回空字典，不抛错。"""
+    stem = os.path.splitext(filename)[0]
+    if not stem:
+        return {}
+    root = _gallery_output_root()
+    meta_path = os.path.realpath(os.path.join(root, date_folder, f"{stem}.json"))
+    if not meta_path.startswith(root + os.sep) or not os.path.isfile(meta_path):
+        return {}
+    try:
+        with open(meta_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception as exc:
+        logger.warning("Gallery sidecar unreadable %s: %s", meta_path, exc)
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _gallery_sidecar_derivative(
+    date_folder: str, filename: str, derivative_type: str, parent_filename: str
+) -> Tuple[str, str]:
+    """旧记录兼容：index.jsonl 缺字段时用侧车 metadata 补齐，侧车坏掉按 original。"""
+    if derivative_type and derivative_type != "original" and parent_filename:
+        return derivative_type, parent_filename
+    meta = _gallery_sidecar(date_folder, filename).get("metadata")
+    if not isinstance(meta, dict):
+        meta = {}
+    paired = str(meta.get("paired_a_filename") or "")
+    resolved_type = derivative_type or str(meta.get("derivative_type") or "")
+    if not resolved_type:
+        resolved_type = "contrast_b" if paired else "original"
+    resolved_parent = parent_filename or str(meta.get("parent_filename") or "") or paired
+    return resolved_type, resolved_parent
+
+
+def _gallery_collect_items() -> List[Dict[str, Any]]:
+    """读 output/index.jsonl 构造条目；坏行 / 缺图 / 异常 image 字段一律 skip。"""
+    root = _gallery_output_root()
+    index_path = os.path.join(root, "index.jsonl")
+    if not os.path.isfile(index_path):
+        return []
+
+    items: List[Dict[str, Any]] = []
+    seen: set = set()
+    try:
+        with open(index_path, "r", encoding="utf-8", errors="replace") as f:
+            raw_lines = f.readlines()
+    except Exception as exc:
+        logger.warning("Gallery index.jsonl unreadable: %s", exc)
+        return []
+
+    for line_no, raw_line in enumerate(raw_lines, start=1):
+        line = raw_line.strip()
+        if not line:
+            continue
+        try:
+            row = json.loads(line)
+        except Exception as exc:
+            logger.warning("Gallery skip broken index line %s: %s", line_no, exc)
+            continue
+        if not isinstance(row, dict):
+            logger.warning("Gallery skip non-object index line %s", line_no)
+            continue
+
+        image = str(row.get("image") or "").strip()
+        if not image:
+            continue
+        parts = os.path.normpath(image).replace("\\", "/").split("/")
+        if len(parts) < 2:
+            logger.warning("Gallery skip malformed image field line %s: %s", line_no, image)
+            continue
+        date_folder, filename = parts[-2], parts[-1]
+        if not DATE_FOLDER_RE.match(date_folder) or not FILENAME_RE.match(filename):
+            continue
+        if not os.path.isfile(os.path.join(root, date_folder, filename)):
+            continue
+        key = (date_folder, filename)
+        if key in seen:
+            continue
+        seen.add(key)
+
+        derivative_type = str(row.get("derivative_type") or "")
+        parent_filename = str(row.get("parent_filename") or "")
+        derivative_type, parent_filename = _gallery_sidecar_derivative(
+            date_folder, filename, derivative_type, parent_filename
+        )
+        items.append(
+            {
+                "filename": filename,
+                "date_folder": date_folder,
+                "image_path": f"output/{date_folder}/{filename}",
+                "media_url": f"/api/gallery/media/{date_folder}/{filename}",
+                "created_at": str(row.get("created_at") or ""),
+                "model": str(row.get("model") or ""),
+                "aspect_ratio": str(row.get("aspect_ratio") or ""),
+                "resolved_size": str(row.get("resolved_size") or ""),
+                "realism_mode": str(row.get("realism_mode") or ""),
+                "clothing": str(row.get("clothing") or ""),
+                "pose": str(row.get("pose") or ""),
+                "scene": str(row.get("scene") or ""),
+                "derivative_type": derivative_type or "original",
+                "parent_filename": parent_filename,
+            }
+        )
+    return items
+
+
+def _gallery_build_groups(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """按 parent_filename 归到父原图；父图缺失 / 父指针成环的条目降级自成一组。
+
+    group_id 用「日期目录/文件名」唯一标识，跨日期同名图不会撞成同一组。
+    """
+    by_key: Dict[Tuple[str, str], Dict[str, Any]] = {}
+    by_name: Dict[str, Dict[str, Any]] = {}
+    for item in items:
+        by_key.setdefault((item["date_folder"], item["filename"]), item)
+        by_name.setdefault(item["filename"], item)
+
+    # 子图只挂到唯一一个父图条目上（优先同日期目录），避免同一子图挂到两组
+    children_map: Dict[int, List[Dict[str, Any]]] = {}
+    for item in items:
+        parent_name = item.get("parent_filename") or ""
+        if not parent_name or parent_name == item["filename"]:
+            continue
+        parent = by_key.get((item["date_folder"], parent_name)) or by_name.get(parent_name)
+        if parent is None or parent is item:
+            continue
+        children_map.setdefault(id(parent), []).append(item)
+
+    # 自底向上标记一轮：能挂到父图的条目必属于某一组，其余自成 root
+    attached = {id(child) for children in children_map.values() for child in children}
+    root_items: List[Dict[str, Any]] = [item for item in items if id(item) not in attached]
+    reachable = set()
+    pending = list(root_items)
+    while pending:
+        node = pending.pop()
+        if id(node) in reachable:
+            continue
+        reachable.add(id(node))
+        pending.extend(children_map.get(id(node), []))
+    # 成环（如 a.parent=b 且 b.parent=a）时环内条目谁都不是 root，会整条消失 → 降级为独立 root
+    for item in items:
+        if id(item) in reachable:
+            continue
+        children_map[id(item)] = []
+        reachable.add(id(item))
+        root_items.append(item)
+
+    groups: List[Dict[str, Any]] = []
+    for root_item in root_items:
+        children = sorted(children_map.get(id(root_item), []), key=lambda i: i["created_at"])
+        members = [root_item] + children
+        latest_at = max((m["created_at"] for m in members), default=root_item["created_at"])
+        groups.append(
+            {
+                "group_id": f"{root_item['date_folder']}/{root_item['filename']}",
+                "latest_at": latest_at,
+                "root": root_item,
+                "children": children,
+            }
+        )
+    groups.sort(key=lambda g: g["latest_at"], reverse=True)
+    return groups
+
+
 # ==================== GET 接口 ====================
+@app.get("/api/gallery")
+def get_gallery(
+    page: int = 1,
+    page_size: str = "24",
+    filter_type: str = "all",
+    date: str = "",
+    q: str = "",
+):
+    """只读作品库：按谱系（父原图 + 子衍生图）分组分页返回。"""
+    if filter_type not in ("all", "has_derivatives", "contrast_b", "pixel_bead"):
+        raise HTTPException(status_code=400, detail="非法 filter_type")
+    date = (date or "").strip()
+    if date:
+        if not DATE_FOLDER_RE.match(date):
+            raise HTTPException(status_code=400, detail="非法日期")
+        try:
+            datetime.strptime(date, "%Y-%m-%d")
+        except ValueError:
+            raise HTTPException(status_code=400, detail="非法日期")
+    page = max(1, int(page or 1))
+    try:
+        # 显式传 0 钳到 1；非法字符串按缺省 24
+        parsed_page_size = int(str(page_size).strip())
+    except (TypeError, ValueError):
+        parsed_page_size = 24
+    page_size = max(1, min(60, parsed_page_size))
+    keyword = (q or "").strip().lower()
+
+    items = _gallery_collect_items()
+    all_groups = _gallery_build_groups(items)
+
+    available_dates: List[str] = []
+    for group in all_groups:
+        day = group["root"]["date_folder"]
+        if day and day not in available_dates:
+            available_dates.append(day)
+    available_dates.sort(reverse=True)
+
+    # 先按 q + date 过滤（同时作为 stats 的统计口径）
+    scoped: List[Dict[str, Any]] = []
+    for group in all_groups:
+        if date and group["root"]["date_folder"] != date:
+            continue
+        if keyword:
+            members = [group["root"]] + group["children"]
+            haystack = " ".join(
+                " ".join(
+                    str(m.get(field) or "")
+                    for field in ("clothing", "pose", "scene", "filename", "model", "date_folder")
+                )
+                for m in members
+            ).lower()
+            if keyword not in haystack:
+                continue
+        scoped.append(group)
+
+    # stats 口径：q+date 过滤后、filter_type 应用前的全量范围
+    stats = {
+        "total_groups": len(scoped),
+        "total_images": 0,
+        "contrast_b_count": 0,
+        "pixel_bead_count": 0,
+    }
+    for group in scoped:
+        for member in [group["root"]] + group["children"]:
+            stats["total_images"] += 1
+            if member["derivative_type"] == "contrast_b":
+                stats["contrast_b_count"] += 1
+            elif member["derivative_type"] == "pixel_bead":
+                stats["pixel_bead_count"] += 1
+
+    # 组级筛选，保证同一谱系不被拆页
+    filtered: List[Dict[str, Any]] = []
+    for group in scoped:
+        if filter_type == "has_derivatives":
+            if len(group["children"]) == 0:
+                continue
+        elif filter_type in ("contrast_b", "pixel_bead"):
+            members = [group["root"]] + group["children"]
+            if not any(m["derivative_type"] == filter_type for m in members):
+                continue
+        filtered.append(group)
+
+    total_groups = len(filtered)
+    total_pages = (total_groups + page_size - 1) // page_size if total_groups > 0 else 0
+    start = (page - 1) * page_size
+    paged = filtered[start : start + page_size] if start < total_groups else []
+
+    return {
+        "status": "success",
+        "page": page,
+        "page_size": page_size,
+        "total_groups": total_groups,
+        "total_pages": total_pages,
+        "available_dates": available_dates,
+        "stats": stats,
+        "groups": paged,
+    }
+
+
+@app.get("/api/gallery/meta/{date_folder}/{filename}")
+def get_gallery_meta(date_folder: str, filename: str):
+    """只读读取同 stem 的 .json 侧车；不接受任意文件名拼 .json。"""
+    _gallery_image_path(date_folder, filename)
+    stem = os.path.splitext(filename)[0]
+    meta_path = os.path.join(_gallery_output_root(), date_folder, f"{stem}.json")
+    if not os.path.isfile(meta_path):
+        raise HTTPException(status_code=404, detail="归档侧车不存在")
+    try:
+        with open(meta_path, "r", encoding="utf-8") as f:
+            record = json.load(f)
+    except Exception as exc:
+        logger.warning("Gallery meta unreadable %s: %s", meta_path, exc)
+        raise HTTPException(status_code=404, detail="归档侧车不可读")
+    return {"status": "success", "record": record}
+
+
+@app.get("/api/gallery/media/{date_folder}/{filename}")
+def get_gallery_media(date_folder: str, filename: str):
+    """只读回源成品图（仅图片后缀，禁止任何写入 / 删除）。"""
+    path = _gallery_image_path(date_folder, filename)
+    ext = os.path.splitext(filename)[1].lstrip(".").lower()
+    media_type = GALLERY_MEDIA_TYPES.get(ext, "application/octet-stream")
+    return FileResponse(
+        path,
+        media_type=media_type,
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
 @app.get("/api/init")
 def get_global_config():
     return load_json("global.json")
