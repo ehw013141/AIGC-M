@@ -28,6 +28,7 @@ import {
   type CaptureMode,
 } from "./prompt/builders/photography/engine"
 import type { AssetManagerDomain } from "./components/AssetManagerModal.vue"
+import type { FacePersona } from "./components/FaceVaultView.vue"
 import type { GroupedAssetGroup, GroupedAssetSlotKey } from "./components/GroupedAssetView.vue"
 import ActivityRail from "./components/ActivityRail.vue"
 import LibraryView from "./components/LibraryView.vue"
@@ -393,6 +394,15 @@ const hasSlotValues = computed(() => ({
 }))
 
 const assetManagerDomain = ref<AssetManagerDomain>("wardrobe")
+
+// ==================== 脸模人设库（全局唯一数据源） ====================
+const facePersonas = ref<FacePersona[]>([])
+const faceVaultOpen = ref(false)
+const activeFaceId = ref("")
+const activeFaceName = ref("")
+const faceLoading = ref(false)
+/** 全屏资产中心「脸模人设」页的载入失败/繁忙拦截提示：studio 里的提示条在资产中心不可见，故独立透传 */
+const faceActionError = ref("")
 
 // 右柏入口：直接切到全屏资产中心视图并定位到当前 Tab 对应域
 const openAssetManagerForCurrentTab = () => {
@@ -1368,6 +1378,7 @@ onMounted(async () => {
   window.addEventListener("keydown", handleGlobalKeydown)
   window.addEventListener("mousedown", handleGlobalClickOutside)
   fetchContrastBPresets()
+  fetchFacePersonas()
   try {
     const initRes = await fetch(`${API_BASE}/api/init`)
     globalConfig.value = await initRes.json()
@@ -2046,6 +2057,112 @@ const handleGalleryLoadToCanvas = async (item: GalleryItem, record: any) => {
 watch(derivativeFilename, (next, prev) => {
   if (next && next !== prev) galleryRefreshKey.value++
 })
+
+// ==================== 脸模人设：拉取 / 载入 / 打开人设库 ====================
+// mutation 返回的 faces 已是权威快照，直接落地；无入参时才回源 GET
+const fetchFacePersonas = async (list?: FacePersona[]) => {
+  if (Array.isArray(list)) {
+    facePersonas.value = list
+  } else {
+    try {
+      const res = await fetch(`${API_BASE}/api/faces`)
+      const data = await res.json()
+      if (data?.status === "success" && Array.isArray(data.faces)) {
+        facePersonas.value = data.faces
+      }
+    } catch {
+      // 人设库不可用时静默降级，不打断主流程
+    }
+  }
+  // 当前激活的人设已不在最新列表中（被删除）→ 清空左栏残留的人设名
+  if (activeFaceId.value && !facePersonas.value.some((f) => f.id === activeFaceId.value)) {
+    activeFaceId.value = ""
+    activeFaceName.value = ""
+  } else if (activeFaceId.value) {
+    // 仍存在 → 同步最新名字（修复人设改名后 04 标题栏显示旧名）
+    const matched = facePersonas.value.find((f) => f.id === activeFaceId.value)
+    if (matched) activeFaceName.value = matched.name
+  }
+}
+
+// 一键把人设载入为当前锁脸垫图（全部垫图必须转成 Data URI，火山方舟侧无法访问本机相对地址）
+const handleLoadFacePersona = async (face: FacePersona) => {
+  if (!face || faceLoading.value) return
+  if (isRenderBusy()) {
+    faceActionError.value = "当前有生成任务在跑，稍后再载入人设"
+    showImportReplayMsg("⚠️ 当前有生成任务在跑，稍后再载入人设")
+    return
+  }
+  faceLoading.value = true
+  try {
+    const urls: string[] = []
+    const mediaUrls = Array.isArray(face.media_urls) ? face.media_urls : []
+    for (const mediaUrl of mediaUrls) {
+      try {
+        urls.push(await mediaUrlToDataUri(mediaUrl))
+      } catch {
+        // 单张回源失败 → 继续尝试其余垫图
+      }
+    }
+    if (urls.length === 0) {
+      // 全部转 Data URI 失败 → 直接中止，不再拼 /api/faces/images/ 本地兜底（火山方舟侧取不到）
+      const msg =
+        mediaUrls.length === 0
+          ? "该人设没有可用垫图，请到人设库补一张"
+          : "人设垫图读取失败，请到人设库补图或重新上传"
+      faceActionError.value = msg
+      showImportReplayMsg(`⚠️ ${msg}`)
+      return
+    }
+    refImages.value = urls.slice(0, 10)
+    isUsingCompiled.value = false
+    activeFaceId.value = face.id
+    activeFaceName.value = face.name
+    if (face.default_unlock_hairstyle) {
+      formState.unlock_hairstyle = true
+    }
+    faceVaultOpen.value = false
+    activeView.value = "studio"
+    faceActionError.value = ""
+    showImportReplayMsg(`✅ 已载入人设「${face.name}」（${refImages.value.length} 张垫图）`)
+  } finally {
+    faceLoading.value = false
+  }
+}
+
+// 左栏「管理人设库」→ 直接进全屏资产中心的人设域
+const openFaceLibrary = () => {
+  faceVaultOpen.value = false
+  // 进入资产中心时清空上一轮的载入失败提示，避免残留红条
+  faceActionError.value = ""
+  assetManagerDomain.value = "face"
+  activeView.value = "asset"
+}
+
+// 垫图被清空时解绑当前人设，避免栏头显示过期的人设名
+watch(
+  () => refImages.value.length,
+  (n) => {
+    if (!n) {
+      activeFaceId.value = ""
+      activeFaceName.value = ""
+    }
+  }
+)
+
+// 左栏浮层互斥：人设库浮层 / 全局下拉 / 拟真痕迹浮层同一时刻只开一个
+watch(faceVaultOpen, (open) => {
+  if (!open) return
+  // 注意：openDropdownKey 是 string | null，沿用现有 null 表示「无下拉」
+  if (openDropdownKey.value !== null) openDropdownKey.value = null
+  if (tracesPopoverOpen.value) tracesPopoverOpen.value = false
+})
+
+watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
+  // 只在确实打开某个浮层时才动作，避免与上一个 watch 互相触发死循环
+  if (key === null && !traces) return
+  if (faceVaultOpen.value) faceVaultOpen.value = false
+})
 </script>
 
 <template>
@@ -2084,6 +2201,11 @@ watch(derivativeFilename, (next, prev) => {
           :traces-open="tracesPopoverOpen"
           :traces-preview-text="tracesPreviewText"
           :values="(formState as any)"
+          :face-vault-open="faceVaultOpen"
+          :faces="facePersonas"
+          :active-face-id="activeFaceId"
+          :active-face-name="activeFaceName"
+          :api-base="API_BASE"
           @update:open-dropdown-key="handleOpenDropdownKey"
           @update-field="(key, val) => formState[key] = val"
           @select-option="selectRegularOption"
@@ -2094,6 +2216,11 @@ watch(derivativeFilename, (next, prev) => {
           @toggle-traces="toggleTracesPopover"
           @close-traces="tracesPopoverOpen = false"
           @update-traces="updateEnvironmentalTraces"
+          @toggle-face-vault="faceVaultOpen = !faceVaultOpen"
+          @close-face-vault="faceVaultOpen = false"
+          @load-face="handleLoadFacePersona"
+          @faces-updated="fetchFacePersonas"
+          @open-face-library="openFaceLibrary"
         />
 
         <!-- ==================== 中栏：全高沉浸渲染画布 + 提示词灵动岛 + 底部信息操作条 ==================== -->
@@ -2249,17 +2376,24 @@ watch(derivativeFilename, (next, prev) => {
           :catalog="wardrobeCatalog" :initial-domain="assetManagerDomain" :initial-slot="activeWardrobeSubSlot"
           :worn-id-map="wornWardrobeIdMap" :grouped-slots="slotGroupsMap"
           :selected-grouped-values="selectedGroupedValuesForManager" @close="activeView = 'studio'"
+          :faces="facePersonas" :active-face-id="activeFaceId"
+          :face-action-error="faceActionError"
           @catalog-updated="handleAssetCatalogUpdated" @equip-item="handleModalEquipItem"
           @open-ai-deconstruct="handleOpenAiFromManager" @apply-outfit="applyOutfitPreset"
           @open-save-outfit="activeView = 'studio'; formState.wardrobe_mode = 'modular'; activeVisualSlot = 'clothing'; nextTick(() => rightPanelRef?.openQuickSaveOutfit())"
           @grouped-updated="handleGroupedAssetUpdated" @select-grouped-item="handleSelectGroupedFromManager"
-          @open-ai-scene="openDeconstructModal('scene')" />
+          @open-ai-scene="openDeconstructModal('scene')"
+          @faces-updated="fetchFacePersonas"
+          @contrast-updated="fetchContrastBPresets"
+          @load-face="handleLoadFacePersona"
+          @clear-face-action-error="faceActionError = ''" />
 
         <!-- ==================== 全屏作品库（父原图 + 衍生谱系） ==================== -->
         <GalleryView v-if="activeView === 'gallery'" :api-base="API_BASE" :refresh-key="galleryRefreshKey"
           :action-error="galleryActionError" :action-busy="galleryActionBusy"
           @close="activeView = 'studio'" @preview="handleGalleryPreview"
-          @apply-params="handleGalleryApplyParams" @load-to-canvas="handleGalleryLoadToCanvas" />
+          @apply-params="handleGalleryApplyParams" @load-to-canvas="handleGalleryLoadToCanvas"
+          @clear-action-error="galleryActionError = ''" />
       </div>
     </div>
 

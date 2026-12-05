@@ -7,6 +7,7 @@ import os
 import re
 import secrets
 import struct
+import uuid
 import zlib
 from contextlib import asynccontextmanager
 from typing import Any, Dict, List, Literal, Optional, Tuple
@@ -40,6 +41,7 @@ try:
         deconstruct_scene_asset,
         deconstruct_wardrobe_image,
         deconstruct_wardrobe_item,
+        _scan_contrast_b_forbidden,
         generate_xhs_copy,
     )
 except ImportError:
@@ -56,6 +58,7 @@ except ImportError:
         deconstruct_scene_asset,
         deconstruct_wardrobe_image,
         deconstruct_wardrobe_item,
+        _scan_contrast_b_forbidden,
         generate_xhs_copy,
     )
 
@@ -64,6 +67,8 @@ PROJECT_ROOT = os.path.dirname(BASE_DIR)
 DATA_ROOT = os.path.join(BASE_DIR, "data")
 PUBLIC_DIR = os.path.join(PROJECT_ROOT, "public")
 OUTPUT_DIR = os.path.join(PROJECT_ROOT, "output")
+# 人脸人设库根目录（原图 images/ + 元数据 faces.json）；仅在函数内按模块级变量解析，便于测试 monkeypatch
+FACES_DIR = os.path.join(DATA_ROOT, "faces")
 
 # 火山方舟官方 API 默认根地址（文档：https://ark.cn-beijing.volces.com/api/v3/images/generations）
 DEFAULT_ARK_BASE_URL = "https://ark.cn-beijing.volces.com"
@@ -1714,12 +1719,16 @@ async def prior_arbitrate_endpoint(req: WardrobeArbitrateRequest):
     return res
 
 
-@app.get("/api/contrast-b/presets")
-def get_contrast_b_presets():
-    raw = load_json("assets/photography/contrast_b.json")
-    if raw is None:
-        return {"status": "error", "message": "contrast_b.json 缺失", "tabs": []}
+CONTRAST_B_PRESETS_REL = "assets/photography/contrast_b.json"
+CONTRAST_B_TAB_KEYS: Tuple[str, ...] = ("eat", "travel", "live")
 
+
+def _contrast_b_presets_path() -> str:
+    """运行时按模块级 DATA_ROOT 拼路径，便于离线测试 monkeypatch。"""
+    return os.path.join(DATA_ROOT, CONTRAST_B_PRESETS_REL)
+
+
+def _normalize_contrast_b_tabs(raw: Any) -> List[Dict[str, Any]]:
     tabs: List[Dict[str, Any]] = []
     if isinstance(raw, list):
         for tab in raw:
@@ -1755,7 +1764,247 @@ def get_contrast_b_presets():
             if not clean_options:
                 continue
             tabs.append({"tab": tab_key.strip(), "label": tab_label, "options": clean_options})
-    return {"status": "success", "tabs": tabs}
+    return tabs
+
+
+def _read_contrast_b_presets_raw() -> List[Dict[str, Any]]:
+    raw = load_json(CONTRAST_B_PRESETS_REL)
+    if not isinstance(raw, list):
+        raise HTTPException(status_code=400, detail="反差母版数据文件缺失或格式异常，无法写入")
+    return raw
+
+
+def _save_contrast_b_presets_raw(raw: List[Dict[str, Any]]) -> None:
+    path = _contrast_b_presets_path()
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    tmp_path = f"{path}.tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(raw, f, ensure_ascii=False, indent=2)
+    os.replace(tmp_path, path)
+
+
+def _locate_contrast_b_option(raw: List[Any], option_id: str) -> Tuple[Optional[Dict[str, Any]], Optional[List[Any]], int]:
+    target = (option_id or "").strip()
+    if not target:
+        return None, None, -1
+    for tab in raw:
+        if not isinstance(tab, dict):
+            continue
+        options = tab.get("options")
+        if not isinstance(options, list):
+            continue
+        for idx, opt in enumerate(options):
+            if isinstance(opt, dict) and str(opt.get("id") or "").strip() == target:
+                return tab, options, idx
+    return None, None, -1
+
+
+def _find_contrast_b_tab(raw: List[Any], tab_key: str) -> Optional[Dict[str, Any]]:
+    for tab in raw:
+        if isinstance(tab, dict) and str(tab.get("tab") or "").strip() == tab_key:
+            if isinstance(tab.get("options"), list):
+                return tab
+    return None
+
+
+def _assert_unique_contrast_b_ids(raw: List[Any]) -> None:
+    seen: set = set()
+    dups: set = set()
+    for tab in raw:
+        if not isinstance(tab, dict):
+            continue
+        options = tab.get("options")
+        if not isinstance(options, list):
+            continue
+        for opt in options:
+            if not isinstance(opt, dict):
+                continue
+            opt_id = str(opt.get("id") or "").strip()
+            if not opt_id:
+                continue
+            if opt_id in seen:
+                dups.add(opt_id)
+            seen.add(opt_id)
+    if dups:
+        raise HTTPException(
+            status_code=400,
+            detail="母版 ID 重复：{}，已阻止写入".format("、".join(sorted(dups))),
+        )
+
+
+def _forbidden_hit_label(pattern: str) -> str:
+    """把命中项的正则写法还原成可读词，便于前端直接展示。"""
+    return str(pattern or "").replace("\\b", "").strip() or str(pattern or "")
+
+
+def _reject_contrast_b_forbidden_text(*parts: Optional[str]) -> None:
+    text = " ".join(str(p or "").strip() for p in parts if str(p or "").strip())
+    hits = _scan_contrast_b_forbidden(text)
+    if hits:
+        raise HTTPException(
+            status_code=400,
+            detail=f"母版内容命中高危词：{_forbidden_hit_label(hits[0])}",
+        )
+
+
+def _clean_contrast_b_label(raw: Optional[str]) -> str:
+    label = str(raw or "").strip()
+    if not label:
+        raise HTTPException(status_code=400, detail="母版标题不能为空")
+    if len(label) > 24:
+        raise HTTPException(status_code=400, detail="母版标题最多 24 个字")
+    return label
+
+
+def _clean_contrast_b_value(raw: Optional[str]) -> str:
+    value = str(raw or "").strip()
+    if not value:
+        raise HTTPException(status_code=400, detail="母版内容不能为空")
+    return value
+
+
+def _clean_contrast_b_desc(raw: Optional[str]) -> str:
+    desc = str(raw or "").strip()
+    if len(desc) > 80:
+        raise HTTPException(status_code=400, detail="母版说明最多 80 个字")
+    return desc
+
+
+def _new_contrast_b_option_id(tab_key: str, raw: List[Any]) -> str:
+    used: set = set()
+    for tab in raw:
+        if not isinstance(tab, dict):
+            continue
+        for opt in tab.get("options") or []:
+            if isinstance(opt, dict):
+                used.add(str(opt.get("id") or "").strip())
+    for _ in range(50):
+        candidate = f"cb_{tab_key}_{secrets.token_hex(3)}"
+        if candidate not in used:
+            return candidate
+    raise HTTPException(status_code=500, detail="母版 ID 生成失败，请重试")
+
+
+class CreateContrastBPresetRequest(BaseModel):
+    tab: Optional[str] = None
+    label: Optional[str] = None
+    value: Optional[str] = None
+    desc: Optional[str] = None
+
+
+class UpdateContrastBPresetRequest(BaseModel):
+    tab: Optional[str] = None
+    label: Optional[str] = None
+    value: Optional[str] = None
+    desc: Optional[str] = None
+
+
+@app.get("/api/contrast-b/presets")
+def get_contrast_b_presets():
+    raw = load_json(CONTRAST_B_PRESETS_REL)
+    if raw is None:
+        return {"status": "error", "message": "contrast_b.json 缺失", "tabs": []}
+
+    return {"status": "success", "tabs": _normalize_contrast_b_tabs(raw)}
+
+
+@app.post("/api/contrast-b/presets")
+def create_contrast_b_preset(req: CreateContrastBPresetRequest):
+    tab_key = str(req.tab or "").strip()
+    if tab_key not in CONTRAST_B_TAB_KEYS:
+        raise HTTPException(status_code=400, detail="母版分类仅支持 eat / travel / live")
+    label = _clean_contrast_b_label(req.label)
+    value = _clean_contrast_b_value(req.value)
+    desc = _clean_contrast_b_desc(req.desc)
+    _reject_contrast_b_forbidden_text(label, value, desc)
+
+    raw = _read_contrast_b_presets_raw()
+    tab = _find_contrast_b_tab(raw, tab_key)
+    if tab is None:
+        raise HTTPException(status_code=400, detail=f"目标分类不存在：{tab_key}")
+
+    option_id = _new_contrast_b_option_id(tab_key, raw)
+    option: Dict[str, str] = {"id": option_id, "label": label, "value": value}
+    if desc:
+        option["desc"] = desc
+    tab["options"].append(option)
+
+    _assert_unique_contrast_b_ids(raw)
+    _save_contrast_b_presets_raw(raw)
+    return {
+        "status": "success",
+        "option_id": option_id,
+        "tabs": _normalize_contrast_b_tabs(raw),
+    }
+
+
+@app.put("/api/contrast-b/presets/{option_id}")
+def update_contrast_b_preset(option_id: str, req: UpdateContrastBPresetRequest):
+    label = _clean_contrast_b_label(req.label)
+    value = _clean_contrast_b_value(req.value)
+    desc = _clean_contrast_b_desc(req.desc)
+    _reject_contrast_b_forbidden_text(label, value, desc)
+
+    raw = _read_contrast_b_presets_raw()
+    tab, options, idx = _locate_contrast_b_option(raw, option_id)
+    if tab is None or options is None or idx < 0:
+        raise HTTPException(status_code=404, detail="未找到指定母版")
+
+    current_tab_key = str(tab.get("tab") or "").strip()
+    target_tab_key = str(req.tab or "").strip() or current_tab_key
+    if target_tab_key not in CONTRAST_B_TAB_KEYS:
+        raise HTTPException(status_code=400, detail="母版分类仅支持 eat / travel / live")
+
+    patch: Dict[str, str] = {"label": label, "value": value}
+    if desc:
+        patch["desc"] = desc
+
+    if target_tab_key == current_tab_key:
+        options[idx].update(patch)
+        if not desc:
+            options[idx].pop("desc", None)
+        option = options[idx]
+    else:
+        if len(options) <= 1:
+            raise HTTPException(status_code=400, detail="源分类至少保留 1 条母版")
+        target_tab = _find_contrast_b_tab(raw, target_tab_key)
+        if target_tab is None:
+            raise HTTPException(status_code=400, detail=f"目标分类不存在：{target_tab_key}")
+        option = dict(options[idx])
+        option.update(patch)
+        if not desc:
+            option.pop("desc", None)
+        options.pop(idx)
+        target_tab["options"].append(option)
+
+    _assert_unique_contrast_b_ids(raw)
+    _save_contrast_b_presets_raw(raw)
+    return {
+        "status": "success",
+        "option_id": str(option.get("id") or "").strip(),
+        "tabs": _normalize_contrast_b_tabs(raw),
+    }
+
+
+@app.delete("/api/contrast-b/presets/{option_id}")
+def delete_contrast_b_preset(option_id: str):
+    raw = _read_contrast_b_presets_raw()
+    tab, options, idx = _locate_contrast_b_option(raw, option_id)
+    if tab is None or options is None or idx < 0:
+        raise HTTPException(status_code=404, detail="未找到指定母版")
+    if len(options) <= 1:
+        raise HTTPException(status_code=400, detail="每个分类至少保留 1 条母版")
+
+    deleted = options.pop(idx)
+    _assert_unique_contrast_b_ids(raw)
+    _save_contrast_b_presets_raw(raw)
+    return {
+        "status": "success",
+        "deleted_id": str((deleted or {}).get("id") or "").strip(),
+        "tabs": _normalize_contrast_b_tabs(raw),
+    }
 
 
 @app.post("/api/prior/compile-contrast-b")
@@ -2714,6 +2963,378 @@ def manage_grouped_asset_groups(
 
     _save_grouped_asset(path, groups)
     return {"status": "success", "slot": slot_key, "groups": groups}
+
+# ============================================================
+# 人脸人设库（Face Profiles）
+# ============================================================
+
+FACES_DATA_VERSION = 1
+FACE_IMAGE_MAX_BYTES = 15 * 1024 * 1024
+FACE_IMAGE_MAX_COUNT = 5
+FACE_NAME_MAX_LEN = 32
+FACE_NOTE_MAX_LEN = 120
+FACE_TAGS_MAX_COUNT = 6
+FACE_TAG_MAX_LEN = 16
+FACE_IMAGE_FILENAME_RE = re.compile(r"[a-zA-Z0-9_.-]+\.(?:jpg|jpeg|png|webp)", re.IGNORECASE)
+FACE_IMAGE_EXT_BY_MIME = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
+
+
+def _faces_dir() -> str:
+    return FACES_DIR
+
+
+def _faces_images_dir() -> str:
+    return os.path.join(_faces_dir(), "images")
+
+
+def _faces_meta_path() -> str:
+    return os.path.join(_faces_dir(), "faces.json")
+
+
+def _safe_face_filename(name: Any) -> str:
+    s = os.path.basename(str(name or "").strip())
+    if FACE_IMAGE_FILENAME_RE.fullmatch(s):
+        return s
+    return ""
+
+
+def _face_image_url(filename: str) -> str:
+    return f"/api/faces/images/{filename}"
+
+
+def _resolve_face_image_path(filename: Any) -> str:
+    """文件名白名单 + realpath 前缀包含双重校验，防目录穿越。"""
+    safe_name = _safe_face_filename(filename)
+    if not safe_name:
+        raise HTTPException(status_code=400, detail="人脸图片文件名不合法")
+    images_dir = _faces_images_dir()
+    root = os.path.realpath(images_dir)
+    full_path = os.path.realpath(os.path.join(images_dir, safe_name))
+    try:
+        inside = os.path.commonpath([root, full_path]) == root
+    except ValueError:
+        inside = False
+    if not inside:
+        raise HTTPException(status_code=400, detail="人脸图片路径越界")
+    return full_path
+
+
+def _normalize_face_record(rec: Dict[str, Any]) -> Dict[str, Any]:
+    images: List[str] = []
+    for img in rec.get("images") or []:
+        s = _safe_face_filename(img)
+        if s and s not in images:
+            images.append(s)
+    tags: List[str] = []
+    for tag in rec.get("tags") or []:
+        t = str(tag or "").strip()[:FACE_TAG_MAX_LEN]
+        if t and t not in tags:
+            tags.append(t)
+    return {
+        "id": str(rec.get("id") or "").strip(),
+        "name": str(rec.get("name") or "").strip(),
+        "note": str(rec.get("note") or ""),
+        "tags": tags[:FACE_TAGS_MAX_COUNT],
+        "favorite": bool(rec.get("favorite")),
+        "images": images[:FACE_IMAGE_MAX_COUNT],
+        "default_unlock_hairstyle": bool(rec.get("default_unlock_hairstyle")),
+        "created_at": str(rec.get("created_at") or ""),
+        "updated_at": str(rec.get("updated_at") or ""),
+    }
+
+
+def _load_faces_data() -> Dict[str, Any]:
+    faces: List[Dict[str, Any]] = []
+    path = _faces_meta_path()
+    if os.path.isfile(path):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                raw = json.load(f)
+        except Exception:
+            raw = None
+        raw_faces = raw.get("faces") if isinstance(raw, dict) else raw
+        if isinstance(raw_faces, list):
+            faces = [_normalize_face_record(x) for x in raw_faces if isinstance(x, dict)]
+    faces = [f for f in faces if f.get("id")]
+    return {"version": FACES_DATA_VERSION, "faces": faces}
+
+
+def _save_faces_data(data: Dict[str, Any]) -> None:
+    faces_dir = _faces_dir()
+    os.makedirs(faces_dir, exist_ok=True)
+    path = _faces_meta_path()
+    tmp_path = f"{path}.tmp"
+    payload = {"version": FACES_DATA_VERSION, "faces": data.get("faces") or []}
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+    os.replace(tmp_path, path)
+
+
+def _face_public(face: Dict[str, Any]) -> Dict[str, Any]:
+    images = [s for s in (_safe_face_filename(x) for x in (face.get("images") or [])) if s]
+    return {
+        "id": face.get("id") or "",
+        "name": face.get("name") or "",
+        "note": face.get("note") or "",
+        "tags": list(face.get("tags") or []),
+        "favorite": bool(face.get("favorite")),
+        "images": images,
+        "media_urls": [_face_image_url(fn) for fn in images],
+        "default_unlock_hairstyle": bool(face.get("default_unlock_hairstyle")),
+        "created_at": face.get("created_at") or "",
+        "updated_at": face.get("updated_at") or "",
+    }
+
+
+def _sorted_public_faces(data: Dict[str, Any]) -> List[Dict[str, Any]]:
+    items = [_face_public(f) for f in data.get("faces") or []]
+    items.sort(key=lambda f: f.get("updated_at") or "", reverse=True)
+    items.sort(key=lambda f: bool(f.get("favorite")), reverse=True)
+    return items
+
+
+def _cleanup_orphan_face_images(data: Dict[str, Any], only: Optional[set] = None) -> None:
+    """删除 images/ 下未被任何 face.images 引用的合法文件名文件；异常静默忽略。
+
+    only 不为 None 时只在该集合内挑候选文件，即只删「曾经被某条人设引用、现在
+    已不再被任何 face 引用」的图；已上传但还没写进 faces.json 的草稿图因此永不被
+    误删。only 为 None 时保持原全盘扫描语义（供无引用调用点使用）。
+    """
+    images_dir = _faces_images_dir()
+    if not os.path.isdir(images_dir):
+        return
+    in_use: set = set()
+    for face in data.get("faces") or []:
+        if not isinstance(face, dict):
+            continue
+        for img in face.get("images") or []:
+            s = _safe_face_filename(img)
+            if s:
+                in_use.add(s)
+    if only is None:
+        try:
+            raw_candidates = os.listdir(images_dir)
+        except OSError:
+            return
+    else:
+        raw_candidates = list(only)
+    for fname in [s for s in (_safe_face_filename(x) for x in raw_candidates) if s]:
+        if fname in in_use:
+            continue
+        try:
+            fp = os.path.join(images_dir, fname)
+            if os.path.isfile(fp):
+                os.remove(fp)
+        except OSError:
+            pass
+
+
+def _clean_face_name(raw: Optional[str]) -> str:
+    name = str(raw or "").strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="人设名称不能为空")
+    if len(name) > FACE_NAME_MAX_LEN:
+        raise HTTPException(status_code=400, detail=f"人设名称最多 {FACE_NAME_MAX_LEN} 个字")
+    return name
+
+
+def _clean_face_note(raw: Optional[str]) -> str:
+    note = str(raw or "").strip()
+    if len(note) > FACE_NOTE_MAX_LEN:
+        raise HTTPException(status_code=400, detail=f"人设备注最多 {FACE_NOTE_MAX_LEN} 个字")
+    return note
+
+
+def _clean_face_tags(raw: Optional[List[str]]) -> List[str]:
+    if raw is None:
+        return []
+    if not isinstance(raw, list):
+        raise HTTPException(status_code=400, detail="人设标签必须是字符串数组")
+    tags: List[str] = []
+    for tag in raw:
+        t = str(tag or "").strip()
+        if t and t not in tags:
+            tags.append(t[:FACE_TAG_MAX_LEN])
+    if len(tags) > FACE_TAGS_MAX_COUNT:
+        raise HTTPException(status_code=400, detail=f"人设标签最多 {FACE_TAGS_MAX_COUNT} 个")
+    return tags
+
+
+def _validate_face_images(raw: Any) -> List[str]:
+    if not isinstance(raw, list):
+        raise HTTPException(status_code=400, detail="请至少上传 1 张人脸图片")
+    cleaned: List[str] = []
+    for img in raw:
+        s = _safe_face_filename(img)
+        if not s:
+            raise HTTPException(status_code=400, detail="人脸图片文件名不合法")
+        if s in cleaned:
+            continue
+        cleaned.append(s)
+    if not cleaned:
+        raise HTTPException(status_code=400, detail="请至少上传 1 张人脸图片")
+    if len(cleaned) > FACE_IMAGE_MAX_COUNT:
+        raise HTTPException(status_code=400, detail=f"人脸图片最多 {FACE_IMAGE_MAX_COUNT} 张")
+    for s in cleaned:
+        if not os.path.isfile(_resolve_face_image_path(s)):
+            raise HTTPException(status_code=400, detail="人脸图片不存在，请重新上传")
+    return cleaned
+
+
+class UploadFaceImageRequest(BaseModel):
+    image_data_url: Optional[str] = None
+
+
+class CreateFaceRequest(BaseModel):
+    name: Optional[str] = None
+    images: Optional[List[str]] = None
+    note: Optional[str] = None
+    tags: Optional[List[str]] = None
+    favorite: Optional[bool] = None
+    default_unlock_hairstyle: Optional[bool] = None
+
+
+class UpdateFaceRequest(BaseModel):
+    name: Optional[str] = None
+    images: Optional[List[str]] = None
+    note: Optional[str] = None
+    tags: Optional[List[str]] = None
+    favorite: Optional[bool] = None
+    default_unlock_hairstyle: Optional[bool] = None
+
+
+@app.get("/api/faces")
+def list_faces():
+    data = _load_faces_data()
+    return {"status": "success", "faces": _sorted_public_faces(data)}
+
+
+@app.post("/api/faces/images")
+def upload_face_image(req: UploadFaceImageRequest):
+    raw_url = str(req.image_data_url or "").strip()
+    if not raw_url:
+        raise HTTPException(status_code=400, detail="人脸图片数据不能为空")
+    if not (raw_url.startswith("data:") and ";base64," in raw_url):
+        raise HTTPException(status_code=400, detail="人脸图片数据必须是 base64 Data URL")
+
+    mime, clean_b64 = sniff_image_mime(raw_url)
+    ext = FACE_IMAGE_EXT_BY_MIME.get((mime or "").lower())
+    if not ext:
+        raise HTTPException(status_code=400, detail="仅支持 JPG / PNG / WebP 人脸图片")
+    try:
+        img_bytes = base64.b64decode(clean_b64)
+    except Exception:
+        raise HTTPException(status_code=400, detail="人脸图片 Base64 解码失败")
+    if not img_bytes:
+        raise HTTPException(status_code=400, detail="人脸图片数据为空")
+    if len(img_bytes) > FACE_IMAGE_MAX_BYTES:
+        raise HTTPException(status_code=413, detail="人脸图片体积超过 15MB 上限")
+
+    images_dir = _faces_images_dir()
+    os.makedirs(images_dir, exist_ok=True)
+    filename = f"face_{uuid.uuid4().hex[:8]}.{ext}"
+    with open(os.path.join(images_dir, filename), "wb") as f:
+        f.write(img_bytes)
+    return {"status": "success", "filename": filename, "url": _face_image_url(filename)}
+
+
+@app.get("/api/faces/images/{filename}")
+def get_face_image(filename: str):
+    full_path = _resolve_face_image_path(filename)
+    if not os.path.isfile(full_path):
+        raise HTTPException(status_code=404, detail="人脸图片不存在")
+    return FileResponse(full_path, headers={"Cache-Control": "public, max-age=86400"})
+
+
+@app.post("/api/faces")
+def create_face(req: CreateFaceRequest):
+    data = _load_faces_data()
+    name = _clean_face_name(req.name)
+    images = _validate_face_images(req.images)
+    note = _clean_face_note(req.note)
+    tags = _clean_face_tags(req.tags)
+
+    existing = {f.get("id") for f in data["faces"]}
+    face_id = f"face_{uuid.uuid4().hex[:8]}"
+    while face_id in existing:
+        face_id = f"face_{uuid.uuid4().hex[:8]}"
+
+    now = datetime.now().isoformat(timespec="seconds")
+    face: Dict[str, Any] = {
+        "id": face_id,
+        "name": name,
+        "note": note,
+        "tags": tags,
+        "favorite": bool(req.favorite),
+        "images": images,
+        "default_unlock_hairstyle": bool(req.default_unlock_hairstyle),
+        "created_at": now,
+        "updated_at": now,
+    }
+    data["faces"].append(face)
+    _save_faces_data(data)
+    return {
+        "status": "success",
+        "face": _face_public(face),
+        "faces": _sorted_public_faces(data),
+    }
+
+
+@app.put("/api/faces/{face_id}")
+def update_face(face_id: str, req: UpdateFaceRequest):
+    data = _load_faces_data()
+    target = next((f for f in data["faces"] if f.get("id") == face_id), None)
+    if target is None:
+        raise HTTPException(status_code=404, detail="未找到指定人脸人设")
+
+    # 记录更新前该人设引用的图片，用于保存后只清理「本条人设曾引用、现已不引用」的孤儿图
+    old_images = set(target.get("images") or [])
+    provided = getattr(req, "model_fields_set", None) or set()
+    if "name" in provided:
+        target["name"] = _clean_face_name(req.name)
+    if "images" in provided:
+        target["images"] = _validate_face_images(req.images)
+    if "note" in provided:
+        target["note"] = _clean_face_note(req.note)
+    if "tags" in provided:
+        target["tags"] = _clean_face_tags(req.tags)
+    if "favorite" in provided:
+        target["favorite"] = bool(req.favorite)
+    if "default_unlock_hairstyle" in provided:
+        target["default_unlock_hairstyle"] = bool(req.default_unlock_hairstyle)
+
+    target["updated_at"] = datetime.now().isoformat(timespec="seconds")
+    _save_faces_data(data)
+    _cleanup_orphan_face_images(data, only=old_images - set(target.get("images") or []))
+    return {
+        "status": "success",
+        "face": _face_public(target),
+        "faces": _sorted_public_faces(data),
+    }
+
+
+@app.delete("/api/faces/{face_id}")
+def delete_face(face_id: str):
+    data = _load_faces_data()
+    kept = [f for f in data["faces"] if f.get("id") != face_id]
+    if len(kept) == len(data["faces"]):
+        raise HTTPException(status_code=404, detail="未找到指定人脸人设")
+
+    # 只清理被删这条人设自己的图片，不触碰草稿图/其他人设的图
+    removed_images = set()
+    for f in data["faces"]:
+        if f.get("id") == face_id:
+            removed_images = set(f.get("images") or [])
+            break
+    data["faces"] = kept
+    _save_faces_data(data)
+    _cleanup_orphan_face_images(data, only=removed_images)
+    return {
+        "status": "success",
+        "deleted_id": face_id,
+        "faces": _sorted_public_faces(data),
+    }
+
 
 if os.path.exists(PUBLIC_DIR) and os.path.isfile(os.path.join(PUBLIC_DIR, "index.html")):
     assets_dir = os.path.join(PUBLIC_DIR, "assets")

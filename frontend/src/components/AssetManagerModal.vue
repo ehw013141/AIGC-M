@@ -10,10 +10,12 @@ import GroupedAssetView, {
   type GroupedAssetGroup,
   type GroupedAssetSlotKey,
 } from "./GroupedAssetView.vue"
+import FaceVaultView, { type FacePersona } from "./FaceVaultView.vue"
+import ContrastPresetView from "./ContrastPresetView.vue"
 
-export type AssetManagerDomain = "wardrobe" | GroupedAssetSlotKey
+export type AssetManagerDomain = "wardrobe" | GroupedAssetSlotKey | "face" | "contrast"
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   open: boolean
   apiBase: string
   styleId: string
@@ -25,7 +27,16 @@ const props = defineProps<{
   selectedGroupedValues: Record<GroupedAssetSlotKey, string>
   /** modal = 居中弹窗（默认）；workspace = 全屏视图，由 LibraryView 复用 */
   displayMode?: "modal" | "workspace"
-}>()
+  /** 脸模人设列表（由 App.vue 集中托管） */
+  faces?: FacePersona[]
+  /** 当前画布已绑定的脸模人设 id */
+  activeFaceId?: string
+  /** 脸模人设载入失败/繁忙拦截提示（App.vue → LibraryView → 此处 → FaceVaultView） */
+  faceActionError?: string
+}>(), {
+  faces: () => [],
+  faceActionError: "",
+})
 
 const emit = defineEmits<{
   (e: "close"): void
@@ -51,6 +62,10 @@ const emit = defineEmits<{
   ): void
   (e: "select-grouped-item", payload: { slotKey: GroupedAssetSlotKey; value: string }): void
   (e: "open-ai-scene"): void
+  (e: "faces-updated", faces?: FacePersona[]): void
+  (e: "contrast-updated"): void
+  (e: "load-face", face: FacePersona): void
+  (e: "clear-face-action-error"): void
 }>()
 
 // 全屏视图下没有遮罩层，点击空白不关闭（关闭入口只有右上 ×）
@@ -64,9 +79,22 @@ const DOMAIN_TABS: Array<{ key: AssetManagerDomain; label: string }> = [
   { key: "clothing", label: "👗 主题套装" },
   { key: "pose", label: "💃 姿态动作" },
   { key: "scene", label: "🏞️ 环境场景" },
+  { key: "face", label: "👤 脸模人设" },
+  { key: "contrast", label: "⚡️ 反差母版" },
 ]
 
 const activeDomain = ref<AssetManagerDomain>("wardrobe")
+
+/** 只有 wardrobe 之外的分组槽位才渲染 GroupedAssetView */
+const isGroupedDomain = computed(
+  (): boolean => activeDomain.value !== "wardrobe" && activeDomain.value !== "face" && activeDomain.value !== "contrast"
+)
+/** GroupedAssetView 需要一个确定的槽位键（face / contrast 分支下不会用到） */
+const activeGroupedSlot = computed<GroupedAssetSlotKey>(() => {
+  const key = activeDomain.value
+  if (key === "clothing" || key === "pose" || key === "scene") return key
+  return "clothing"
+})
 
 const SLOT_TABS: Array<{ key: WardrobeSlotKey; label: string }> = [
   { key: "inner_top", label: "内搭上装" },
@@ -895,7 +923,7 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
     <div v-if="open" :class="displayMode === 'workspace' ? 'am-workspace' : 'am-backdrop'"
       @click.self="onBackdropClick">
       <div class="am-modal" :class="{ 'is-workspace': displayMode === 'workspace' }" @click.stop>
-        <!-- 顶部栏（全域 4 域切换） -->
+        <!-- 顶部栏（全域 6 域切换） -->
         <header class="am-header">
           <div class="am-title-group">
             <span class="am-title">📁 全域视觉资产库</span>
@@ -929,11 +957,21 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
           </div>
         </header>
 
+        <!-- 分支 0：脸模人设库（自带抽屉与 CRUD） -->
+        <FaceVaultView v-if="activeDomain === 'face'" :api-base="apiBase" :faces="faces"
+          :active-face-id="activeFaceId" :face-action-error="faceActionError"
+          @faces-updated="emit('faces-updated', $event)" @load-face="emit('load-face', $event)"
+          @clear-face-action-error="emit('clear-face-action-error')" />
+
+        <!-- 分支 0'：反差母版库（自带抽屉与 CRUD） -->
+        <ContrastPresetView v-else-if="activeDomain === 'contrast'" :api-base="apiBase"
+          @contrast-updated="emit('contrast-updated')" />
+
         <!-- 分支 1：全域分组资产（主题套装 / 姿态动作 / 环境场景） -->
-        <GroupedAssetView v-if="activeDomain !== 'wardrobe'" :api-base="apiBase" :style-id="styleId"
-          :slot-key="activeDomain" :groups="groupedSlots[activeDomain] || []"
+        <GroupedAssetView v-else-if="isGroupedDomain" :api-base="apiBase" :style-id="styleId"
+          :slot-key="activeGroupedSlot" :groups="groupedSlots[activeGroupedSlot] || []"
           :scene-groups="groupedSlots.scene || []"
-          :selected-value="selectedGroupedValues[activeDomain] || ''" @groups-updated="emit('grouped-updated', $event)"
+          :selected-value="selectedGroupedValues[activeGroupedSlot] || ''" @groups-updated="emit('grouped-updated', $event)"
           @select-item="emit('select-grouped-item', $event)" @open-ai-scene="emit('open-ai-scene')" />
 
         <!-- 分支 2：原有纸娃娃衣柜与套装预设 -->
@@ -1494,6 +1532,9 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
   display: flex;
   align-items: center;
   gap: 8px;
+  /* 6 个域胶囊 + 右侧操作，防止挤压标题 */
+  min-width: 320px;
+  justify-content: flex-end;
 }
 
 .am-btn {
@@ -2259,23 +2300,28 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
 .am-domain-pills {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   padding: 3px;
   border-radius: 10px;
   background: rgba(18, 24, 38, 0.85);
   border: 1px solid rgba(226, 232, 240, 0.12);
+  flex-wrap: nowrap;
+  /* 6 个域必须一行放下，不允许滚动截断 */
+  overflow: visible;
+  flex-shrink: 0;
 }
 
 .am-domain-pill {
-  padding: 4px 10px;
+  padding: 4px 8px;
   border-radius: 7px;
   border: none;
   background: transparent;
   color: var(--text-sec);
-  font-size: 0.73rem;
+  font-size: 0.70rem;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
   transition: all 0.14s ease;
 }
 
@@ -2287,6 +2333,17 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
 .am-domain-pill.active {
   background: linear-gradient(135deg, rgba(99, 102, 241, 0.55), rgba(56, 189, 248, 0.35));
   color: #ffffff;
+}
+
+@media (max-width: 1280px) {
+  .am-domain-pill {
+    padding: 4px 6px;
+    font-size: 0.66rem;
+  }
+
+  .am-hd-actions {
+    min-width: 0;
+  }
 }
 
 </style>

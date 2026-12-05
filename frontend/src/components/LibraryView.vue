@@ -5,6 +5,7 @@
  * 4 域 CRUD、批量操作、配套场景编辑、缩略图能力全部沿用原组件，不做任何逻辑改写。
  */
 import AssetManagerModal, { type AssetManagerDomain } from "./AssetManagerModal.vue"
+import type { FacePersona } from "./FaceVaultView.vue"
 import type {
   WardrobeCatalog,
   WardrobeItem,
@@ -22,6 +23,11 @@ defineProps<{
   wornIdMap: Record<WardrobeSlotKey, string[]>
   groupedSlots: Record<GroupedAssetSlotKey, GroupedAssetGroup[]>
   selectedGroupedValues: Record<GroupedAssetSlotKey, string>
+  /** 脸模人设列表（App.vue 集中托管） */
+  faces?: FacePersona[]
+  activeFaceId?: string
+  /** 脸模人设载入失败/繁忙拦截提示（App.vue 透传给内部 AssetManagerModal → FaceVaultView） */
+  faceActionError?: string
 }>()
 
 const emit = defineEmits<{
@@ -48,6 +54,10 @@ const emit = defineEmits<{
   ): void
   (e: "select-grouped-item", payload: { slotKey: GroupedAssetSlotKey; value: string }): void
   (e: "open-ai-scene"): void
+  (e: "faces-updated", faces?: FacePersona[]): void
+  (e: "contrast-updated"): void
+  (e: "load-face", face: FacePersona): void
+  (e: "clear-face-action-error"): void
 }>()
 </script>
 
@@ -64,6 +74,9 @@ const emit = defineEmits<{
       :worn-id-map="wornIdMap"
       :grouped-slots="groupedSlots"
       :selected-grouped-values="selectedGroupedValues"
+      :faces="faces"
+      :active-face-id="activeFaceId"
+      :face-action-error="faceActionError"
       @close="emit('close')"
       @catalog-updated="emit('catalog-updated', $event)"
       @equip-item="emit('equip-item', $event)"
@@ -73,6 +86,10 @@ const emit = defineEmits<{
       @grouped-updated="emit('grouped-updated', $event)"
       @select-grouped-item="emit('select-grouped-item', $event)"
       @open-ai-scene="emit('open-ai-scene')"
+      @faces-updated="emit('faces-updated', $event)"
+      @contrast-updated="emit('contrast-updated')"
+      @load-face="emit('load-face', $event)"
+      @clear-face-action-error="emit('clear-face-action-error')"
     />
   </div>
 </template>

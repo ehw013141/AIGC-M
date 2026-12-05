@@ -15,6 +15,9 @@ Thumbs.db
 _ai_audit/
 output/
 
+# --- runtime local data (人脸人设库原图与元数据) ---
+api/data/faces/
+
 # --- agent / tooling config (not required at runtime) ---
 .opencode/
 sync_ai_audit.ps1

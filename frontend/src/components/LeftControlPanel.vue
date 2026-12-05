@@ -14,6 +14,8 @@ import type { CaptureMode } from "../prompt/builders/photography/engine"
 import type { EnvironmentalTracesSelection } from "../prompt/builders/photography/traces"
 import StudioDropdown from "./StudioDropdown.vue"
 import EnvironmentalTracesPopover from "./EnvironmentalTracesPopover.vue"
+import FaceVaultPopover from "./FaceVaultPopover.vue"
+import type { FacePersona } from "./FaceVaultView.vue"
 
 const props = defineProps<{
   globalConfig: any
@@ -41,6 +43,13 @@ const props = defineProps<{
     expression: string
     unlock_hairstyle: boolean
   }
+  /** 人设库浮层开关 */
+  faceVaultOpen?: boolean
+  /** 脸模人设列表（App.vue 集中托管） */
+  faces?: FacePersona[]
+  activeFaceId?: string
+  activeFaceName?: string
+  apiBase?: string
 }>()
 
 const emit = defineEmits<{
@@ -54,6 +63,11 @@ const emit = defineEmits<{
   (e: "toggle-traces"): void
   (e: "close-traces"): void
   (e: "update-traces", val: EnvironmentalTracesSelection): void
+  (e: "toggle-face-vault"): void
+  (e: "close-face-vault"): void
+  (e: "load-face", face: FacePersona): void
+  (e: "faces-updated"): void
+  (e: "open-face-library"): void
 }>()
 
 // ==================== 自适应暗色下拉定位引擎 ====================
@@ -423,11 +437,24 @@ const handleFileChange = (e: Event) => {
     </section>
 
     <!-- 04 锁脸参考垫图 -->
-    <section class="card">
+    <section class="card card-04-ref">
       <div class="card-hd">
         <span class="step-badge">04</span>
         <span class="card-title">锁脸与多图融合参考</span>
+        <button type="button" class="face-vault-trigger-btn"
+          :class="{ active: faceVaultOpen || !!activeFaceName }"
+          :title="activeFaceName ? `当前人设：${activeFaceName}` : '打开人设库，一键载入锁脸垫图'"
+          @click.stop="emit('toggle-face-vault')">
+          <span class="fv-tb-icon">👤</span>
+          <span class="fv-tb-text">{{ activeFaceName || '人设库' }}</span>
+        </button>
         <span class="card-hint">已传 {{ refImages.length }} 张</span>
+
+        <FaceVaultPopover :open="!!faceVaultOpen" :api-base="apiBase || ''" :faces="faces || []"
+          :active-face-id="activeFaceId" :ref-images="refImages"
+          :default-unlock-hairstyle="values.unlock_hairstyle" @load-face="emit('load-face', $event)"
+          @faces-updated="emit('faces-updated')" @open-face-library="emit('open-face-library')"
+          @close="emit('close-face-vault')" />
       </div>
 
       <div class="upload-row">
@@ -662,5 +689,72 @@ const handleFileChange = (e: Event) => {
   background: rgba(99, 102, 241, 0.38);
   color: #fff;
   box-shadow: 0 0 10px rgba(99, 102, 241, 0.35);
+}
+
+/* 04 卡：人设库触发按钮（hd 高度从 17px → 20px，用 margin 回收 4px） */
+.card-04-ref > .card-hd {
+  position: relative;
+  margin-bottom: 6px;
+}
+
+.face-vault-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  max-width: 64px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(129, 140, 248, 0.35);
+  background: rgba(99, 102, 241, 0.16);
+  color: var(--text-sec, #cbd5e1);
+  font-family: inherit;
+  font-size: 0.70rem;
+  line-height: 1;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.face-vault-trigger-btn:hover {
+  border-color: rgba(129, 140, 248, 0.6);
+  background: rgba(99, 102, 241, 0.28);
+  color: #fff;
+}
+
+.face-vault-trigger-btn.active {
+  border-color: rgba(129, 140, 248, 0.85);
+  background: rgba(99, 102, 241, 0.38);
+  color: #fff;
+  box-shadow: 0 0 10px rgba(99, 102, 241, 0.35);
+}
+
+.fv-tb-icon {
+  font-size: 0.72rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.fv-tb-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 窄屏（≤1440px）只留图标，保证「已传 N 张」不被挤没 */
+@media (max-width: 1440px) {
+  .face-vault-trigger-btn {
+    width: 26px;
+    max-width: 26px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .face-vault-trigger-btn .fv-tb-text {
+    display: none;
+  }
 }
 </style>

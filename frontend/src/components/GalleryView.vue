@@ -53,6 +53,8 @@ const emit = defineEmits<{
   (e: "preview", url: string, filename: string): void
   (e: "apply-params", item: GalleryItem, record: any): void
   (e: "load-to-canvas", item: GalleryItem, record: any): void
+  /** 切换选中作品时清空上一条操作反馈（actionError 由 App.vue 托管，只能请父级置空） */
+  (e: "clear-action-error"): void
 }>()
 
 const FILTERS: Array<{ key: FilterType; label: string }> = [
@@ -275,11 +277,13 @@ const loadMeta = async (item: GalleryItem | null) => {
 const selectGroupRoot = (group: GalleryGroup) => {
   selectedGroupId.value = group.group_id
   selectedFilename.value = group.root.filename
+  emit("clear-action-error")
 }
 
 const selectMember = (group: GalleryGroup, item: GalleryItem) => {
   selectedGroupId.value = group.group_id
   selectedFilename.value = item.filename
+  emit("clear-action-error")
 }
 
 const changePage = async (next: number) => {
