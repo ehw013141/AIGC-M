@@ -52,11 +52,18 @@ AIGC-M Studio 是一套面向**高写实手机直出人像创作**的本地全�
 * **导出**：`⬇️ 双图下载`（A/B 各一张）与 `🖼️ 导出 AB 拼图`（前端 Canvas 横向拼接，中间留 24px 间距）。
 * **📕 小红书文案**：A/B 双面就绪后一键生成 **多候选标题 + 正文 + 标签**，标题可切换选择，支持一键复制；生成走确定性后置整形，避免模型自由发挥跑偏。
 
+### 7. 全屏作品库（Gallery）：父原图 + 衍生图谱系与 WebP 缩略图缓存
+* **谱系分组浏览**：只读扫描 `output/index.jsonl`，按 **父原图 + 子衍生图（AB 反差 B 面 / 2D 拼豆）** 归组为 `group`，父图永远排首位、子图按生成时间顺序跟随，分组之间按最新时间倒序；5×5 网格铺满全屏，右侧固定检视区展示当前选中图的时间、模型、分辨率、画幅、穿搭/姿态/场景与可展开的完整提示词。
+* **筛选与放大**：支持按 **日期目录 / 类型（全部 · 有衍生 · 反差 B 面 · 拼豆）/ 关键词** 组合筛选并分页；点击缩略图进右侧检视区，点检视区预览图即唤起灯箱看无损原图并滚轮缩放。
+* **缩略图缓存（`output/.thumbs/`）**：首次请求时用 **Pillow** 生成 **长边 480px · WebP quality 82** 的缩略图并落盘 `output/.thumbs/{日期目录}/{stem}.webp`；已有缩略图 **mtime 不旧于原图即直接复用**、过期才重建；写入走 **唯一临时文件 + `os.replace` 原子落盘**，失败即清理残留。
+* **缩略图与原图分流**：网格、小图预览与右侧检视一律走缩略图；**灯箱放大、`⬇️` 下载、归档复现、载入画布严格回源无损原图**，绝不拿缩略图当成品，保证元数据与像素零损失。
+* **常驻视图**：前端首次进入才挂载 `GalleryView`，之后切走仅 `v-show` 隐藏，DOM 与已解码缩略图不销毁、不重拉；隐藏期间收到刷新信号只记账（`refresh-key`），下次可见时才真正发起一次请求。
+
 ---
 
 ## 技术栈与目录结构
 
-* **后端**：Python + FastAPI + Uvicorn + HTTPX / Requests（原子写盘 `.tmp -> os.replace`）
+* **后端**：Python + FastAPI + Uvicorn + HTTPX / Requests（原子写盘 `.tmp -> os.replace`）+ **Pillow**（作品库 WebP 缩略图，可选依赖，缺失时 `/api/gallery/thumb/...` 自动回退原图）
 * **前端**：Vue 3 (Composition API) + TypeScript + Vite（零重型 UI 框架依赖，全组件化原生暗色主题）
 
 ```text
@@ -87,26 +94,35 @@ AIGC-M/
 │       ├── styles/
 │       │   └── workbench.css            # 全局主题变量、三栏骨架、共享原子类与关键帧动画
 │       ├── config/
-│       │   └── studioOptions.ts         # 静态选项枚举、分辨率像素表与 PRIOR_SENSITIVE_KEYS
+│       │   ├── studioOptions.ts         # 静态选项枚举、分辨率像素表与 PRIOR_SENSITIVE_KEYS
+│       │   └── promptEffects.ts         # 风格特效预设（提示词侧叠加文本块与建议分辨率）
+│       ├── composables/
+│       │   └── useDerivativePipeline.ts # 衍生管线（AB 反差 / 2D 拼豆 / 小红书文案）请求编排与源图锁存
 │       ├── utils/
 │       │   ├── archiveReplay.ts         # PNG iTXt 元数据提取与新旧归档纸娃娃复现
 │       │   ├── imageUtils.ts            # 图片压缩、360px 缩略图生成与原图下载
 │       │   ├── renderErrors.ts          # 火山方舟错误码分类诊断目录
 │       │   └── smartRandomizer.ts       # 主题风格域与 6 步上下文感知智能随机引擎
 │       ├── components/
+│       │   ├── ActivityRail.vue         # 左侧纵向活动条（创作台 / 资产中心 / 作品库 / AI 解构）
 │       │   ├── TopbarGatewayHeader.vue  # 顶栏品牌、全网关余额/用量监控浮层与运行状态
 │       │   ├── LeftControlPanel.vue     # 左栏 01-04 参数控制与参考垫图面板
 │       │   ├── StudioDropdown.vue       # 通用自适应翻转暗色下拉组件（平铺/分组/可清空）
 │       │   ├── EnvironmentalTracesPopover.vue  # 拟真痕迹 0px 增高悬浮配置面板
+│       │   ├── FaceVaultPopover.vue     # 04 卡片内的人设库浮层（载入垫图 / 另存人设 / 进库）
 │       │   ├── PromptIslandBar.vue      # 画布顶栏工具、提示词灵动岛与模型分裂渲染按钮
 │       │   ├── CanvasViewportStage.vue  # 画布 4 态视口（加载扫描/错误诊断/成片/取景器）与底栏
 │       │   ├── RightInspirationPanel.vue  # 右栏 05 组合矩阵、主题套装/纸娃娃与配套场景联动
 │       │   ├── WardrobeDyePopover.vue   # 24 色写实色卡 + HSL 自由取色悬浮调色盘
+│       │   ├── DerivativesPopover.vue   # 衍生浮层（反差母版选择 / 拼豆 / 自定义一句话与小红书文案入口）
+│       │   ├── XhsCopyPopover.vue       # 小红书文案（标题切换 / 正文 / 标签 / 一键复制）
 │       │   ├── DeconstructModal.vue     # DeepSeek 资产解构器（看图拆衣/文字拆衣/解析场景）
 │       │   ├── AssetManagerModal.vue    # 全域可视化资产库弹窗（4 域统一管理）
+│       │   ├── LibraryView.vue          # 全屏资产中心视图（复用资产库弹窗的工作区模式）
 │       │   ├── GroupedAssetView.vue     # 主题套装 / 姿态 / 场景分组管理与配套场景编辑视图
-│       │   ├── ContrastBPopover.vue     # B 面反差预设选择与自定义一句话输入浮层
-│       │   ├── XhsCopyPopover.vue       # 小红书文案（标题切换 / 正文 / 标签 / 一键复制）
+│       │   ├── FaceVaultView.vue        # 人脸人设库视图（人设与参考图 CRUD）
+│       │   ├── ContrastPresetView.vue   # 反差母版库视图（contrast_b 预设 CRUD）
+│       │   ├── GalleryView.vue          # 全屏作品库：谱系分组、5×5 网格、筛选与右侧检视区
 │       │   └── LightboxModal.vue        # 全屏高清原图滚轮缩放检视灯箱
 │       └── prompt/
 │           ├── lint.ts                  # 实时物理、景别、拍摄方式与拟真痕迹冲突校验
@@ -119,7 +135,7 @@ AIGC-M/
 │                   ├── wardrobe.ts      # 纸娃娃 6 槽遮挡树与自然语言编译器
 │                   ├── colorDye.ts      # HSL 写实穿搭色词映射与无痕染色替换引擎
 │                   └── traces.ts        # 外界物理干扰与拟真痕迹自适应编译引擎
-├── output/                              # 本地成片自动归档目录（PNG + 同名 JSON 侧车 + index.jsonl）
+├── output/                              # 本地成片自动归档目录（PNG + 同名 JSON 侧车 + index.jsonl），含 `.thumbs/` WebP 缩略图缓存（派生数据，可随时删除重建）
 ├── start.bat                            # Windows 一键启动脚本
 ├── sync_ai_audit.ps1                    # 严格白名单纯净云端审计镜像脚本（含密钥守卫与 rclone sync）
 └── .env                                 # 本地密钥配置（严格隔离，严禁提交或同步）
@@ -160,11 +176,15 @@ cd D:\AIGC-M
 python -m py_compile api\index.py api\deepseek_prior.py
 python -c "import json; [json.load(open(p, encoding='utf-8')) for p in ['api/data/global.json','api/data/assets/photography/wardrobe.json','api/data/assets/photography/clothing.json','api/data/assets/photography/pose.json','api/data/assets/photography/scenes.json']]; print('ASSETS_OK')"
 
-# 2. 构建前端生产包
+# 2. 前端类型校验（先跑，发现类型错误立即停下）
+cd D:\AIGC-M\frontend
+npm run typecheck
+
+# 3. 构建前端生产包
 cd D:\AIGC-M\frontend
 npm run build
 
-# 3. 同步严格白名单纯净云端镜像（自动重建 _ai_audit 并经 rclone sync 清理云端孤儿文件）
+# 4. 同步严格白名单纯净云端镜像（自动重建 _ai_audit 并经 rclone sync 清理云端孤儿文件）
 powershell -ExecutionPolicy Bypass -File D:\AIGC-M\sync_ai_audit.ps1
 ```
 
@@ -196,10 +216,20 @@ powershell -ExecutionPolicy Bypass -File D:\AIGC-M\sync_ai_audit.ps1
 | **AB 反差与文案** | `GET /api/contrast-b/presets` | 读取 B 面反差预设（吃 / 行 / 住 维度） |
 | | `POST /api/prior/compile-contrast-b` | A 面提示词 + B 面母版/自定义一句话 → 锁脸锁衣锁发型的 B 面提示词（含双语安全白名单守卫） |
 | | `POST /api/prior/xhs-copy` | 基于 A/B 双面提示词生成小红书标题 / 正文 / 标签（确定性后置整形） |
+| **作品库** | `GET /api/gallery` | 只读分页列出 `output/` 成片，按谱系（父图 + 子衍生图）分组，支持 `date` / `filter_type` / `q` 筛选并返回 `thumb_url` |
+| | `GET /api/gallery/meta/{date_folder}/{filename}` | 读取同 stem 的 `.json` 侧车归档元数据（用于右侧检视区） |
+| | `GET /api/gallery/media/{date_folder}/{filename}` | 回源无损原图（灯箱 / 下载 / 复现 / 载入画布专用） |
+| | `GET /api/gallery/thumb/{date_folder}/{filename}` | 480px WebP 缩略图，缓存于 `output/.thumbs/`（`max-age=604800`），无 Pillow 或生成失败时自动回退原图 |
 
 ---
 
 ## 更新日志（近期里程碑）
+
+### 2026-12-05 · 作品库性能根治（WebP 缩略图缓存 + 侧车重读归零 + 常驻视图）
+
+* **缩略图缓存与接口**：新增 `output/.thumbs/{日期目录}/{stem}.webp` 缓存与 `GET /api/gallery/thumb/{date_folder}/{filename}`（长边 480 · WebP quality 82 · `max-age=604800`），已有缩略图 mtime 不旧于原图即复用，写入用唯一临时文件 + `os.replace` 原子落盘；Pillow 缺失或生成失败一律回退原图，服务不受影响。
+* **侧车重读归零**：`_gallery_sidecar_derivative` 对台账行已显式携带非空 `derivative_type`（含 `original`）的情况直接信任，不再为每张图读一次 `.json` 侧车；仅旧台账行（字段缺失）仍回退读侧车补齐谱系。
+* **前端常驻与分流**：`GalleryView` 改为首次进入才挂载、之后 `v-show` 常驻；网格 / 小图 / 右侧检视走 `thumb_url`，灯箱 / 下载 / 复现 / 载入画布严格走原图 `media_url`；隐藏期间收到刷新信号只记账，下次可见才请求。
 
 ### 2026-11-28 · 三大可玩性系统 + 前端全组件化重构 + 云端纯净同步 + AB 反差双拍 / 小红书文案
 
@@ -208,7 +238,7 @@ powershell -ExecutionPolicy Bypass -File D:\AIGC-M\sync_ai_audit.ps1
 * **云端纯净白名单同步（T-05）**：改造 `sync_ai_audit.ps1` 为严格白名单 + 密钥内容守卫 + 全量重建 + `rclone sync` 孤儿清理模式，云端仅留核心源码、配置与词库。
 * **前端三栏全组件化瘦身（T-01 ~ T-04）**：外迁 5 个纯 TS 模块与全局样式 `workbench.css`（清理 30 个死类），拆出 8 个独立高内聚子组件，`App.vue` 体积压缩 75%+，修复旧归档复现空指针、仲裁缓存失效与换装串色等隐性缺陷。
 * **可视化衣物自由调色盘**：新增 `colorDye.ts` 与 `WardrobeDyePopover.vue`，支持 24 色写实穿搭色卡 + HSL 自由取色无痕染色，打通仲裁透传、套装持久化与归档复现。
-* **AB 反差双拍**：新增 `contrast_b.json`（吃 / 行 / 住 3 维度 × 4 预设）、`ContrastBPopover.vue` 与 `GET /api/contrast-b/presets`、`POST /api/prior/compile-contrast-b`，实现锁脸锁衣锁发型的真实生活 B 面生成、A 面快照锁存与左 A 右 B 并排对比视图。
+* **AB 反差双拍**：新增 `contrast_b.json`（吃 / 行 / 住 3 维度 × 4 预设）、B 面反差预设浮层（现已并入 `DerivativesPopover.vue`）与 `GET /api/contrast-b/presets`、`POST /api/prior/compile-contrast-b`，实现锁脸锁衣锁发型的真实生活 B 面生成、A 面快照锁存与左 A 右 B 并排对比视图。
 * **导出能力**：新增 A/B 双图分别下载与前端 Canvas 横向拼接的 AB 拼图导出。
 * **小红书文案**：新增 `XhsCopyPopover.vue` 与 `POST /api/prior/xhs-copy`，基于 A/B 双面提示词生成多候选标题、正文与标签，支持标题切换与一键复制。
 
