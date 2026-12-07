@@ -192,21 +192,22 @@ onUnmounted(() => {
       </div>
     </Transition>
 
-    <!-- 右：渲染分裂按钮（默认 5.5，右侧箭头下拉切换 5.0 Pro） -->
+    <!-- 右：渲染分裂按钮（默认 5.5；模型列表多于 1 项时才显示右侧下拉箭头） -->
     <div class="canvas-hd-right">
-      <div class="render-split-wrap studio-dropdown" :class="{ open: modelDropdownOpen }">
+      <div class="render-split-wrap studio-dropdown"
+        :class="{ open: modelDropdownOpen, single: (models?.length || 0) <= 1 }">
         <button type="button" class="render-split-main" @click="emit('generate')" :disabled="loading"
           :title="`当前模型：${modelDisplayLabel}`">
           {{ loading ? `⏳ 渲染中 ${elapsedSeconds.toFixed(1)}s` : `✨ 立即渲染 · ${modelShortBadge}` }}
         </button>
-        <button type="button" class="render-split-caret" :disabled="loading || !models"
-          @click.stop="emit('toggle-model-dropdown', $event)"
-          title="切换火山方舟生成模型 (Seedream 5.5 / 5.0 Pro)">
+        <button v-if="(models?.length || 0) > 1" type="button" class="render-split-caret"
+          :disabled="loading || !models" @click.stop="emit('toggle-model-dropdown', $event)"
+          title="切换生图模型">
           ▾
         </button>
         <Transition name="dropdown-fade">
           <div v-if="modelDropdownOpen" class="studio-dropdown-menu model-split-menu" @click.stop>
-            <div class="studio-dropdown-group-title">火山方舟生成模型（默认 Seedream 5.5）</div>
+            <div class="studio-dropdown-group-title">生图模型（默认 Seedream 5.5）</div>
             <button v-for="m in (models || [])" :key="m.id" type="button" class="studio-dropdown-item"
               :class="{ active: model === m.id }" @click="emit('select-model', m.id)">
               <span class="dd-item-txt">{{ m.name }}</span>
@@ -514,6 +515,12 @@ onUnmounted(() => {
   align-items: stretch;
   border-radius: 9px;
   box-shadow: 0 4px 14px rgba(99, 102, 241, 0.38);
+}
+
+/* 单模型时隐藏下拉箭头：主按钮补全右侧描边与圆角，避免半截圆角/空白缝 */
+.render-split-wrap.single .render-split-main {
+  border-right: 1px solid rgba(129, 140, 248, 0.65);
+  border-radius: 9px;
 }
 
 .render-split-main {

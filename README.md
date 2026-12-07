@@ -1,6 +1,6 @@
 # AIGC-M Studio
 
-> **Volcengine Ark · Seedream 5.5 / 5.0 Pro + DeepSeek 视觉人像与物理穿搭创作工作台**
+> **Volcengine Ark · Seedream 5.5 + DeepSeek 视觉人像与物理穿搭创作工作台**
 
 AIGC-M Studio 是一套面向**高写实手机直出人像创作**的本地全栈工作台，深度结合 **火山方舟 Doubao Seedream** 图像生成模型与 **DeepSeek 多模态/文本物理先验引擎**，提供从「主题套装 + 配套场景联动」、「自由纸娃娃 + 可视化染色」、拟真环境痕迹控制、AI 看图拆衣/场景解析、全域可视化资产库管理到 PNG 元数据无损归档复现的完整创作闭环。
 
@@ -15,7 +15,7 @@ AIGC-M Studio 是一套面向**高写实手机直出人像创作**的本地全�
   * `03 人物与神态参数`：东亚体型校准、纯 3D 物理体量、妆容、微表情 2×2 下拉，顶栏内嵌 0px 增高 **`💧 痕迹`** 触发浮层；
   * `04 锁脸与多图融合参考`：支持最多 10 张参考图与「仅锁五官（允许发型随场景自由变化）」开关，1080p 单屏直达无需滚动。
 * **中栏（全高画布 + 提示词灵动岛 + 分裂渲染按钮）**：
-  * **顶部三段式工具栏**：左侧集成 `📂 导入`、`✨ AI 解构`、`🧠 物理仲裁`；正中采用 **提示词灵动岛**（胶囊展示词数与 Lint 状态，悬停/点击展开检视、手动编辑、固定面板或一键复制）；右侧为 **渲染分裂按钮（Split Button）**，默认直出 `Seedream 5.5`，下拉可切 `Seedream 5.0 Pro`。
+  * **顶部三段式工具栏**：左侧集成 `📂 导入`、`✨ AI 解构`、`🧠 物理仲裁`；正中采用 **提示词灵动岛**（胶囊展示词数与 Lint 状态，悬停/点击展开检视、手动编辑、固定面板或一键复制）；右侧为 **渲染按钮**，直出 `Seedream 5.5`（当前仅此一个模型，模型下拉自动隐藏）。
   * **底部状态与操作条**：统一展示画幅/分辨率/像素/景别规格、复现回执、渲染耗时与本地归档路径，出图后提供 `🔍 放大`、`⬇️ PNG`、`🗑️ 清空` 快捷操作。
 * **右栏（05 组合矩阵与三大视觉灵感库）**：
   * 支持 `🎲 随机灵感` 跨维度 6 步级联抽卡（含主题风格域与 65% 配套场景亲和度，锁定体型/罩杯/妆容不变）；
@@ -147,16 +147,24 @@ AIGC-M/
 
 ### 1. 环境配置
 
-在项目根目录准备 `.env` 文件，填入火山方舟与 DeepSeek 凭证：
+在项目根目录准备 `.env` 文件，填入火山方舟与 DeepSeek 凭证（MiniMax 分支已休眠，凭证可保留以便复测）：
 
 ```env
-# 火山方舟（Volcengine Ark · Seedream 5.5 / 5.0 Pro）
+# 火山方舟（Volcengine Ark · Seedream 5.5）
 ARK_API_KEY=your_volcengine_ark_api_key
+
+# MiniMax 开放平台（H3-Image 文生图 / 参考图编辑，CN 站 · 分支已休眠）
+MINIMAX_API_KEY=your_minimax_api_key
+MINIMAX_BASE_URL=https://api.minimax.cn
+# 可选：强制关闭服务端提示词增强（默认开启；增强会重写最终 prompt）
+# MINIMAX_DISABLE_PROMPT_ENHANCED=1
 
 # DeepSeek（物理遮挡仲裁 / 看图拆衣 / 场景解析）
 DEEPSEEK_API_KEY=your_deepseek_api_key
 DEEPSEEK_VISION_MODEL=your_vision_model_name
 ```
+
+> **当前仅提供 `Doubao Seedream 5.5` 一个文生图模型**，`api/data/global.json` 的 `models` 中只登记这一项，前端模型下拉因此自动隐藏。MiniMax 后端分支已休眠：`MiniMax-H3-Image` 实测不达标已下架，凭证、错误映射与 edits 通路全部保留，仅需在 `models` 中重新登记即可复测（模型名以 `minimax` 开头即路由到该分支，火山方舟流程零改动）。
 
 ### 2. 启动工作台
 
@@ -197,8 +205,8 @@ powershell -ExecutionPolicy Bypass -File D:\AIGC-M\sync_ai_audit.ps1
 | 模块 | 方法与路径 | 说明 |
 | :--- | :--- | :--- |
 | **配置与网关** | `GET /api/init` / `GET /api/styles/{style_id}` | 读取全局参数配置、风格清单与各槽位分组词库 |
-| | `GET /api/gateway/overview` | 聚合查询火山方舟与 DeepSeek 连通状态、余额与本会话用量 |
-| **生图与归档** | `POST /api/generate` | 调用火山方舟生图，无损写入 PNG `iTXt` 元数据并落盘 `output/` |
+| | `GET /api/gateway/overview` | 聚合查询火山方舟与 DeepSeek 连通状态、余额与本会话用量（休眠中的 MiniMax 字段仍返回，前端不展示） |
+| **生图与归档** | `POST /api/generate` | 调用火山方舟生图，无损写入 PNG `iTXt` 元数据并落盘 `output/`；模型名以 `minimax` 开头时改走 MiniMax H3-Image（该分支已休眠，实现保留） |
 | | `POST /api/prior/arbitrate` | DeepSeek 纸娃娃多层穿搭物理遮挡与重力仲裁 |
 | **纸娃娃单品** | `GET /api/wardrobe/{style_id}` | 读取 6 槽单品、自定义分类与套装预设 |
 | | `POST /api/wardrobe/{style_id}/items` / `/items/batch` | 新增单个或批量入库单品 |
@@ -224,6 +232,15 @@ powershell -ExecutionPolicy Bypass -File D:\AIGC-M\sync_ai_audit.ps1
 ---
 
 ## 更新日志（近期里程碑）
+
+### 2026-12-07 · MiniMax H3-Image 双引擎接入（同画幅对比）
+
+* **后端 provider 分支**：`POST /api/generate` 在入口按模型名前缀 `minimax` 分流至独立函数，火山方舟链路零改动；文生图走 `/v1/images/generations`，上传参考图（1–16 张）自动切 `/v1/images/edits` 以 data URI 直传，无需公网托管。
+* **同画幅对比**：输出 `size` 复用 Seedream 像素表（实测 MiniMax 接受精确宽高，如 1344×1792），两模型同档位出图可直接并排比对；`response_format=b64_json` 拿回 Base64 后照常注入元数据并归档 `output/`。
+* **错误码对齐**：MiniMax 业务码（1004 鉴权 / 1008·2053·2067·2068 额度 / 1026·1027 安全 / 1002·2056 限流 / 2013 参数）映射为前端既有错误枚举，诊断卡片无需改动。
+* **会话用量与网关面板**：`SESSION_USAGE` 新增 `minimax` 计数，`/api/gateway/overview` 返回 MiniMax 就绪状态与用量，顶栏全网关浮层新增 MiniMax 条目。
+* **前端**：`global.json` 登记 `MiniMax-H3-Image`（Highspeed 版本因单价更高暂不开放），模型徽标、协议标签与加载文案按引擎切换；模型下拉标题泛化。
+* **后续结论（同日）**：经实测对比，`Doubao Seedream 5.0 Pro` 与 `MiniMax H3-Image` 效果不达标已下架；MiniMax 后端分支保留休眠以便后续复测，`models` 现仅剩 `doubao-seedream-5-5-261028`，模型下拉随之隐藏。
 
 ### 2026-12-05 · 作品库性能根治（WebP 缩略图缓存 + 侧车重读归零 + 常驻视图）
 

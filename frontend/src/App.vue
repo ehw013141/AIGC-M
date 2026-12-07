@@ -241,6 +241,13 @@ const stopTimer = () => {
 
 const currentModelMeta = computed(() => {
   const m = String(formState.model || "").toLowerCase()
+  if (m.startsWith("minimax")) {
+    return {
+      protocolLabel: "MiniMax 开放平台 · /v1/images",
+      estSeconds: 15,
+      speedTag: "H3 Image",
+    }
+  }
   if (m.includes("5-0-pro") || m.includes("5.0-pro")) {
     return {
       protocolLabel: "Volcengine Ark · 官方直连 API v3",
@@ -258,11 +265,17 @@ const currentModelMeta = computed(() => {
 
 const modelShortBadge = computed(() => {
   const m = String(formState.model || "").toLowerCase()
+  if (m.startsWith("minimax")) return "H3 Image"
   if (m.includes("5-0-pro") || m.includes("5.0-pro")) return "5.0 Pro"
   if (m.includes("5-0-flash") || m.includes("5.0-flash")) return "5.0 Flash"
   if (m.includes("5-5") || m.includes("5.5")) return "5.5"
   return "Ark"
 })
+
+// 顶栏 / 加载文案用的引擎品牌名（不改变任何请求参数）
+const providerBrand = computed(() =>
+  String(formState.model || "").toLowerCase().startsWith("minimax") ? "MiniMax" : "火山方舟"
+)
 
 const loadingProgressPercent = computed(() => {
   const est = currentModelMeta.value.estSeconds || 30
@@ -284,7 +297,7 @@ const loadingStageInfo = computed(() => {
   if (s < 6.5) {
     return {
       step: 2,
-      title: `正在连接火山方舟官方网关 (${currentModelMeta.value.protocolLabel})…`,
+      title: `正在连接${providerBrand.value}生图网关 (${currentModelMeta.value.protocolLabel})…`,
       sub: `目标模型：${formState.model} · ${formState.aspect_ratio} (${resolvedPixelBadge.value})`,
     }
   }
@@ -292,7 +305,7 @@ const loadingStageInfo = computed(() => {
     return {
       step: 3,
       title: "上游扩散与深度视觉推理渲染中…",
-      sub: "火山方舟 Doubao Seedream 正在合成主体光影、材质纹理与景深细节",
+      sub: `${providerBrand.value} ${providerBrand.value === "MiniMax" ? formState.model.replace(/^MiniMax-?/i, "MiniMax ") : "Doubao Seedream"} 正在合成主体光影、材质纹理与景深细节`,
     }
   }
   return {
@@ -1796,6 +1809,15 @@ const handleGenerate = async () => {
   activeAbortController = new AbortController()
 
   try {
+    // 归档导入可能带回已下架的旧模型 ID：不在当前清单内则回落到首个模型，避免后端 400
+    const availableModels = globalConfig.value?.models || []
+    if (
+      availableModels.length > 0 &&
+      !availableModels.some((m: any) => m.id === formState.model)
+    ) {
+      formState.model = availableModels[0].id
+    }
+
     const promptToSend =
       activeStage.value === "compiled" && compiledBlueprint.value
         ? compiledBlueprint.value

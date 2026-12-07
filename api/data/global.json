@@ -5,12 +5,6 @@
       "name": "Doubao Seedream 5.5 (旗舰 · 多轮一致性 / 原生RGBA / 99图层OCR)",
       "provider": "volcengine",
       "protocol": "volcengine_ark"
-    },
-    {
-      "id": "doubao-seedream-5-0-pro-260628",
-      "name": "Doubao Seedream 5.0 Pro (高画质主力 · 2K精修)",
-      "provider": "volcengine",
-      "protocol": "volcengine_ark"
     }
   ],
   "aspect_ratios": [

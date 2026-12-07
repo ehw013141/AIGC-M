@@ -131,6 +131,7 @@ def _new_group(label: str) -> Dict[str, Any]:
 
 SESSION_USAGE: Dict[str, Any] = {
     "ark": {"requests": 0, "images": 0, "last_model": ""},
+    "minimax": {"requests": 0, "images": 0, "last_model": ""},
     "deepseek": {
         "requests": 0,
         "prompt_tokens": 0,
@@ -751,14 +752,107 @@ def resolve_ark_seedream_size(
     return ar_map.get(aspect_ratio or "3:4", ar_map["3:4"])
 
 
-async def _http_post(url: str, headers: dict, payload: dict):
+# ==================== MiniMax 开放平台（H3-Image）接入 ====================
+MINIMAX_DEFAULT_BASE_URL = "https://api.minimax.cn"
+MINIMAX_DEFAULT_MODEL = "MiniMax-H3-Image"
+# 单张失败/整体失败返回的业务码 → 前端错误枚举（与 classify_upstream_error 同一套）
+MINIMAX_ERROR_CODE_MAP = {
+    "1002": "RATE_LIMITED",          # 超过 IPM 限流
+    "2056": "RATE_LIMITED",          # M Plan 用量达到上限
+    "1004": "AUTH_INVALID",          # 鉴权失败
+    "1008": "INSUFFICIENT_BALANCE",  # 余额不足
+    "2053": "INSUFFICIENT_BALANCE",  # 积分不足
+    "2067": "INSUFFICIENT_BALANCE",  # 套餐额度用完
+    "2068": "INSUFFICIENT_BALANCE",  # 套餐等级不支持该模型
+    "1026": "SAFETY_BLOCKED",        # 输入 prompt 未通过安全审核
+    "1027": "SAFETY_BLOCKED",        # 输出图片未通过安全审核
+    "2013": "INVALID_PARAM",         # 参数异常
+    "1001": "TIMEOUT",               # 单张等待超时
+    "1000": "UPSTREAM_BUSY",         # 生成失败 / 服务端错误
+}
+
+
+# 该分支已休眠：MiniMax H3-Image 实测不达标，已从 global.json 下架；保留实现以便后续模型换代复测。
+def is_minimax_model(model_name: Optional[str]) -> bool:
+    """模型名以 minimax 开头即路由至 MiniMax 开放平台，无需改动火山方舟分支。"""
+    return (model_name or "").strip().lower().startswith("minimax")
+
+
+def get_minimax_credentials() -> Tuple[str, Optional[str]]:
+    """读取 MiniMax CN 凭证，base 统一规范化为根域名（不含 /v1）。"""
+    raw_url = (os.getenv("MINIMAX_BASE_URL") or MINIMAX_DEFAULT_BASE_URL).strip()
+    u = raw_url.rstrip("/")
+    for suffix in ("/v1/images/generations", "/v1/images/edits", "/v1/image_generation", "/v1"):
+        if u.endswith(suffix):
+            u = u[: -len(suffix)].rstrip("/")
+    api_key = os.getenv("MINIMAX_API_KEY") or os.getenv("MINIMAX_API_KEY_CN")
+    return (u or MINIMAX_DEFAULT_BASE_URL), (api_key.strip() if api_key else None)
+
+
+def _parse_minimax_biz_code(raw_text: str) -> str:
+    """从 MiniMax 错误文案末尾的括号中提取业务码，如 '... (2013)'。"""
+    m = re.search(r"\((\d{4})\)", raw_text or "")
+    return m.group(1) if m else ""
+
+
+def classify_minimax_error(status_code: int, raw_text: str) -> Tuple[str, str]:
+    """返回 (error_code, friendly_message)，error_code 与前端诊断卡片枚举对齐。"""
+    code = _parse_minimax_biz_code(raw_text)
+    if code in MINIMAX_ERROR_CODE_MAP:
+        err_code = MINIMAX_ERROR_CODE_MAP[code]
+    elif status_code in (401, 403):
+        err_code = "AUTH_INVALID"
+    elif status_code == 402:
+        err_code = "INSUFFICIENT_BALANCE"
+    elif status_code == 422:
+        err_code = "SAFETY_BLOCKED"
+    elif status_code == 429:
+        err_code = "RATE_LIMITED"
+    elif status_code == 404:
+        err_code = "MODEL_UNAVAILABLE"
+    elif status_code == 400:
+        err_code = "INVALID_PARAM"
+    elif status_code == 504:
+        err_code = "TIMEOUT"
+    elif 500 <= status_code <= 599:
+        err_code = "UPSTREAM_BUSY"
+    else:
+        err_code = "UNKNOWN_ERROR"
+
+    messages = {
+        "AUTH_INVALID": f"MiniMax API Key 鉴权失败或无权限（HTTP {status_code}）：请核对 .env 中的 MINIMAX_API_KEY。",
+        "INSUFFICIENT_BALANCE": "MiniMax 账户余额、积分或套餐额度不足：请前往 MiniMax 开放平台控制台充值或检查套餐。",
+        "SAFETY_BLOCKED": f"内容触发 MiniMax 安全审核拦截（HTTP {status_code}）：请调整敏感描述或更换参考图后重试。",
+        "RATE_LIMITED": "触发 MiniMax 限流（HTTP 429）：每分钟生成张数已达上限，请等待 5–10 秒后重试。",
+        "MODEL_UNAVAILABLE": "MiniMax 模型或接口不存在（HTTP 404）：请确认模型 ID（如 MiniMax-H3-Image）与账户权限。",
+        "INVALID_PARAM": f"MiniMax 请求参数校验未通过（HTTP {status_code}）：请检查输出尺寸（面积 65.5 万–2000 万像素、比例 1:3–3:1）与参考图数量（1–16 张）。",
+        "TIMEOUT": "MiniMax 生图响应超时：请稍后重试，或降低输出档位（如 1K）后再试。",
+        "UPSTREAM_BUSY": f"MiniMax 推理服务暂时繁忙（HTTP {status_code}）：请稍后重试。",
+    }
+    friendly = messages.get(err_code) or f"MiniMax 生图请求失败（HTTP {status_code}）：请展开技术详情排查参数或账户状态。"
+    return err_code, friendly
+
+
+def _minimax_item_error_code(item: Dict[str, Any]) -> str:
+    err = item.get("error") if isinstance(item, dict) else None
+    if not isinstance(err, dict):
+        return ""
+    return str(err.get("code") or "")
+
+
+async def _http_post(url: str, headers: dict, payload: dict, timeout: Optional[float] = None):
+    """timeout 为空沿用共享客户端 300s；MiniMax 服务端最长等待 600s，需显式传 600。"""
     if http_client is not None:
-        return await http_client.post(url, json=payload, headers=headers)
+        kwargs = {"timeout": timeout} if timeout else {}
+        return await http_client.post(url, json=payload, headers=headers, **kwargs)
+    eff_timeout = timeout or 300
     if httpx is not None:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(300.0, connect=20.0), follow_redirects=True) as client:
+        async with httpx.AsyncClient(
+            timeout=httpx.Timeout(eff_timeout, connect=20.0), follow_redirects=True
+        ) as client:
             return await client.post(url, json=payload, headers=headers)
     return await asyncio.to_thread(
-        requests.post, url, json=payload, headers=headers, timeout=300
+        requests.post, url, json=payload, headers=headers, timeout=eff_timeout
     )
 
 
@@ -858,6 +952,180 @@ async def _extract_image_from_json(result: Any) -> Optional[str]:
             return nested
 
     return None
+
+
+async def _generate_image_minimax(req: "GenerateRequest") -> Dict[str, Any]:
+    """
+    MiniMax 开放平台 H3-Image 分支（文生图 / 参考图编辑），独立于火山方舟流程：
+    - 无参考图 → POST /v1/images/generations
+    - 有参考图（1–16 张）→ POST /v1/images/edits（data URI 直传，无需公网托管）
+    输出尺寸沿用 Seedream 像素表（实测 MiniMax 接受精确宽高），保证两模型同画幅可直接对比。
+    """
+    base_url, api_key = get_minimax_credentials()
+    if not api_key:
+        return {
+            "status": "error",
+            "error_code": "AUTH_INVALID",
+            "message": "后端未配置 MiniMax API Key：请在根目录 .env 中设置 MINIMAX_API_KEY（CN 站默认 https://api.minimax.cn）。",
+            "detail": "Missing MINIMAX_API_KEY in environment",
+        }
+
+    if req.layer_decomposition:
+        return {
+            "status": "error",
+            "error_code": "INVALID_PARAM",
+            "message": "MiniMax H3-Image 不支持图层拆分：请切回 Doubao Seedream 5.5 使用该功能。",
+            "detail": "layer_decomposition is not supported by minimax provider",
+        }
+
+    model_name = (req.model or MINIMAX_DEFAULT_MODEL).strip()
+    if "highspeed" in model_name.lower():
+        return {
+            "status": "error",
+            "error_code": "INVALID_PARAM",
+            "message": "MiniMax-H3-Image-Highspeed 暂未开放（成本考虑），请改用 MiniMax-H3-Image。",
+            "detail": "minimax highspeed model is disabled",
+        }
+    final_prompt = build_blueprint(
+        req.prompt,
+        req.style_config,
+        bool(req.images),
+        req.aspect_ratio,
+        req.disable_backend_physics,
+    )
+    if not final_prompt.strip():
+        return {
+            "status": "error",
+            "error_code": "INVALID_PARAM",
+            "message": "MiniMax 生图必须提供非空提示词。",
+            "detail": "empty prompt for minimax provider",
+        }
+
+    try:
+        output_fmt = (req.output_format or "png").strip().lower()
+        if output_fmt not in ("png", "jpeg", "webp"):
+            output_fmt = "png"
+
+        resolved_size = resolve_ark_seedream_size(req.aspect_ratio, req.image_size)
+
+        payload: Dict[str, Any] = {
+            "model": model_name,
+            "prompt": final_prompt,
+            "size": resolved_size,
+            "n": 1,
+            "output_format": output_fmt,
+            "response_format": "b64_json",
+            "aigc_watermark": bool(req.watermark),
+        }
+        # 提示词增强：默认沿用 MiniMax 服务端增强；可用 env 或请求参数强制关闭（增强会重写 prompt）
+        disable_enhanced = os.getenv("MINIMAX_DISABLE_PROMPT_ENHANCED", "").strip().lower() in ("1", "true", "yes")
+        if not disable_enhanced and (req.optimize_prompt_mode or "").strip().lower() in ("off", "none", "disable", "disabled"):
+            disable_enhanced = True
+        if disable_enhanced:
+            payload["disable_prompt_enhanced"] = True
+
+        path = "/v1/images/generations"
+        if req.images:
+            payload["images"] = [{"image_url": to_data_uri(img)} for img in req.images[:16]]
+            path = "/v1/images/edits"
+
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {api_key}",
+        }
+        response = await _http_post(f"{base_url}{path}", headers, payload, timeout=600)
+
+        if response.status_code != 200:
+            err_code, friendly = classify_minimax_error(response.status_code, response.text)
+            return {
+                "status": "error",
+                "error_code": err_code,
+                "http_status": response.status_code,
+                "message": friendly,
+                "detail": _shorten(response.text),
+            }
+
+        result = response.json()
+        raw_items = result.get("data") if isinstance(result, dict) else None
+        items = raw_items if isinstance(raw_items, list) else []
+        success_item = next(
+            (
+                x
+                for x in items
+                if isinstance(x, dict) and (x.get("b64_json") or x.get("url"))
+            ),
+            None,
+        )
+
+        if success_item is None:
+            # 全部失败（HTTP 200 时也须逐项判定）：取首个业务码映射为前端错误枚举
+            first_error_item = next(
+                (x for x in items if isinstance(x, dict) and isinstance(x.get("error"), dict)),
+                None,
+            )
+            biz_code = _minimax_item_error_code(first_error_item) if first_error_item else ""
+            err_code = MINIMAX_ERROR_CODE_MAP.get(biz_code, "UNKNOWN_ERROR")
+            if not first_error_item and not biz_code:
+                # 典型 data:[] 空返回：既无错误项也无业务码，用中性文案，避免误报「繁忙」
+                friendly = (
+                    f"MiniMax 未返回可用图片数据（HTTP {response.status_code}）："
+                    "可能被安全策略拦截或上游返回为空，请调整提示词或稍后重试。"
+                )
+            else:
+                # friendly 基于真实 HTTP 状态码生成，不再硬编码 500
+                _, friendly = classify_minimax_error(
+                    response.status_code, f"({biz_code})" if biz_code else ""
+                )
+            return {
+                "status": "error",
+                "error_code": err_code,
+                "message": friendly,
+                "detail": _shorten(json.dumps(result, ensure_ascii=False)),
+            }
+
+        raw_image = success_item.get("b64_json") or success_item.get("url") or ""
+        image_uri = (
+            to_data_uri(raw_image)
+            if success_item.get("b64_json")
+            else await _hydrate_remote_image_url(raw_image)
+        )
+
+        image_uri, archive_info = archive_and_embed_metadata(
+            image_uri=image_uri,
+            final_prompt=final_prompt,
+            model_name=model_name,
+            aspect_ratio=req.aspect_ratio,
+            image_size=req.image_size,
+            resolved_size=resolved_size,
+            extra_metadata=req.metadata,
+        )
+        SESSION_USAGE["minimax"]["requests"] += 1
+        SESSION_USAGE["minimax"]["images"] += 1
+        SESSION_USAGE["minimax"]["last_model"] = model_name
+        return {
+            "status": "success",
+            "url": image_uri,
+            "usage": result.get("usage") if isinstance(result, dict) else None,
+            "final_prompt": final_prompt,
+            "revised_prompt": success_item.get("revised_prompt"),
+            "resolved_size": resolved_size,
+            "protocol": "minimax_h3",
+            "model": model_name,
+            "filename": archive_info.get("filename"),
+            "archived_path": archive_info.get("archived_path"),
+            "archived_meta_path": archive_info.get("archived_meta_path"),
+        }
+
+    except Exception as e:
+        err_code, friendly = classify_exception(e)
+        if err_code == "NETWORK_ERROR":
+            friendly = f"网络连接失败：无法连接至 MiniMax 开放平台（{base_url}），请检查本机网络或代理配置。"
+        return {
+            "status": "error",
+            "error_code": err_code,
+            "message": friendly,
+            "detail": _shorten(str(e)),
+        }
 
 
 def _make_png_itxt_chunk(keyword: str, text: str) -> bytes:
@@ -1579,6 +1847,16 @@ async def get_gateway_overview():
         "usage": SESSION_USAGE["ark"],
     }
 
+    mm_base, mm_key = get_minimax_credentials()
+    minimax_status: Dict[str, Any] = {
+        "configured": bool(mm_key),
+        "status": "ready" if mm_key else "unconfigured",
+        "gateway_root": mm_base,
+        "default_model": (os.getenv("MINIMAX_MODEL") or MINIMAX_DEFAULT_MODEL).strip(),
+        "balance_note": "MiniMax 按 token 计费，余额与套餐请在 MiniMax 开放平台控制台查看",
+        "usage": SESSION_USAGE["minimax"],
+    }
+
     ds_base = (os.getenv("DEEPSEEK_BASE_URL") or "https://api.deepseek.com").strip().rstrip("/")
     for suffix in ("/v1/chat/completions", "/chat/completions", "/v1"):
         if ds_base.endswith(suffix):
@@ -1626,6 +1904,7 @@ async def get_gateway_overview():
     return {
         "status": "success",
         "ark": ark_status,
+        "minimax": minimax_status,
         "deepseek": ds_status,
     }
 
@@ -1663,6 +1942,10 @@ async def compile_prompt(req: GenerateRequest):
 
 @app.post("/api/generate")
 async def generate_image(req: GenerateRequest):
+    # MiniMax 平台独立分支：模型名以 minimax 开头即分流，火山方舟流程完全不受影响
+    if is_minimax_model(req.model):
+        return await _generate_image_minimax(req)
+
     gateway_root, api_key = get_gateway_credentials()
     if not api_key:
         return {
