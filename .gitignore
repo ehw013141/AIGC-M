@@ -2,6 +2,7 @@
 __pycache__/
 *.py[cod]
 venv/
+.venv/
 .env
 
 # Node
@@ -31,3 +32,6 @@ sync_ai_audit.ps1
 
 # --- orphaned doc image (untracked locally) ---
 docs/preview.jpg
+
+# --- local run log ---
+run.log
