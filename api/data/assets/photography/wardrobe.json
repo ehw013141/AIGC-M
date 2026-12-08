@@ -5,7 +5,7 @@
       "衬衫",
       "针织衫",
       "连体衣",
-      "女仆装",
+      "束腰短衫",
       "吊带背心",
       "卫衣T恤",
       "运动内衣"
@@ -139,8 +139,8 @@
       },
       {
         "id": "top_black_maid_bodice",
-        "label": "黑色蕾丝女仆上衣",
-        "category": "女仆装",
+        "label": "黑色蕾丝方领束腰短衫",
+        "category": "束腰短衫",
         "value": "Black fitted bodice with white lace trim along square neckline and ruffled shoulder straps",
         "meta": {
           "fit": "fitted",
@@ -312,6 +312,662 @@
           "material": "knit",
           "hasStrap": false
         }
+      },
+      {
+        "id": "top_blue_white_stripe_poplin_shirt",
+        "label": "蓝白细条纹宽松男友风棉府绸衬衫",
+        "category": "衬衫",
+        "value": "oversized blue-and-white fine-stripe cotton poplin shirt, drop shoulder, single chest patch pocket, curved hem",
+        "meta": {
+          "fit": "loose",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "regular",
+          "material": "cotton",
+          "hasStrap": false
+        },
+        "peek": "crisp striped poplin collar edge"
+      },
+      {
+        "id": "top_retro_plaid_flannel_shirt",
+        "label": "复古咖绿格纹法兰绒衬衫",
+        "category": "衬衫",
+        "value": "relaxed brushed flannel shirt in retro brown-green tartan plaid, spread collar, chest flap pockets",
+        "meta": {
+          "fit": "loose",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "regular",
+          "material": "flannel",
+          "hasStrap": false
+        },
+        "peek": "brushed plaid flannel collar"
+      },
+      {
+        "id": "top_washed_denim_metal_button_shirt",
+        "label": "浅蓝水洗做旧金属扣牛仔衬衫",
+        "category": "衬衫",
+        "value": "light-wash faded denim shirt, pointed collar, metal snap buttons, flap chest pockets",
+        "meta": {
+          "fit": "loose",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "regular",
+          "material": "denim",
+          "hasStrap": false
+        },
+        "peek": "faded denim collar with metal snap"
+      },
+      {
+        "id": "top_cuban_collar_short_sleeve_shirt",
+        "label": "古巴翻领松弛短袖衬衫",
+        "category": "衬衫",
+        "value": "relaxed short-sleeve shirt with open camp collar, boxy straight cut, tonal corozo buttons",
+        "meta": {
+          "fit": "loose",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "cotton",
+          "hasStrap": false
+        },
+        "peek": "open camp collar notch"
+      },
+      {
+        "id": "top_oatmeal_washed_linen_shirt",
+        "label": "燕麦色天然亚麻微透松弛感长袖衬衫",
+        "category": "衬衫",
+        "value": "relaxed oatmeal washed-linen long-sleeve shirt, semi-sheer slub texture, soft spread collar, mother-of-pearl buttons",
+        "meta": {
+          "fit": "loose",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "open",
+          "length": "regular",
+          "material": "linen",
+          "hasStrap": false
+        },
+        "peek": "oatmeal linen collar with soft drape"
+      },
+      {
+        "id": "top_black_acetate_satin_cowl_shirt",
+        "label": "黑色垂坠感醋酸缎面荡领衬衫",
+        "category": "衬衫",
+        "value": "black draped acetate-satin blouse with a soft cowl neckline, long sleeves, fluid bias drape",
+        "meta": {
+          "fit": "loose",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "acetate",
+          "hasStrap": false
+        },
+        "peek": "black satin cowl neckline dip"
+      },
+      {
+        "id": "top_oatmeal_off_shoulder_cable_knit",
+        "label": "燕麦色一字露肩粗棒针麻花毛衣",
+        "category": "针织衫",
+        "value": "oatmeal chunky cable-knit sweater, wide off-shoulder neckline, dropped sleeves, ribbed cuffs",
+        "meta": {
+          "fit": "loose",
+          "thickness": "heavy",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "knit",
+          "hasStrap": false
+        },
+        "peek": "wide off-shoulder cable knit edge"
+      },
+      {
+        "id": "top_oatmeal_polo_half_button_knit",
+        "label": "燕麦/雾霾蓝 Polo 半开襟薄针织衫",
+        "category": "针织衫",
+        "value": "fine-gauge knit polo shirt, half-button placket, soft polo collar, short sleeves, small ribbed hem",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "knit",
+          "hasStrap": false
+        },
+        "peek": "polo collar with half placket"
+      },
+      {
+        "id": "top_navy_stripe_bateau_knit",
+        "label": "海军风黑白条纹法式船领薄针织衫",
+        "category": "针织衫",
+        "value": "fine-ribbed knit top with a wide bateau boat neckline, horizontal navy-and-white stripes, three-quarter sleeves",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "knit",
+          "hasStrap": false
+        },
+        "peek": "wide bateau neckline with stripes"
+      },
+      {
+        "id": "top_charcoal_one_shoulder_rib_knit",
+        "label": "炭灰色斜肩不对称露肩修身坑条针织",
+        "category": "针织衫",
+        "value": "charcoal fine-ribbed knit top, asymmetric single-shoulder cut, long sleeve on one side, fitted through the torso",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "knit",
+          "hasStrap": false
+        },
+        "peek": "asymmetric one-shoulder rib edge"
+      },
+      {
+        "id": "top_sleeveless_knit_vest",
+        "label": "无袖针织马甲 sweater vest",
+        "category": "针织衫",
+        "value": "sleeveless fine-knit sweater vest, V-neck front, ribbed armholes and hem, straight hip-length body",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "knit",
+          "hasStrap": false
+        },
+        "peek": "V-neck ribbed vest edge"
+      },
+      {
+        "id": "top_black_square_neck_modal_bodysuit",
+        "label": "纯黑极简方领长袖紧身莫代尔连体衣",
+        "category": "连体衣",
+        "value": "jet-black modal bodysuit, square neckline, long sleeves, snap gusset, tight second-skin fit",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "modal",
+          "hasStrap": false
+        },
+        "peek": "black square neckline edge"
+      },
+      {
+        "id": "top_cream_halter_rib_bodysuit",
+        "label": "奶白色细吊带削肩挂脖露背罗纹连体衣",
+        "category": "连体衣",
+        "value": "cream fine-ribbed bodysuit, halter neck, open back, sleeveless, high-cut leg",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "knit",
+          "hasStrap": true
+        },
+        "peek": "cream halter strap over open back"
+      },
+      {
+        "id": "top_dusty_blue_cotton_crew_bodysuit",
+        "label": "雾霾蓝棉质圆领短袖连体衣",
+        "category": "连体衣",
+        "value": "dusty-blue cotton-jersey bodysuit, crew neckline, short sleeves, fitted, snap closure",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "regular",
+          "material": "cotton",
+          "hasStrap": false
+        },
+        "peek": "dusty-blue cotton crew neckline"
+      },
+      {
+        "id": "top_burgundy_velvet_u_neck_bodysuit",
+        "label": "酒红色天鹅绒深U领芭蕾风连体衣",
+        "category": "连体衣",
+        "value": "burgundy velvet bodysuit, deep U-neckline, long sleeves, ballet-style high-cut leg, soft pile",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "deep",
+          "length": "regular",
+          "material": "velvet",
+          "hasStrap": false
+        },
+        "peek": "deep burgundy velvet U-neckline"
+      },
+      {
+        "id": "top_black_turtleneck_sleeveless_bodysuit",
+        "label": "黑色高领无袖削肩修身针织连体衣",
+        "category": "连体衣",
+        "value": "black fine-ribbed knit bodysuit, turtleneck, sleeveless, cut-in shoulder, fitted",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "regular",
+          "material": "knit",
+          "hasStrap": false
+        },
+        "peek": "black ribbed turtleneck collar"
+      },
+      {
+        "id": "top_caramel_one_shoulder_ruched_bodysuit",
+        "label": "焦糖色单肩斜领褶皱弹力连体衣",
+        "category": "连体衣",
+        "value": "caramel stretch bodysuit, one-shoulder diagonal neckline, ruched side gathers, fitted",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": false
+        },
+        "peek": "caramel diagonal one-shoulder edge"
+      },
+      {
+        "id": "top_cream_lace_up_corset_top",
+        "label": "奶白色法式蕾丝系带鱼骨束腰短上衣",
+        "category": "束腰短衫",
+        "value": "cream boned corset top, front lace-up closure, sweetheart neckline, cropped hem, soft structured panels",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "cropped",
+          "material": "stretch",
+          "hasStrap": false
+        },
+        "peek": "cream lace-up corset front"
+      },
+      {
+        "id": "top_burgundy_velvet_gothic_corset_top",
+        "label": "暗黑酒红丝绒哥特方领蕾丝短上衣",
+        "category": "束腰短衫",
+        "value": "deep-burgundy velvet corset top, square neckline, lace trim edging, cropped, structured boning",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "cropped",
+          "material": "velvet",
+          "hasStrap": false
+        },
+        "peek": "burgundy velvet square neckline"
+      },
+      {
+        "id": "top_black_crisscross_off_shoulder_top",
+        "label": "黑色交叉绑带露肩荷叶袖甜酷短上衣",
+        "category": "束腰短衫",
+        "value": "black fitted top, crisscross front straps, off-shoulder neckline, ruffle short sleeves, cropped",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "cropped",
+          "material": "stretch",
+          "hasStrap": true
+        },
+        "peek": "black crisscross strap detail"
+      },
+      {
+        "id": "top_black_racerback_modal_tank",
+        "label": "纯黑工字挖肩美背修身莫代尔背心",
+        "category": "吊带背心",
+        "value": "jet-black modal tank top, racerback, cut-in shoulders, fitted through the body",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "modal",
+          "hasStrap": true
+        },
+        "peek": "black racerback strap"
+      },
+      {
+        "id": "top_caramel_halter_tie_backless_tank",
+        "label": "焦糖色系带挂脖露背细针织肚兜吊带",
+        "category": "吊带背心",
+        "value": "caramel fine-knit halter camisole, tie-back neck strap, open back, fitted",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "knit",
+          "hasStrap": true
+        },
+        "peek": "caramel halter tie at nape"
+      },
+      {
+        "id": "top_champagne_bias_cut_silk_cami",
+        "label": "香槟金斜裁荡领醋酸真丝吊带",
+        "category": "吊带背心",
+        "value": "champagne silk-acetate camisole, bias-cut, draped cowl neckline, thin adjustable straps",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "deep",
+          "length": "regular",
+          "material": "silk",
+          "hasStrap": true
+        },
+        "peek": "champagne satin cowl drape"
+      },
+      {
+        "id": "top_washed_denim_bandeau_tank",
+        "label": "浅蓝水洗复古金属扣牛仔抹胸背心",
+        "category": "吊带背心",
+        "value": "light-wash faded denim bandeau top, strapless, front metal button placket, cropped",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "strapless",
+          "length": "cropped",
+          "material": "denim",
+          "hasStrap": false
+        },
+        "peek": "faded denim bandeau top edge"
+      },
+      {
+        "id": "top_cream_drawstring_square_crop_tank",
+        "label": "奶白色胸前抽绳褶皱方领短款背心",
+        "category": "吊带背心",
+        "value": "cream jersey cropped tank, square neckline, front drawstring ruching, sleeveless",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "cropped",
+          "material": "cotton",
+          "hasStrap": true
+        },
+        "peek": "cream square neck with drawstring"
+      },
+      {
+        "id": "top_matte_black_boned_bustier",
+        "label": "哑光黑复古鱼骨收腰无肩带抹胸上衣",
+        "category": "吊带背心",
+        "value": "matte-black boned bustier top, strapless, cinched waist, structured panels, cropped",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "strapless",
+          "length": "cropped",
+          "material": "stretch",
+          "hasStrap": false
+        },
+        "peek": "matte-black strapless bustier line"
+      },
+      {
+        "id": "top_washed_charcoal_oversized_tee",
+        "label": "复古水洗炭黑 Oversize 落肩印花短袖T恤",
+        "category": "卫衣T恤",
+        "value": "washed-charcoal cotton t-shirt, oversized drop-shoulder cut, faded tonal abstract print, short sleeves",
+        "meta": {
+          "fit": "loose",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "regular",
+          "material": "cotton",
+          "hasStrap": false
+        },
+        "peek": "faded charcoal crew neckline"
+      },
+      {
+        "id": "top_cream_baby_tee",
+        "label": "奶油白正肩短款露脐 Baby Tee",
+        "category": "卫衣T恤",
+        "value": "cream cotton baby tee, cropped above the waist, regular set-in shoulders, short sleeves, snug fit",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "cropped",
+          "material": "cotton",
+          "hasStrap": false
+        },
+        "peek": "cream cropped baby-tee hem"
+      },
+      {
+        "id": "top_red_white_raglan_sleeve_tee",
+        "label": "美式复古红白撞色插肩七分袖棒球T恤",
+        "category": "卫衣T恤",
+        "value": "retro baseball tee, red-and-white color-block raglan sleeves, three-quarter length, crew neckline, white body",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "regular",
+          "material": "cotton",
+          "hasStrap": false
+        },
+        "peek": "red raglan sleeve seam"
+      },
+      {
+        "id": "top_oatmeal_half_zip_funnel_hoodie",
+        "label": "燕麦灰复古半拉链立领宽松卫衣",
+        "category": "卫衣T恤",
+        "value": "oatmeal-grey pullover hoodie, half-zip funnel neck, relaxed fit, ribbed cuffs, dropped shoulder",
+        "meta": {
+          "fit": "loose",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "regular",
+          "material": "fleece",
+          "hasStrap": false
+        },
+        "peek": "half-zip funnel collar"
+      },
+      {
+        "id": "top_cream_off_shoulder_cowl_hoodie",
+        "label": "奶白色露肩大斜领慵懒薄款套头卫衣",
+        "category": "卫衣T恤",
+        "value": "cream thin french-terry pullover, wide off-shoulder cowl neckline, relaxed slouchy fit, long sleeves",
+        "meta": {
+          "fit": "loose",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "fleece",
+          "hasStrap": false
+        },
+        "peek": "wide off-shoulder cowl drape"
+      },
+      {
+        "id": "top_navy_heavyweight_crew_sweatshirt",
+        "label": "藏青色美式复古刺绣圆领重磅卫衣",
+        "category": "卫衣T恤",
+        "value": "navy heavyweight cotton fleece crewneck sweatshirt, small tonal chest emblem, ribbed collar and cuffs",
+        "meta": {
+          "fit": "loose",
+          "thickness": "heavy",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "regular",
+          "material": "fleece",
+          "hasStrap": false
+        },
+        "peek": "navy heavyweight crew collar"
+      },
+      {
+        "id": "top_light_grey_double_zip_crop_hoodie",
+        "label": "浅灰色修身双头拉链短款连帽卫衣",
+        "category": "卫衣T恤",
+        "value": "light-grey fitted hoodie, double two-way front zipper, cropped hem, slim cut, drawstring hood",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "cropped",
+          "material": "fleece",
+          "hasStrap": false
+        },
+        "peek": "double-zip hood collar"
+      },
+      {
+        "id": "top_plain_crew_cotton_tee",
+        "label": "素色圆领纯棉打底T",
+        "category": "卫衣T恤",
+        "value": "heavyweight boxy cotton-jersey t-shirt, slightly dropped shoulder, wide ribbed crew neck, raw-edge hem, relaxed boxy fit",
+        "meta": {
+          "fit": "loose",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "regular",
+          "material": "cotton",
+          "hasStrap": false
+        },
+        "peek": "raw-edge heavyweight cotton crew neckline"
+      },
+      {
+        "id": "top_obsidian_u_neck_strappy_sports_bra",
+        "label": "曜石黑极简U领细肩带美背瑜伽Bra",
+        "category": "运动内衣",
+        "value": "obsidian-black sports bra, U-neckline, thin crossed back straps, low-support yoga fit, wide underbust band",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "cropped",
+          "material": "stretch",
+          "hasStrap": true
+        },
+        "peek": "obsidian thin crossed back straps"
+      },
+      {
+        "id": "top_cream_front_zip_high_support_bra",
+        "label": "奶白色前拉链高强度防震运动内衣",
+        "category": "运动内衣",
+        "value": "cream high-impact sports bra, front zipper closure, racerback, molded cups, wide elastic underband",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "cropped",
+          "material": "stretch",
+          "hasStrap": true
+        },
+        "peek": "cream front zipper pull"
+      },
+      {
+        "id": "top_oatmeal_cross_strap_ballet_bra",
+        "label": "燕麦灰胸前交叉绑带芭蕾风运动裹胸",
+        "category": "运动内衣",
+        "value": "oatmeal-grey ballet-style wrap sports bra, cross-front strap detail, bandeau silhouette, soft stretch",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "cropped",
+          "material": "stretch",
+          "hasStrap": true
+        },
+        "peek": "oatmeal cross-front strap wrap"
+      },
+      {
+        "id": "top_charcoal_racerback_longline_bra",
+        "label": "炭灰色工字背加长包裹运动背心Bra",
+        "category": "运动内衣",
+        "value": "charcoal longline sports bra, racerback, extended underbust coverage, scoop neckline, medium support",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": true
+        },
+        "peek": "charcoal racerback longline edge"
+      },
+      {
+        "id": "top_dusty_blue_halter_sports_vest",
+        "label": "雾霾蓝挂脖露肩一体式运动背心",
+        "category": "运动内衣",
+        "value": "dusty-blue one-piece athletic vest, halter neck, open shoulders, built-in shelf bra, fitted",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": true
+        },
+        "peek": "dusty-blue halter neck tie"
+      },
+      {
+        "id": "top_black_white_trim_tennis_bra",
+        "label": "经典黑底白边撞色复古网球运动Bra",
+        "category": "运动内衣",
+        "value": "black tennis sports bra, contrasting white piping trim, scoop neckline, racerback, medium support",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "cropped",
+          "material": "stretch",
+          "hasStrap": true
+        },
+        "peek": "black bra with white piping"
+      },
+      {
+        "id": "top_nude_pink_asymmetric_one_shoulder_bra",
+        "label": "裸粉色单肩斜领不对称剪裁瑜伽Bra",
+        "category": "运动内衣",
+        "value": "nude-pink yoga bra, asymmetric one-shoulder cut, diagonal neckline, single wide strap, low-support",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "cropped",
+          "material": "stretch",
+          "hasStrap": true
+        },
+        "peek": "nude single-shoulder diagonal strap"
       }
     ],
     "outerwear": [
@@ -435,6 +1091,534 @@
           "length": "long",
           "closedNeckline": "v_lapel",
           "material": "wool"
+        }
+      },
+      {
+        "id": "out_charcoal_chunky_cable_cardigan",
+        "label": "炭灰色宽松男友风粗棒针麻花开衫",
+        "category": "针织开衫",
+        "value": "charcoal chunky cable-knit cardigan, oversized boyfriend fit, dropped shoulders, front buttons",
+        "meta": {
+          "thickness": "heavy",
+          "length": "hip",
+          "closedNeckline": "collar",
+          "material": "knit"
+        }
+      },
+      {
+        "id": "out_black_white_boucle_gold_button_cardigan",
+        "label": "黑白小香风金扣短款粗花呢针织开衫",
+        "category": "针织开衫",
+        "value": "black-and-white boucle tweed knit cardigan, gold-tone buttons, cropped boxy fit, round neckline",
+        "meta": {
+          "thickness": "medium",
+          "length": "cropped",
+          "closedNeckline": "collar",
+          "material": "tweed"
+        }
+      },
+      {
+        "id": "out_blush_sheer_sun_protection_cardigan",
+        "label": "淡粉色微透薄纱防晒冰丝长袖开衫",
+        "category": "针织开衫",
+        "value": "pale-blush semi-sheer thin knit sun-protection cardigan, long sleeves, open front, lightweight cool-touch yarn",
+        "meta": {
+          "thickness": "thin",
+          "length": "hip",
+          "closedNeckline": "v_lapel",
+          "material": "knit"
+        }
+      },
+      {
+        "id": "out_caramel_double_zip_rib_cardigan",
+        "label": "焦糖色短款双头拉链修身罗纹开衫",
+        "category": "针织开衫",
+        "value": "caramel ribbed knit cardigan, double two-way front zipper, cropped, fitted through the body",
+        "meta": {
+          "thickness": "medium",
+          "length": "cropped",
+          "closedNeckline": "collar",
+          "material": "knit"
+        }
+      },
+      {
+        "id": "out_oatmeal_floor_length_drape_cardigan",
+        "label": "燕麦色及踝落地慵懒垂坠长款针织开衫",
+        "category": "针织开衫",
+        "value": "oatmeal floor-length knit duster cardigan, fluid drapey knit, open front, long sleeves",
+        "meta": {
+          "thickness": "medium",
+          "length": "long",
+          "closedNeckline": "v_lapel",
+          "material": "knit"
+        }
+      },
+      {
+        "id": "out_brown_argyle_v_neck_cardigan",
+        "label": "复古棕菱格纹学院风V领针织开衫",
+        "category": "针织开衫",
+        "value": "brown argyle-patterned preppy knit cardigan, V-neck, front buttons, ribbed trims",
+        "meta": {
+          "thickness": "medium",
+          "length": "hip",
+          "closedNeckline": "v_lapel",
+          "material": "knit"
+        }
+      },
+      {
+        "id": "out_oatmeal_linen_single_button_blazer",
+        "label": "燕麦色天然亚麻休闲单扣薄西装",
+        "category": "西装外套",
+        "value": "oatmeal washed-linen blazer, single-button front, unlined, soft natural shoulder, patch pockets",
+        "meta": {
+          "thickness": "thin",
+          "length": "hip",
+          "closedNeckline": "v_lapel",
+          "material": "linen"
+        }
+      },
+      {
+        "id": "out_brown_houndstooth_padded_blazer",
+        "label": "复古咖色千鸟格垫肩廓形羊毛西装",
+        "category": "西装外套",
+        "value": "brown houndstooth wool blazer, padded shoulders, oversized silhouette, notch lapels, two-button front",
+        "meta": {
+          "thickness": "medium",
+          "length": "hip",
+          "closedNeckline": "v_lapel",
+          "material": "wool"
+        }
+      },
+      {
+        "id": "out_cream_collarless_cinched_crop_blazer",
+        "label": "奶白色收腰短款无领小香风西装",
+        "category": "西装外套",
+        "value": "cream boucle tweed cropped blazer, collarless round neckline, cinched waist, hook-and-eye front",
+        "meta": {
+          "thickness": "medium",
+          "length": "cropped",
+          "closedNeckline": "high_closed",
+          "material": "tweed"
+        }
+      },
+      {
+        "id": "out_navy_pinstripe_gold_button_blazer",
+        "label": "深藏青细条纹金扣美式学院风西装",
+        "category": "西装外套",
+        "value": "navy pinstripe wool blazer, gold-tone buttons, notch lapels, structured preppy fit, hip length",
+        "meta": {
+          "thickness": "medium",
+          "length": "hip",
+          "closedNeckline": "v_lapel",
+          "material": "wool"
+        }
+      },
+      {
+        "id": "out_cream_acetate_collarless_straight_blazer",
+        "label": "奶油杏垂坠醋酸无扣直筒休闲西装",
+        "category": "西装外套",
+        "value": "cream acetate blazer, collarless open front with no closure, drapey straight cut, longline hip hem",
+        "meta": {
+          "thickness": "thin",
+          "length": "hip",
+          "closedNeckline": "high_closed",
+          "material": "acetate"
+        }
+      },
+      {
+        "id": "out_army_green_oversized_blazer",
+        "label": "军绿色宽松 Oversize 男装廓形西装",
+        "category": "西装外套",
+        "value": "army-green wool-blend blazer, oversized men's-cut silhouette, notch lapels, double-button front, padded shoulders",
+        "meta": {
+          "thickness": "medium",
+          "length": "hip",
+          "closedNeckline": "v_lapel",
+          "material": "wool"
+        }
+      },
+      {
+        "id": "out_canvas_chore_barn_jacket",
+        "label": "工装巴恩夹克 chore/barn jacket",
+        "category": "西装外套",
+        "value": "canvas chore jacket, barn-coat silhouette, multiple patch pockets, button front, corduroy collar",
+        "meta": {
+          "thickness": "medium",
+          "length": "hip",
+          "closedNeckline": "collar",
+          "material": "canvas"
+        }
+      },
+      {
+        "id": "out_navy_denim_barista_apron",
+        "label": "深蓝重磅水洗丹宁咖啡师挂脖围裙",
+        "category": "围裙",
+        "value": "deep-navy heavy washed-denim barista apron, cross-back straps, front pockets, knee-length",
+        "meta": {
+          "thickness": "heavy",
+          "length": "long",
+          "closedNeckline": "high_closed",
+          "material": "denim"
+        }
+      },
+      {
+        "id": "out_oatmeal_linen_florist_apron",
+        "label": "燕麦色水洗亚麻日式交叉背带花艺围裙",
+        "category": "围裙",
+        "value": "oatmeal washed-linen florist apron, cross-back ties, front utility pocket, mid-length",
+        "meta": {
+          "thickness": "thin",
+          "length": "long",
+          "closedNeckline": "high_closed",
+          "material": "linen"
+        }
+      },
+      {
+        "id": "out_red_white_gingham_half_apron",
+        "label": "红白细格纹美式复古餐厅半身围裙",
+        "category": "围裙",
+        "value": "red-and-white gingham half apron, waist tie, single front pocket, retro diner style, hip length",
+        "meta": {
+          "thickness": "thin",
+          "length": "hip",
+          "closedNeckline": "high_closed",
+          "material": "cotton"
+        }
+      },
+      {
+        "id": "out_brown_canvas_leather_artisan_apron",
+        "label": "咖啡色复古厚帆布皮革拼接手作围裙",
+        "category": "围裙",
+        "value": "brown heavy-canvas artisan apron, leather strap trim, brass rivets, front tool pockets, cross-back",
+        "meta": {
+          "thickness": "heavy",
+          "length": "long",
+          "closedNeckline": "high_closed",
+          "material": "canvas"
+        }
+      },
+      {
+        "id": "out_brown_distressed_bomber",
+        "label": "复古做旧深棕 Oversize 飞行员皮夹克",
+        "category": "皮夹克",
+        "value": "distressed dark-brown leather bomber jacket, oversized fit, ribbed cuffs and hem, zip front",
+        "meta": {
+          "thickness": "medium",
+          "length": "hip",
+          "closedNeckline": "collar",
+          "material": "leather"
+        }
+      },
+      {
+        "id": "out_matte_black_baseball_jacket",
+        "label": "哑光黑棒球领皮衣",
+        "category": "皮夹克",
+        "value": "matte-black leather baseball jacket, ribbed stand collar, snap-button front, contrasting sleeve stripes",
+        "meta": {
+          "thickness": "medium",
+          "length": "hip",
+          "closedNeckline": "collar",
+          "material": "leather"
+        }
+      },
+      {
+        "id": "out_burgundy_grained_racer_jacket",
+        "label": "酒红色摔纹牛皮修身立领赛车皮夹克",
+        "category": "皮夹克",
+        "value": "burgundy grained-leather racer jacket, stand collar, front zip, fitted cut, zipped cuffs",
+        "meta": {
+          "thickness": "medium",
+          "length": "hip",
+          "closedNeckline": "collar",
+          "material": "leather"
+        }
+      },
+      {
+        "id": "out_caramel_suede_short_jacket",
+        "label": "焦糖色复古翻毛麂皮短夹克",
+        "category": "皮夹克",
+        "value": "caramel suede jacket, cropped length, short suede fringe trim along the yoke, snap front",
+        "meta": {
+          "thickness": "medium",
+          "length": "cropped",
+          "closedNeckline": "collar",
+          "material": "suede"
+        }
+      },
+      {
+        "id": "out_matte_black_leather_trench",
+        "label": "哑光黑长款系带西装领柔软皮风衣",
+        "category": "皮夹克",
+        "value": "matte-black soft leather trench coat, self-tie belt, notch lapels, long fluid length, back vent",
+        "meta": {
+          "thickness": "medium",
+          "length": "long",
+          "closedNeckline": "v_lapel",
+          "material": "leather"
+        }
+      },
+      {
+        "id": "out_black_shearling_collar_crop_jacket",
+        "label": "黑色皮毛一体翻领羊羔毛短夹克",
+        "category": "皮夹克",
+        "value": "black sheepskin jacket, shearling collar, cropped length, hook-and-eye front, warm pile lining",
+        "meta": {
+          "thickness": "heavy",
+          "length": "cropped",
+          "closedNeckline": "collar",
+          "material": "leather"
+        }
+      },
+      {
+        "id": "out_cream_collarless_zip_lambskin_jacket",
+        "label": "奶白色极简无领拉链柔软小羊皮外套",
+        "category": "皮夹克",
+        "value": "cream soft lambskin jacket, collarless round neckline, front zip, minimal seams, hip length",
+        "meta": {
+          "thickness": "thin",
+          "length": "hip",
+          "closedNeckline": "high_closed",
+          "material": "leather"
+        }
+      },
+      {
+        "id": "out_army_green_hooded_short_utility_trench",
+        "label": "军绿色宽松连帽抽绳短款工装风衣",
+        "category": "风衣",
+        "value": "army-green short utility parka, attached hood, drawcord waist and hem, flap pockets, relaxed fit",
+        "meta": {
+          "thickness": "medium",
+          "length": "hip",
+          "closedNeckline": "collar",
+          "material": "nylon"
+        }
+      },
+      {
+        "id": "out_charcoal_oversized_collarless_long_coat",
+        "label": "炭黑色极简大廓形无扣垂坠长风衣",
+        "category": "风衣",
+        "value": "charcoal long drop-shoulder coat, collarless open front, oversized drapey silhouette, floor-skimming",
+        "meta": {
+          "thickness": "medium",
+          "length": "long",
+          "closedNeckline": "high_closed",
+          "material": "gabardine"
+        }
+      },
+      {
+        "id": "out_dusty_blue_cape_waterproof_short_trench",
+        "label": "雾霾蓝轻盈短款斗篷式防水风衣",
+        "category": "风衣",
+        "value": "dusty-blue cape-style short trench, water-resistant finish, wide swing cut, snap front",
+        "meta": {
+          "thickness": "thin",
+          "length": "hip",
+          "closedNeckline": "collar",
+          "material": "nylon"
+        }
+      },
+      {
+        "id": "out_ivory_belted_flare_trench",
+        "label": "象牙白单排扣系带裙摆式修身风衣",
+        "category": "风衣",
+        "value": "ivory single-breasted trench coat, self-tie waist belt, flare skirt hem, notch lapels, mid-calf length",
+        "meta": {
+          "thickness": "medium",
+          "length": "long",
+          "closedNeckline": "v_lapel",
+          "material": "gabardine"
+        }
+      },
+      {
+        "id": "out_sage_gorpcore_shell",
+        "label": "浅灰绿都市山系防水冲锋衣外套",
+        "category": "风衣",
+        "value": "light-sage gorpcore shell jacket, water-resistant, taped seams, adjustable hood, zip front, chest pockets",
+        "meta": {
+          "thickness": "thin",
+          "length": "hip",
+          "closedNeckline": "collar",
+          "material": "nylon"
+        }
+      },
+      {
+        "id": "out_brown_suede_tie_mid_trench",
+        "label": "复古咖色薄麂皮绒系带中长风衣",
+        "category": "风衣",
+        "value": "brown suede trench coat, self-tie belt, mid-long length, notch lapels, soft brushed nap",
+        "meta": {
+          "thickness": "medium",
+          "length": "long",
+          "closedNeckline": "v_lapel",
+          "material": "suede"
+        }
+      },
+      {
+        "id": "out_lightwash_distressed_oversized_trucker",
+        "label": "浅蓝做旧磨破 Oversize BF 牛仔外套",
+        "category": "牛仔外套",
+        "value": "light-wash distressed oversized denim trucker jacket, frayed edges, dropped shoulders, metal buttons",
+        "meta": {
+          "thickness": "medium",
+          "length": "hip",
+          "closedNeckline": "collar",
+          "material": "denim"
+        }
+      },
+      {
+        "id": "out_dark_indigo_raw_selvedge_jacket",
+        "label": "复古深靛蓝赤耳原牛挺括工装夹克",
+        "category": "牛仔外套",
+        "value": "dark-indigo raw selvedge denim chore jacket, structured stiff fabric, patch pockets, button front",
+        "meta": {
+          "thickness": "heavy",
+          "length": "hip",
+          "closedNeckline": "collar",
+          "material": "denim"
+        }
+      },
+      {
+        "id": "out_cream_contrast_stitch_collarless_denim",
+        "label": "奶白色明线车缝无领小香风短牛仔外套",
+        "category": "牛仔外套",
+        "value": "cream denim cropped jacket, contrast topstitching, collarless round neckline, patch pockets, gold buttons",
+        "meta": {
+          "thickness": "medium",
+          "length": "cropped",
+          "closedNeckline": "high_closed",
+          "material": "denim"
+        }
+      },
+      {
+        "id": "out_lightwash_shearling_collar_denim",
+        "label": "复古浅蓝羊羔毛翻领加绒保暖牛仔夹克",
+        "category": "牛仔外套",
+        "value": "light-wash denim jacket, shearling collar, warm fleece lining, button front, hip length",
+        "meta": {
+          "thickness": "heavy",
+          "length": "hip",
+          "closedNeckline": "collar",
+          "material": "denim"
+        }
+      },
+      {
+        "id": "out_two_tone_panel_crop_denim",
+        "label": "撞色拼接极短露腰牛仔外套",
+        "category": "牛仔外套",
+        "value": "cropped denim jacket, two-tone panel construction with light and dark denim panels stitched together, button front",
+        "meta": {
+          "thickness": "medium",
+          "length": "cropped",
+          "closedNeckline": "collar",
+          "material": "denim"
+        }
+      },
+      {
+        "id": "out_soft_wash_long_belted_denim_coat",
+        "label": "浅灰蓝软质水洗长款系带牛仔风衣",
+        "category": "牛仔外套",
+        "value": "soft washed light-grey-blue denim duster coat, long length, self-tie belt, relaxed drape",
+        "meta": {
+          "thickness": "medium",
+          "length": "long",
+          "closedNeckline": "collar",
+          "material": "denim"
+        }
+      },
+      {
+        "id": "out_black_robe_cashmere_long_coat",
+        "label": "极简纯黑高领可立领系带浴袍式羊绒长大衣",
+        "category": "大衣",
+        "value": "jet-black cashmere robe coat, self-tie belt, stand collar that can fold up, long length, wrap front",
+        "meta": {
+          "thickness": "heavy",
+          "length": "long",
+          "closedNeckline": "high_closed",
+          "material": "cashmere"
+        }
+      },
+      {
+        "id": "out_grey_herringbone_tweed_mid_coat",
+        "label": "灰白人字纹复古翻领中长款粗纺毛呢大衣",
+        "category": "大衣",
+        "value": "grey-white herringbone tweed coat, notch lapels, mid-long length, horn buttons, wool body",
+        "meta": {
+          "thickness": "heavy",
+          "length": "long",
+          "closedNeckline": "v_lapel",
+          "material": "tweed"
+        }
+      },
+      {
+        "id": "out_oatmeal_duffle_hooded_coat",
+        "label": "燕麦白宽松牛角扣连帽学院风毛呢大衣",
+        "category": "大衣",
+        "value": "oatmeal wool duffle coat, toggle closures, attached hood, relaxed preppy fit, mid-calf length",
+        "meta": {
+          "thickness": "heavy",
+          "length": "long",
+          "closedNeckline": "collar",
+          "material": "wool"
+        }
+      },
+      {
+        "id": "out_camel_a_line_cape_short_coat",
+        "label": "焦糖色短款A字斗篷式双排扣毛呢外套",
+        "category": "大衣",
+        "value": "camel wool short coat, A-line cape silhouette, double-breasted front, cropped length, wide sleeves",
+        "meta": {
+          "thickness": "heavy",
+          "length": "cropped",
+          "closedNeckline": "v_lapel",
+          "material": "wool"
+        }
+      },
+      {
+        "id": "out_dark_grey_h_line_wool_coat",
+        "label": "深灰色廓形垫肩H型极简过膝羊毛大衣",
+        "category": "大衣",
+        "value": "dark-grey wool coat, H-line straight cut, padded shoulders, over-knee length, hidden front closure",
+        "meta": {
+          "thickness": "heavy",
+          "length": "long",
+          "closedNeckline": "high_closed",
+          "material": "wool"
+        }
+      },
+      {
+        "id": "out_cream_short_pile_teddy_coat",
+        "label": "奶油白短款环保皮草/短绒 teddy 外套",
+        "category": "大衣",
+        "value": "cream short-pile teddy coat, dense nubby pile texture, cropped length, large front hook closure, wide collar",
+        "meta": {
+          "thickness": "heavy",
+          "length": "cropped",
+          "closedNeckline": "collar",
+          "material": "teddy"
+        }
+      },
+      {
+        "id": "out_burgundy_straight_tie_long_wool_coat",
+        "label": "酒红色直筒系带长款毛呢大衣",
+        "category": "大衣",
+        "value": "burgundy wool long coat, straight-cut silhouette, self-tie belt, long length, clean minimal lapels",
+        "meta": {
+          "thickness": "heavy",
+          "length": "long",
+          "closedNeckline": "v_lapel",
+          "material": "wool"
+        }
+      },
+      {
+        "id": "out_quilted_channel_down_puffer",
+        "label": "排骨轻薄羽绒外套",
+        "category": "大衣",
+        "value": "light quilted down puffer jacket, horizontal channel stitching, zip front, snug collar, packable lightweight fill",
+        "meta": {
+          "thickness": "thin",
+          "length": "hip",
+          "closedNeckline": "collar",
+          "material": "down"
         }
       }
     ],
