@@ -319,7 +319,7 @@ onBeforeUnmount(() => {
   border: 1px solid rgba(226, 232, 240, 0.18);
   background: rgba(255, 255, 255, 0.08);
   color: var(--text-sec);
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
@@ -372,7 +372,7 @@ onBeforeUnmount(() => {
   border: 1px solid rgba(226, 232, 240, 0.18);
   background: rgba(255, 255, 255, 0.08);
   color: var(--text-sec);
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
@@ -465,7 +465,7 @@ onBeforeUnmount(() => {
 }
 
 .fv-item-sub {
-  font-size: 0.62rem;
+  font-size: 0.72rem;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -479,7 +479,7 @@ onBeforeUnmount(() => {
 }
 
 .fv-msg {
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   line-height: 1.4;
   color: #d1fae5;
   background: rgba(16, 185, 129, 0.16);
@@ -505,7 +505,7 @@ onBeforeUnmount(() => {
   border: 1px solid transparent;
   background: rgba(255, 255, 255, 0.06);
   color: var(--text-sec);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
 }

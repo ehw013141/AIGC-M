@@ -909,9 +909,9 @@ defineExpose({ openQuickSaveOutfit })
   flex-shrink: 0;
 }
 .opt-sub-title {
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   color: var(--text-sec);
-  line-height: 1.25;
+  line-height: 1.35;
   display: -webkit-box;
   -webkit-line-clamp: 1;
   line-clamp: 1;
@@ -966,7 +966,7 @@ defineExpose({ openQuickSaveOutfit })
   background: #38bdf8;
 }
 .sub-state-tag {
-  font-size: 0.62rem;
+  font-size: 0.72rem;
   opacity: 0.82;
 }
 .ws-occ-mini {
@@ -1020,7 +1020,7 @@ defineExpose({ openQuickSaveOutfit })
   text-overflow: ellipsis;
 }
 .sub-state-tag {
-  font-size: 0.62rem;
+  font-size: 0.72rem;
   opacity: 0.85;
   flex-shrink: 0;
 }
@@ -1128,7 +1128,7 @@ defineExpose({ openQuickSaveOutfit })
   border: 1px solid rgba(56, 189, 248, 0.28);
   background: rgba(30, 41, 59, 0.82);
   color: #e0f2fe;
-  font-size: 0.67rem;
+  font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;

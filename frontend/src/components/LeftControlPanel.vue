@@ -633,9 +633,9 @@ const handleFileChange = (e: Event) => {
   border-radius: 7px;
   border: 1px solid var(--border-subtle);
   background: rgba(35, 44, 64, 0.75);
-  color: var(--text-sec);
+  color: var(--text-main);
   font-size: 0.71rem;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   transition: all 0.15s ease;
   text-align: center;
@@ -646,9 +646,10 @@ const handleFileChange = (e: Event) => {
   color: #ffffff;
 }
 .capture-pill.active {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.44), rgba(56, 189, 248, 0.34));
+  background: linear-gradient(135deg, rgba(67, 56, 202, 0.82), rgba(37, 99, 235, 0.72));
   border-color: var(--border-highlight);
   color: #ffffff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
   box-shadow: 0 2px 10px rgba(99, 102, 241, 0.25);
 }
 .card-hd-actions {

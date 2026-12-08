@@ -180,7 +180,7 @@ const onCustomInput = (e: Event) => {
 .dye-current-tag {
   flex: 1;
   min-width: 0;
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   color: #bae6fd;
   white-space: nowrap;
   overflow: hidden;
@@ -194,7 +194,7 @@ const onCustomInput = (e: Event) => {
   border: 1px solid rgba(226, 232, 240, 0.08);
   color: #94a3b8;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.66rem;
+  font-size: 0.72rem;
   line-height: 1.35;
   display: -webkit-box;
   -webkit-line-clamp: 2;

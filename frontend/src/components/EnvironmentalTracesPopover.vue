@@ -154,7 +154,7 @@ const clearAll = () => {
   border: 0;
   background: transparent;
   color: var(--text-muted, #94a3b8);
-  font-size: 0.64rem;
+  font-size: 0.75rem;
   padding: 2px 6px;
   cursor: pointer;
 }
@@ -169,7 +169,7 @@ const clearAll = () => {
   border: 0;
   background: transparent;
   color: var(--text-sec, #cbd5e1);
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   cursor: pointer;
   padding: 1px 3px;
   border-radius: 5px;
@@ -189,7 +189,7 @@ const clearAll = () => {
 }
 
 .traces-group-title {
-  font-size: 0.62rem;
+  font-size: 0.72rem;
   color: var(--text-muted, #94a3b8);
   margin-bottom: 4px;
 }
@@ -240,6 +240,7 @@ const clearAll = () => {
 }
 
 .traces-label {
+  font-size: 0.75rem;
   line-height: 1.15;
   text-align: center;
 }

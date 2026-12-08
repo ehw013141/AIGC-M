@@ -859,7 +859,7 @@ const canOpenDerivatives = computed(
 }
 
 .vf-header-tag {
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   font-weight: 700;
   color: #bae6fd;
   background: rgba(56, 189, 248, 0.16);
@@ -880,8 +880,8 @@ const canOpenDerivatives = computed(
 }
 
 .vf-sub {
-  font-size: 0.68rem;
-  color: var(--text-muted);
+  font-size: 0.72rem;
+  color: var(--text-sec);
   margin-bottom: 10px;
 }
 
@@ -979,7 +979,7 @@ const canOpenDerivatives = computed(
   top: 8px;
   left: 8px;
   z-index: 2;
-  font-size: 0.66rem;
+  font-size: 0.72rem;
   font-weight: 800;
   padding: 3px 8px;
   border-radius: 999px;

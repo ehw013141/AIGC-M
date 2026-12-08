@@ -759,7 +759,7 @@ const toggleFavorite = async (face: FacePersona) => {
   position: absolute;
   left: 5px;
   top: 4px;
-  font-size: 0.58rem;
+  font-size: 0.72rem;
   font-weight: 700;
   color: #ffffff;
   background: rgba(99, 102, 241, 0.82);
@@ -845,7 +845,7 @@ const toggleFavorite = async (face: FacePersona) => {
 }
 
 .fv-tag {
-  font-size: 0.62rem;
+  font-size: 0.72rem;
   line-height: 1;
   padding: 2px 5px;
   border-radius: 999px;
@@ -872,7 +872,7 @@ const toggleFavorite = async (face: FacePersona) => {
   padding: 0;
   border-radius: 7px;
   border: 1px solid transparent;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
   display: inline-flex;

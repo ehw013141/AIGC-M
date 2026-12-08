@@ -363,7 +363,7 @@ onUnmounted(() => {
 }
 
 .dp-master-label {
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
@@ -372,7 +372,7 @@ onUnmounted(() => {
 }
 
 .dp-empty {
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   color: #94a3b8;
   padding: 6px 2px;
 }
@@ -454,21 +454,21 @@ onUnmounted(() => {
 
 .dp-hint {
   margin: 0;
-  font-size: 0.64rem;
+  font-size: 0.72rem;
   color: #94a3b8;
   text-align: right;
 }
 
 .dp-hint-line {
   margin: 0;
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   color: #94a3b8;
   line-height: 1.4;
 }
 
 /* 2D 拼豆源图选择器 */
 .dp-src-label {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: #94a3b8;
 }
@@ -516,7 +516,7 @@ onUnmounted(() => {
 }
 
 .dp-src-txt {
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
 }

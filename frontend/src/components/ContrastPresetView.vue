@@ -562,7 +562,7 @@ const deletePreset = async (option: ContrastTabOption) => {
 
 .cp-val {
   font-family: ui-monospace, SFMono-Regular, monospace;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   line-height: 1.35;
   color: var(--text-muted);
   display: -webkit-box;
@@ -585,7 +585,7 @@ const deletePreset = async (option: ContrastTabOption) => {
   padding: 0;
   border-radius: 7px;
   border: 1px solid transparent;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
   display: inline-flex;

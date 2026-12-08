@@ -1671,7 +1671,7 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
   background: rgba(16, 185, 129, 0.16);
   border-bottom: 1px solid rgba(16, 185, 129, 0.32);
   color: #d1fae5;
-  font-size: 0.73rem;
+  font-size: 0.75rem;
   flex-shrink: 0;
 }
 
@@ -1758,7 +1758,7 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
 }
 
 .am-sb-sec-title {
-  font-size: 0.67rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--text-muted);
   padding: 2px 6px 4px;
@@ -1835,8 +1835,11 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
   border: none;
   color: var(--text-sec);
   border-radius: 5px;
-  padding: 1px 5px;
-  font-size: 0.68rem;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 4px 6px;
+  font-size: 0.75rem;
+  line-height: 1;
   cursor: pointer;
 }
 
@@ -1989,7 +1992,7 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
 }
 
 .am-worn-pill {
-  font-size: 0.63rem;
+  font-size: 0.72rem;
   font-weight: 700;
   padding: 1px 6px;
   border-radius: 999px;
@@ -2018,7 +2021,7 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
 }
 
 .am-cat-chip {
-  font-size: 0.64rem;
+  font-size: 0.72rem;
   padding: 1px 6px;
   border-radius: 5px;
   background: rgba(99, 102, 241, 0.28);

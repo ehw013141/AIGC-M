@@ -874,7 +874,7 @@ onBeforeUnmount(() => {
   right: 6px;
   padding: 1px 7px;
   border-radius: 999px;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: #e0e7ff;
   background: rgba(15, 23, 42, 0.78);
@@ -928,7 +928,7 @@ onBeforeUnmount(() => {
 }
 
 .thumbs-empty {
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   color: var(--text-muted);
 }
 
@@ -1022,7 +1022,7 @@ onBeforeUnmount(() => {
   border: 1px solid var(--border-subtle);
   background: rgba(255, 255, 255, 0.05);
   color: var(--text-sec);
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -1145,7 +1145,7 @@ onBeforeUnmount(() => {
   border: 1px solid var(--border-subtle);
   background: transparent;
   color: var(--text-sec);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
 }

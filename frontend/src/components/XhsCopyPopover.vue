@@ -244,7 +244,7 @@ onUnmounted(() => {
 }
 
 .xc-tag {
-  font-size: 0.65rem;
+  font-size: 0.72rem;
   color: #bae6fd;
   background: rgba(56, 189, 248, 0.14);
   border: 1px solid rgba(56, 189, 248, 0.3);
@@ -271,7 +271,7 @@ onUnmounted(() => {
 }
 
 .xc-loading-text {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: #94a3b8;
   text-align: center;
 }

@@ -803,7 +803,7 @@ const deleteGroup = async (name: string) => {
 }
 
 .ga-sb-hd {
-  font-size: 0.67rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--text-muted);
   padding: 2px 6px 4px;
@@ -1016,7 +1016,7 @@ const deleteGroup = async (name: string) => {
 }
 
 .ga-active-pill {
-  font-size: 0.62rem;
+  font-size: 0.72rem;
   font-weight: 700;
   padding: 1px 6px;
   border-radius: 999px;
@@ -1050,7 +1050,7 @@ const deleteGroup = async (name: string) => {
 }
 
 .ga-grp-chip {
-  font-size: 0.63rem;
+  font-size: 0.72rem;
   padding: 1px 6px;
   border-radius: 5px;
   background: rgba(99, 102, 241, 0.25);
@@ -1062,7 +1062,7 @@ const deleteGroup = async (name: string) => {
 }
 
 .ga-scene-chip {
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   padding: 1px 5px;
   border-radius: 5px;
   background: rgba(16, 185, 129, 0.18);
