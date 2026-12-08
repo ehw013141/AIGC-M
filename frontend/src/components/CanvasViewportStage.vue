@@ -1037,12 +1037,14 @@ const canOpenDerivatives = computed(
 
 .ab-ph-cancel {
   margin-top: 2px;
-  padding: 3px 10px;
+  padding: 4px 12px;
   border-radius: 7px;
-  border: 1px solid rgba(244, 63, 94, 0.45);
+  border: 1px solid rgba(244, 63, 94, 0.7);
   background: rgba(244, 63, 94, 0.14);
   color: #fecdd3;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  min-height: 28px;
   cursor: pointer;
   white-space: nowrap;
 }

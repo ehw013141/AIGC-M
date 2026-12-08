@@ -2045,18 +2045,20 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
   padding-top: 4px;
   border-top: 1px dashed rgba(255, 255, 255, 0.08);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 5px;
 }
 
 .am-card-act {
-  padding: 2px 8px;
+  padding: 3px 9px;
   border-radius: 6px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(255, 255, 255, 0.06);
   color: var(--text-sec);
-  font-size: 0.67rem;
+  font-size: 0.75rem;
+  min-height: 28px;
   font-weight: 600;
   cursor: pointer;
 }

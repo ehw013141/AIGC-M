@@ -447,7 +447,7 @@ onUnmounted(() => {
 
 .dp-error {
   margin: 0;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: #fda4af;
   line-height: 1.4;
 }

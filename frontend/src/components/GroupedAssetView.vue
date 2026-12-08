@@ -878,13 +878,20 @@ const deleteGroup = async (name: string) => {
   border: none;
   color: var(--text-sec);
   border-radius: 5px;
-  padding: 1px 5px;
+  padding: 4px;
   font-size: 0.68rem;
   cursor: pointer;
+  min-width: 24px;
+  min-height: 24px;
 }
 
 .ga-ic-btn.ok {
   color: #6ee7b7;
+}
+
+.ga-ic-btn.danger {
+  min-width: 28px;
+  min-height: 28px;
 }
 
 .ga-ic-btn.danger:hover {
@@ -1036,6 +1043,7 @@ const deleteGroup = async (name: string) => {
   padding-top: 5px;
   border-top: 1px dashed rgba(255, 255, 255, 0.08);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
@@ -1071,14 +1079,15 @@ const deleteGroup = async (name: string) => {
 }
 
 .ga-act {
-  padding: 2px 7px;
+  padding: 4px 10px;
   border-radius: 6px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(255, 255, 255, 0.06);
   color: var(--text-sec);
-  font-size: 0.67rem;
+  font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
+  min-height: 24px;
 }
 
 .ga-act:hover {
@@ -1090,6 +1099,10 @@ const deleteGroup = async (name: string) => {
   border-color: rgba(56, 189, 248, 0.4);
   background: rgba(56, 189, 248, 0.14);
   color: #bae6fd;
+}
+
+.ga-act.danger {
+  min-height: 28px;
 }
 
 .ga-act.danger:hover {

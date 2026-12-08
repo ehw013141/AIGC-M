@@ -1052,8 +1052,8 @@ const toggleFavorite = async (face: FacePersona) => {
 }
 
 .fv-upload-sub {
-  font-size: 0.63rem;
-  color: var(--text-muted);
+  font-size: 0.75rem;
+  color: var(--text-sec);
 }
 
 .fv-thumbs {
@@ -1083,7 +1083,7 @@ const toggleFavorite = async (face: FacePersona) => {
   position: absolute;
   left: 0;
   top: 0;
-  font-size: 0.52rem;
+  font-size: 0.625rem;
   line-height: 1;
   padding: 1px 4px;
   color: #ffffff;

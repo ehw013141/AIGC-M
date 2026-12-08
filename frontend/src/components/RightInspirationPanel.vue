@@ -734,9 +734,10 @@ defineExpose({ openQuickSaveOutfit })
 }
 .cs-scene-link-btn {
   flex-shrink: 0;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   line-height: 1.1;
-  padding: 1px 5px;
+  padding: 4px 7px;
+  min-height: 24px;
   border-radius: 5px;
   border: 1px solid rgba(129, 140, 248, 0.5);
   background: rgba(99, 102, 241, 0.22);
@@ -1102,13 +1103,14 @@ defineExpose({ openQuickSaveOutfit })
   display: none;
 }
 .oq-save-btn {
-  padding: 2px 7px;
+  padding: 4px 9px;
   border-radius: 6px;
   border: 1px dashed rgba(52, 211, 153, 0.55);
   background: rgba(16, 185, 129, 0.14);
   color: #a7f3d0;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 700;
+  min-height: 24px;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
@@ -1170,8 +1172,9 @@ defineExpose({ openQuickSaveOutfit })
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   color: var(--text-sec);
+  min-height: 24px;
   cursor: pointer;
   white-space: nowrap;
 }
