@@ -3014,8 +3014,513 @@
         "meta": {
           "zone": "hand"
         }
+      },
+      {
+        "id": "acc_pearl_necklace",
+        "label": "珍珠颈链",
+        "category": "颈饰",
+        "value": "single strand of 4mm freshwater pearls with a matte gold-tone clasp at the nape",
+        "meta": {
+          "zone": "neck"
+        }
+      },
+      {
+        "id": "acc_silver_snake_chain_stack",
+        "label": "925银蛇骨叠戴链",
+        "category": "颈饰",
+        "value": "layered 925 sterling silver snake chain in two lengths cascading at the collarbone with flat glossy links",
+        "meta": {
+          "zone": "neck"
+        }
+      },
+      {
+        "id": "acc_silk_neck_scarf",
+        "label": "复古真丝系脖小方巾",
+        "category": "颈饰",
+        "value": "vintage silk neck scarf tied in a small knot in muted olive and cream foulard print, lightweight twill",
+        "meta": {
+          "zone": "neck"
+        }
+      },
+      {
+        "id": "acc_cashmere_fringe_scarf",
+        "label": "羊绒流苏围巾",
+        "category": "颈饰",
+        "value": "soft oatmeal cashmere scarf loosely wrapped with short twisted fringe ends",
+        "meta": {
+          "zone": "neck"
+        }
+      },
+      {
+        "id": "acc_square_croc_strap_watch",
+        "label": "小方盘鳄鱼纹皮带表",
+        "category": "腕表",
+        "value": "square-faced watch with croc-embossed black leather strap and slim gold-tone case",
+        "meta": {
+          "zone": "hand"
+        }
+      },
+      {
+        "id": "acc_silver_round_steel_watch",
+        "label": "银色极简圆盘钢带表",
+        "category": "腕表",
+        "value": "brushed stainless steel watch with clean circular dial and thin steel link bracelet",
+        "meta": {
+          "zone": "hand"
+        }
+      },
+      {
+        "id": "acc_rosegold_milanese_watch",
+        "label": "玫瑰金米兰尼斯表",
+        "category": "腕表",
+        "value": "rose gold Milanese mesh loop watch with minimalist round dial and magnetic clasp",
+        "meta": {
+          "zone": "hand"
+        }
+      },
+      {
+        "id": "acc_tonneau_brown_strap_watch",
+        "label": "酒桶形棕皮带表",
+        "category": "腕表",
+        "value": "tonneau-case watch with brown leather strap and warm champagne dial with slim numerals",
+        "meta": {
+          "zone": "hand"
+        }
+      },
+      {
+        "id": "acc_black_smart_sport_watch",
+        "label": "哑光黑智能运动表",
+        "category": "腕表",
+        "value": "matte black smart sport watch with resin case, silicone band and small rectangular screen",
+        "meta": {
+          "zone": "hand"
+        }
+      },
+      {
+        "id": "acc_twotone_datejust_watch",
+        "label": "间金大表盘日志风表",
+        "category": "腕表",
+        "value": "two-tone gold and silver bracelet watch with large round dial, date window and fluted bezel",
+        "meta": {
+          "zone": "hand"
+        }
+      },
+      {
+        "id": "acc_mop_chain_watch",
+        "label": "珍珠母贝细链腕表",
+        "category": "腕表",
+        "value": "mother-of-pearl round dial watch on a slim rose gold chain-link band with small gold dot markers",
+        "meta": {
+          "zone": "hand"
+        }
+      },
+      {
+        "id": "acc_silver_chunky_hoop",
+        "label": "925银粗圈耳扣",
+        "category": "耳饰",
+        "value": "chunky 925 sterling silver hoop earrings with thick rounded band and hinged closure",
+        "meta": {
+          "zone": "ear"
+        }
+      },
+      {
+        "id": "acc_gold_twist_knot_stud",
+        "label": "复古金扭结耳钉",
+        "category": "耳饰",
+        "value": "vintage gold-tone twisted knot stud earrings in a small sculptural shape",
+        "meta": {
+          "zone": "ear"
+        }
+      },
+      {
+        "id": "acc_pearl_round_stud",
+        "label": "单颗正圆珍珠耳钉",
+        "category": "耳饰",
+        "value": "single round freshwater pearl stud earrings on tiny gold posts",
+        "meta": {
+          "zone": "ear"
+        }
+      },
+      {
+        "id": "acc_tortoise_geo_hoop",
+        "label": "玳瑁几何耳环",
+        "category": "耳饰",
+        "value": "tortoiseshell acetate geometric hexagon drop earrings in translucent amber tones",
+        "meta": {
+          "zone": "ear"
+        }
+      },
+      {
+        "id": "acc_silver_chain_threader",
+        "label": "极简细长金属链条耳线",
+        "category": "耳饰",
+        "value": "minimalist long thin 925 silver chain threader earrings with fine links",
+        "meta": {
+          "zone": "ear"
+        }
+      },
+      {
+        "id": "acc_matte_silver_geo_drop",
+        "label": "哑光银小巧几何坠耳环",
+        "category": "耳饰",
+        "value": "matte brushed silver small triangular dangle earrings",
+        "meta": {
+          "zone": "ear"
+        }
+      },
+      {
+        "id": "acc_washed_baseball_cap",
+        "label": "水洗软顶棒球帽",
+        "category": "头饰",
+        "value": "washed cotton soft-crown baseball cap with curved brim in faded navy twill, no logo",
+        "meta": {
+          "zone": "headwear"
+        }
+      },
+      {
+        "id": "acc_wide_velvet_headband",
+        "label": "宽边丝绒发箍",
+        "category": "头饰",
+        "value": "wide velvet headband with plush deep burgundy pile on a padded band",
+        "meta": {
+          "zone": "headwear"
+        }
+      },
+      {
+        "id": "acc_silk_bow_clip",
+        "label": "法式丝绸蝴蝶结发夹",
+        "category": "头饰",
+        "value": "ivory silk faille hair bow with stiff pleated loops on a small barrette",
+        "meta": {
+          "zone": "headwear"
+        }
+      },
+      {
+        "id": "acc_chunky_knit_beanie",
+        "label": "粗针织冷帽",
+        "category": "头饰",
+        "value": "chunky ribbed knit beanie with oversized folded cuff in soft wool blend",
+        "meta": {
+          "zone": "headwear"
+        }
+      },
+      {
+        "id": "acc_woven_straw_hat",
+        "label": "编织草帽",
+        "category": "头饰",
+        "value": "woven straw sun hat with wide brim and a slim leather band, natural pale weave",
+        "meta": {
+          "zone": "headwear"
+        }
+      },
+      {
+        "id": "acc_metal_claw_clip",
+        "label": "极简金属鲨鱼夹",
+        "category": "头饰",
+        "value": "minimalist matte metal claw hair clip with simple rounded jaw",
+        "meta": {
+          "zone": "headwear"
+        }
+      },
+      {
+        "id": "acc_black_square_optical",
+        "label": "黑框方形板材平光镜",
+        "category": "眼镜",
+        "value": "black square acetate optical glasses with thick plastic temples",
+        "meta": {
+          "zone": "eyewear"
+        }
+      },
+      {
+        "id": "acc_rimless_silver_optical",
+        "label": "无框银丝平光镜",
+        "category": "眼镜",
+        "value": "rimless silver-temple optical glasses with clear lenses and thin wire bridge",
+        "meta": {
+          "zone": "eyewear"
+        }
+      },
+      {
+        "id": "acc_black_cateye_sunglasses",
+        "label": "黑框窄猫眼墨镜",
+        "category": "眼镜",
+        "value": "black narrow cat-eye sunglasses in slim tapered acetate with dark lenses",
+        "meta": {
+          "zone": "eyewear"
+        }
+      },
+      {
+        "id": "acc_amber_round_optical",
+        "label": "琥珀玳瑁圆框平光镜",
+        "category": "眼镜",
+        "value": "amber tortoiseshell round-frame optical glasses in glossy acetate",
+        "meta": {
+          "zone": "eyewear"
+        }
+      },
+      {
+        "id": "acc_brown_aviator_sunglasses",
+        "label": "茶色渐变飞行员墨镜",
+        "category": "眼镜",
+        "value": "brown gradient aviator sunglasses with thin gold metal double bridge",
+        "meta": {
+          "zone": "eyewear"
+        }
+      },
+      {
+        "id": "acc_clear_jelly_optical",
+        "label": "透明果冻框平光镜",
+        "category": "眼镜",
+        "value": "transparent jelly-frame optical glasses in translucent clear acetate with rounded square lenses",
+        "meta": {
+          "zone": "eyewear"
+        }
+      },
+      {
+        "id": "acc_silver_y2k_oval",
+        "label": "银色扁椭圆千禧窄框镜",
+        "category": "眼镜",
+        "value": "slim silver oval narrow-frame Y2K glasses in flat metal with narrow shallow oval lenses",
+        "meta": {
+          "zone": "eyewear"
+        }
+      },
+      {
+        "id": "acc_silver_open_cuff",
+        "label": "925银光面开口镯",
+        "category": "手饰",
+        "value": "polished 925 sterling silver open cuff bracelet with a smooth rounded band and adjustable gap",
+        "meta": {
+          "zone": "hand"
+        }
+      },
+      {
+        "id": "acc_seed_pearl_bracelet",
+        "label": "小米珠珍珠细手链",
+        "category": "手饰",
+        "value": "delicate seed pearl bracelet with tiny 3mm pearls on a fine wire chain",
+        "meta": {
+          "zone": "hand"
+        }
+      },
+      {
+        "id": "acc_silver_plain_ring_stack",
+        "label": "极简银色素圈叠戴戒",
+        "category": "手饰",
+        "value": "stack of plain thin sterling silver bands with polished smooth finish",
+        "meta": {
+          "zone": "hand"
+        }
+      },
+      {
+        "id": "acc_black_silk_scrunchie_wrist",
+        "label": "手腕随手戴黑色真丝发圈",
+        "category": "手饰",
+        "value": "black glossy silk scrunchie worn on the wrist as gathered fabric",
+        "meta": {
+          "zone": "hand"
+        }
+      },
+      {
+        "id": "acc_white_jade_bangle",
+        "label": "和田白玉细圆镯",
+        "category": "手饰",
+        "value": "slim white jade round bangle with polished band and soft milky sheen",
+        "meta": {
+          "zone": "hand"
+        }
+      },
+      {
+        "id": "acc_gold_hammered_cuff",
+        "label": "复古金肌理宽手镯",
+        "category": "手饰",
+        "value": "vintage hammered-texture wide gold cuff bracelet with brushed matte surface",
+        "meta": {
+          "zone": "hand"
+        }
+      },
+      {
+        "id": "acc_red_cord_bead_bracelet",
+        "label": "极简红绳转运珠手链",
+        "category": "手饰",
+        "value": "thin red cord bracelet with a single small gold bead and adjustable slip knot",
+        "meta": {
+          "zone": "hand"
+        }
       }
     ]
   },
-  "outfits": []
+  "outfits": [
+    {
+      "id": "outfit_preset_cleanfit_coffee",
+      "label": "Clean Fit 周末咖啡",
+      "support_mode": "default",
+      "outerwear_state": "open",
+      "tuck_state": "untucked",
+      "inner_top_id": "top_white_fit_tee",
+      "outerwear_id": "out_vintage_denim",
+      "bottom_id": "bot_cropped_straight_jeans",
+      "hosiery_id": "hos_no_show_liner_socks",
+      "footwear_id": "foot_taupe_gat_sneakers",
+      "accessory_ids": [
+        "acc_gold_wristwatch",
+        "acc_pendant_necklace"
+      ],
+      "created_at": "2026-12-08T00:00:00"
+    },
+    {
+      "id": "outfit_preset_commuter_subway",
+      "label": "智性通勤地铁",
+      "support_mode": "default",
+      "outerwear_state": "open",
+      "tuck_state": "tucked",
+      "inner_top_id": "top_blue_white_stripe_poplin_shirt",
+      "outerwear_id": "out_oatmeal_linen_single_button_blazer",
+      "bottom_id": "bot_black_wide_leg_trousers",
+      "hosiery_id": "hos_no_show_liner_socks",
+      "footwear_id": "foot_black_loafers",
+      "accessory_ids": [
+        "acc_gold_wristwatch",
+        "acc_gold_glasses"
+      ],
+      "created_at": "2026-12-08T00:00:00",
+      "color_overrides": {
+        "outerwear": {
+          "hex": "#7E99B5",
+          "promptColor": "muted dusty slate blue",
+          "labelZh": "雾霾蓝"
+        }
+      }
+    },
+    {
+      "id": "outfit_preset_pilates_layered",
+      "label": "普拉提下课外穿",
+      "support_mode": "structured_lift",
+      "outerwear_state": "open",
+      "tuck_state": "auto",
+      "inner_top_id": "top_oatmeal_cross_strap_ballet_bra",
+      "outerwear_id": "out_sage_gorpcore_shell",
+      "bottom_id": "bot_black_seamless_cropped_leggings",
+      "hosiery_id": "hos_terry_sport_short_socks",
+      "footwear_id": "foot_white_chunky_sneakers",
+      "accessory_ids": [
+        "acc_gold_wristwatch"
+      ],
+      "created_at": "2026-12-08T00:00:00"
+    },
+    {
+      "id": "outfit_preset_korean_street",
+      "label": "韩系清冷街拍",
+      "support_mode": "default",
+      "outerwear_state": "open",
+      "tuck_state": "tucked",
+      "inner_top_id": "top_black_acetate_satin_cowl_shirt",
+      "outerwear_id": "out_charcoal_oversized_collarless_long_coat",
+      "bottom_id": "bot_black_slit_long",
+      "hosiery_id": "hos_opaque_black_tights",
+      "footwear_id": "foot_black_chelsea_boots",
+      "accessory_ids": [
+        "acc_gold_glasses",
+        "acc_pendant_necklace"
+      ],
+      "created_at": "2026-12-08T00:00:00"
+    },
+    {
+      "id": "outfit_preset_french_date",
+      "label": "法式轻复古约会",
+      "support_mode": "default",
+      "outerwear_state": "draped",
+      "tuck_state": "tucked",
+      "inner_top_id": "top_navy_stripe_bateau_knit",
+      "outerwear_id": "out_cream_cardigan",
+      "bottom_id": "bot_inverted_pleat_cotton_skirt",
+      "hosiery_id": "hos_nude_sheer_pantyhose",
+      "footwear_id": "foot_black_mary_jane_flats",
+      "accessory_ids": [
+        "acc_pearl_drops",
+        "acc_gold_collarbone_chain"
+      ],
+      "created_at": "2026-12-08T00:00:00",
+      "color_overrides": {
+        "outerwear": {
+          "hex": "#D9A7AE",
+          "promptColor": "dusty rose pink",
+          "labelZh": "烟灰粉"
+        }
+      }
+    },
+    {
+      "id": "outfit_preset_barn_workwear",
+      "label": "巴恩工装出街",
+      "support_mode": "default",
+      "outerwear_state": "open",
+      "tuck_state": "untucked",
+      "inner_top_id": "top_oatmeal_washed_linen_shirt",
+      "outerwear_id": "out_canvas_chore_barn_jacket",
+      "bottom_id": "bot_olive_cargo_trousers",
+      "hosiery_id": "hos_cotton_slouch_mid_calf",
+      "footwear_id": "foot_martin_8eye_boots",
+      "accessory_ids": [
+        "acc_gold_wristwatch"
+      ],
+      "created_at": "2026-12-08T00:00:00"
+    },
+    {
+      "id": "outfit_preset_sweet_academy",
+      "label": "甜酷学院日常",
+      "support_mode": "default",
+      "outerwear_state": "open",
+      "tuck_state": "tucked",
+      "inner_top_id": "top_cream_baby_tee",
+      "outerwear_id": "out_brown_argyle_v_neck_cardigan",
+      "bottom_id": "bot_charcoal_pleated_mini",
+      "hosiery_id": "hos_charcoal_ribbed_knee_socks",
+      "footwear_id": "foot_black_loafers",
+      "accessory_ids": [
+        "acc_black_ribbon_choker",
+        "acc_gold_hoop_earrings"
+      ],
+      "created_at": "2026-12-08T00:00:00",
+      "color_overrides": {
+        "inner_top": {
+          "hex": "#F2CDD4",
+          "promptColor": "pale blush pink",
+          "labelZh": "浅樱粉"
+        }
+      }
+    },
+    {
+      "id": "outfit_preset_autumn_coat_layers",
+      "label": "微凉秋日大衣层叠",
+      "support_mode": "default",
+      "outerwear_state": "open",
+      "tuck_state": "tucked",
+      "inner_top_id": "top_cream_knit_turtleneck",
+      "outerwear_id": "out_camel_coat",
+      "bottom_id": "bot_vintage_wide_jeans",
+      "hosiery_id": null,
+      "footwear_id": "foot_black_chelsea_boots",
+      "accessory_ids": [
+        "acc_gold_wristwatch",
+        "acc_pendant_necklace"
+      ],
+      "created_at": "2026-12-08T00:00:00"
+    },
+    {
+      "id": "outfit_preset_daily_store_craft",
+      "label": "烟火日常探店手作",
+      "support_mode": "default",
+      "outerwear_state": "closed",
+      "tuck_state": "untucked",
+      "inner_top_id": "top_plain_crew_cotton_tee",
+      "outerwear_id": "out_brown_canvas_leather_artisan_apron",
+      "bottom_id": "bot_raw_denim_straight_jeans",
+      "hosiery_id": "hos_mini_cable_short_socks",
+      "footwear_id": "foot_black_high_top_canvas",
+      "accessory_ids": [
+        "acc_gold_wristwatch"
+      ],
+      "created_at": "2026-12-08T00:00:00"
+    }
+  ]
 }
