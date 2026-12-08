@@ -35,3 +35,8 @@ docs/preview.jpg
 
 # --- local run log ---
 run.log
+
+# --- impeccable audit tooling runtime artifacts (keep config.json tracked) ---
+frontend/.impeccable/wiring/
+frontend/.impeccable/cache/
+frontend/.impeccable/*.log
