@@ -37,11 +37,11 @@
       "过膝袜"
     ],
     "footwear": [
-      "乐福鞋",
-      "长靴",
+      "乐福单鞋",
+      "靴履",
       "运动鞋",
       "高跟鞋",
-      "凉鞋"
+      "凉拖鞋"
     ],
     "accessories": [
       "颈饰",
@@ -1240,7 +1240,7 @@
       {
         "id": "out_canvas_chore_barn_jacket",
         "label": "工装巴恩夹克 chore/barn jacket",
-        "category": "西装外套",
+        "category": "风衣",
         "value": "canvas chore jacket, barn-coat silhouette, multiple patch pockets, button front, corduroy collar",
         "meta": {
           "thickness": "medium",
@@ -1793,6 +1793,438 @@
           "hasSlit": true,
           "material": "crepe"
         }
+      },
+      {
+        "id": "bot_charcoal_ribbed_flare_leggings",
+        "label": "坑条微喇瑜伽裤",
+        "category": "瑜伽裤",
+        "value": "charcoal high-waisted ribbed-knit flared leggings, vertical rib texture, bootcut leg flaring from the knee, wide flat waistband",
+        "meta": {
+          "kind": "leggings",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      },
+      {
+        "id": "bot_black_seamless_cropped_leggings",
+        "label": "九分无缝无前缝瑜伽裤",
+        "category": "瑜伽裤",
+        "value": "black high-waisted seamless cropped leggings ending above the ankle, smooth continuous front with no front seam, four-way stretch",
+        "meta": {
+          "kind": "leggings",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      },
+      {
+        "id": "bot_black_straight_yoga_leggings",
+        "label": "高腰直筒瑜伽裤",
+        "category": "瑜伽裤",
+        "value": "black high-waisted straight-leg yoga leggings, matte four-way stretch, full-length straight cut, hidden side pocket",
+        "meta": {
+          "kind": "leggings",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      },
+      {
+        "id": "bot_cocoa_contour_lift_leggings",
+        "label": "包裹提臀高腰瑜伽裤",
+        "category": "瑜伽裤",
+        "value": "cocoa high-waisted contour leggings, wide tummy-control waistband, curved V-back yoke seam lifting the seat, matte stretch knit",
+        "meta": {
+          "kind": "leggings",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      },
+      {
+        "id": "bot_olive_cargo_trousers",
+        "label": "工装直筒长裤",
+        "category": "长裤",
+        "value": "olive cotton-twill high-waist straight-leg cargo trousers, side flap pockets on the thighs, clean tapered hem",
+        "meta": {
+          "kind": "pants",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "cotton twill"
+        }
+      },
+      {
+        "id": "bot_raw_denim_straight_jeans",
+        "label": "原色直筒牛仔长裤",
+        "category": "长裤",
+        "value": "rigid indigo raw-denim high-waist straight-leg jeans, clean non-distressed finish, copper rivets",
+        "meta": {
+          "kind": "pants",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "denim"
+        }
+      },
+      {
+        "id": "bot_black_asymmetric_pleated_midi",
+        "label": "不对称下摆百褶中长裙",
+        "category": "百褶裙",
+        "value": "black wool midi skirt, graduated knife pleats with an asymmetric uneven-length hem, high waist",
+        "meta": {
+          "kind": "midi_skirt",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "wool"
+        }
+      },
+      {
+        "id": "bot_raw_denim_midi_skirt",
+        "label": "原色牛仔直筒中长裙",
+        "category": "长裙",
+        "value": "rigid indigo raw-denim midi skirt, straight column silhouette, high waist, front button placket, clean non-distressed finish",
+        "meta": {
+          "kind": "midi_skirt",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "denim"
+        }
+      },
+      {
+        "id": "bot_charcoal_tailored_shorts",
+        "label": "西装直筒高腰短裤",
+        "category": "短裤",
+        "value": "charcoal wool tailored high-waist shorts, pressed front crease, straight cut ending mid-thigh, belt loops",
+        "meta": {
+          "kind": "shorts",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "wool"
+        }
+      },
+      {
+        "id": "bot_sunray_satin_midi_skirt",
+        "label": "太阳褶缎面中长裙",
+        "category": "百褶裙",
+        "value": "fine sunray accordion-pleated satin midi skirt, liquid high-sheen triacetate, high elastic waist, continuous narrow radial pleats all around",
+        "meta": {
+          "kind": "midi_skirt",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "satin"
+        }
+      },
+      {
+        "id": "bot_box_pleat_wool_midi",
+        "label": "宽箱褶羊毛中长裙",
+        "category": "百褶裙",
+        "value": "wide box-pleated wool-blend midi skirt, crisp flat double-fold panels, high waist, hidden side zip",
+        "meta": {
+          "kind": "midi_skirt",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "wool"
+        }
+      },
+      {
+        "id": "bot_inverted_pleat_cotton_skirt",
+        "label": "前中单褶A字棉裙",
+        "category": "百褶裙",
+        "value": "cotton poplin A-line midi skirt with a single deep inverted center pleat, mid-rise flat front, side seam pockets",
+        "meta": {
+          "kind": "midi_skirt",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "cotton"
+        }
+      },
+      {
+        "id": "bot_denim_a_line_mini",
+        "label": "A字牛仔短裙",
+        "category": "短裙",
+        "value": "rigid indigo denim A-line mini skirt, high waist, front button placket, angled front pockets, clean non-distressed finish",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "denim"
+        }
+      },
+      {
+        "id": "bot_cargo_mini_skirt",
+        "label": "卡其工装短裙",
+        "category": "短裙",
+        "value": "khaki cotton-twill cargo mini skirt, mid-rise, side flap pockets on the hips, straight cut ending mid-thigh",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "cotton twill"
+        }
+      },
+      {
+        "id": "bot_satin_slip_mini",
+        "label": "缎面斜裁吊带短裙",
+        "category": "短裙",
+        "value": "bias-cut satin slip mini skirt, mid-rise elastic waistband, liquid drape, no front closure",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "satin"
+        }
+      },
+      {
+        "id": "bot_corduroy_a_line_mini",
+        "label": "灯芯绒A字短裙",
+        "category": "短裙",
+        "value": "wide-wale corduroy A-line mini skirt, high waist, soft brushed texture, front button placket",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "corduroy"
+        }
+      },
+      {
+        "id": "bot_wrap_front_cotton_mini",
+        "label": "裹身棉短裙",
+        "category": "短裙",
+        "value": "cotton wrap mini skirt with an overlapping side tie knot, mid-rise, softly crumpled weave, uneven wrap hem",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "cotton"
+        }
+      },
+      {
+        "id": "bot_tailored_wool_a_line_mini",
+        "label": "精纺羊毛A字短裙",
+        "category": "短裙",
+        "value": "structured wool-blend A-line mini skirt, high waist, pressed flat front, full lining, hem ending mid-thigh",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "wool"
+        }
+      },
+      {
+        "id": "bot_cropped_straight_jeans",
+        "label": "直筒九分牛仔裤",
+        "category": "长裤",
+        "value": "high-waisted straight-leg cropped jeans ending above the ankle, mid-blue denim, cuffed hem, clean non-distressed finish",
+        "meta": {
+          "kind": "pants",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "denim"
+        }
+      },
+      {
+        "id": "bot_parachute_cargo_pants",
+        "label": "伞兵工装裤",
+        "category": "长裤",
+        "value": "baggy parachute cargo pants, cotton-nylon blend, drawcord cinched hems, side cargo pockets with webbing tabs, mid waist",
+        "meta": {
+          "kind": "pants",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "nylon"
+        }
+      },
+      {
+        "id": "bot_drapey_wide_leg_sweatpants",
+        "label": "垂感针织阔腿卫裤",
+        "category": "长裤",
+        "value": "drapey wide-leg knit sweatpants, soft brushed jersey, elastic drawstring waist, loose straight drape, long hem",
+        "meta": {
+          "kind": "pants",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "knit"
+        }
+      },
+      {
+        "id": "bot_linen_wide_leg_pants",
+        "label": "亚麻阔腿裤",
+        "category": "长裤",
+        "value": "relaxed wide-leg linen trousers, washed flax texture, high waist, slanted side pockets, softly creased drape",
+        "meta": {
+          "kind": "pants",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "linen"
+        }
+      },
+      {
+        "id": "bot_bermuda_shorts",
+        "label": "百慕大短裤",
+        "category": "短裤",
+        "value": "knee-length Bermuda shorts, wool-blend twill, mid-rise, cuffed hem, pressed front crease, belt loops",
+        "meta": {
+          "kind": "shorts",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "wool"
+        }
+      },
+      {
+        "id": "bot_wide_leg_tailored_shorts",
+        "label": "阔腿西装短裤",
+        "category": "短裤",
+        "value": "high-waisted wide-leg tailored shorts, black crepe, pleated front, loose flared cut ending above the knee",
+        "meta": {
+          "kind": "shorts",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "crepe"
+        }
+      },
+      {
+        "id": "bot_cargo_shorts",
+        "label": "卡其工装短裤",
+        "category": "短裤",
+        "value": "khaki cotton-twill cargo shorts, mid-rise, side flap pockets on the thighs, straight cut ending mid-thigh",
+        "meta": {
+          "kind": "shorts",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "cotton twill"
+        }
+      },
+      {
+        "id": "bot_linen_drawstring_shorts",
+        "label": "亚麻抽绳短裤",
+        "category": "短裤",
+        "value": "relaxed linen shorts with an elastic drawstring waist, washed flax texture, straight loose cut ending above the knee",
+        "meta": {
+          "kind": "shorts",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "linen"
+        }
+      },
+      {
+        "id": "bot_biker_shorts",
+        "label": "骑行短裤",
+        "category": "短裤",
+        "value": "high-waisted seamless biker shorts, matte four-way stretch, mid-thigh length, no front seam, wide flat waistband",
+        "meta": {
+          "kind": "shorts",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      },
+      {
+        "id": "bot_wool_pencil_skirt",
+        "label": "通勤羊毛铅笔裙",
+        "category": "包臀裙",
+        "value": "wool-blend knee-length pencil skirt, high waist, back vent slit, hidden rear zip, pressed clean surface",
+        "meta": {
+          "kind": "midi_skirt",
+          "waistRise": "high",
+          "hasSlit": true,
+          "material": "wool"
+        }
+      },
+      {
+        "id": "bot_knit_tube_midi_skirt",
+        "label": "针织一步裙",
+        "category": "包臀裙",
+        "value": "fine-knit tube midi skirt, high elastic waistband, soft body-skimming straight drape, small back hem slit",
+        "meta": {
+          "kind": "midi_skirt",
+          "waistRise": "high",
+          "hasSlit": true,
+          "material": "knit"
+        }
+      },
+      {
+        "id": "bot_denim_pencil_skirt",
+        "label": "牛仔铅笔裙",
+        "category": "包臀裙",
+        "value": "rigid indigo denim knee-length pencil skirt, high waist, straight body-skimming cut, back slit, clean non-distressed finish",
+        "meta": {
+          "kind": "midi_skirt",
+          "waistRise": "high",
+          "hasSlit": true,
+          "material": "denim"
+        }
+      },
+      {
+        "id": "bot_satin_bias_pencil_skirt",
+        "label": "缎面斜裁铅笔裙",
+        "category": "包臀裙",
+        "value": "bias-cut satin midi pencil skirt, mid-rise, liquid sheen, molded body-hugging drape, clean side seam",
+        "meta": {
+          "kind": "midi_skirt",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "satin"
+        }
+      },
+      {
+        "id": "bot_twill_utility_pencil_skirt",
+        "label": "工装铅笔裙",
+        "category": "包臀裙",
+        "value": "olive cotton-twill pencil skirt, high waist, patch thigh pockets, back vent slit, midi length ending below the knee",
+        "meta": {
+          "kind": "midi_skirt",
+          "waistRise": "high",
+          "hasSlit": true,
+          "material": "cotton twill"
+        }
+      },
+      {
+        "id": "bot_chiffon_maxi_skirt",
+        "label": "雪纺碎花长裙",
+        "category": "长裙",
+        "value": "flowy chiffon maxi skirt, softly gathered high waist, small floral print, light airy drape to the ankle",
+        "meta": {
+          "kind": "long_skirt",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "chiffon"
+        }
+      },
+      {
+        "id": "bot_cotton_poplin_maxi_skirt",
+        "label": "棉布A字长裙",
+        "category": "长裙",
+        "value": "cotton poplin A-line maxi skirt, high waist, side seam pockets, crisp flat weave, hem skimming the ankle",
+        "meta": {
+          "kind": "long_skirt",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "cotton"
+        }
+      },
+      {
+        "id": "bot_ribbed_knit_maxi_skirt",
+        "label": "罗纹针织长裙",
+        "category": "长裙",
+        "value": "fine-ribbed knit maxi skirt, high elastic waist, soft body-skimming drape, side hem slit, floor-grazing length",
+        "meta": {
+          "kind": "long_skirt",
+          "waistRise": "high",
+          "hasSlit": true,
+          "material": "knit"
+        }
+      },
+      {
+        "id": "bot_linen_wrap_maxi_skirt",
+        "label": "亚麻裹身长裙",
+        "category": "长裙",
+        "value": "washed-linen wrap maxi skirt, overlapping front with a side tie knot, mid-rise, softly creased draped skirt",
+        "meta": {
+          "kind": "long_skirt",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "linen"
+        }
       }
     ],
     "hosiery": [
@@ -1886,13 +2318,243 @@
           "coverage": "full",
           "denier": "sheer"
         }
+      },
+      {
+        "id": "hos_opaque_black_tights",
+        "label": "不透肉黑色针织打底裤袜",
+        "category": "丝袜",
+        "value": "opaque black cotton-blend tights, matte finish, full leg coverage, medium-weight smooth knit",
+        "meta": {
+          "coverage": "full",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_oatmeal_cable_thigh_socks",
+        "label": "燕麦麻花针织堆堆过膝袜",
+        "category": "过膝袜",
+        "value": "heather-oatmeal cable-knit over-the-knee socks, slouchy scrunched shaft above the knee, thick cozy cable texture",
+        "meta": {
+          "coverage": "thigh_high",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_charcoal_ribbed_knee_socks",
+        "label": "炭灰罗纹翻口及膝袜",
+        "category": "及膝袜",
+        "value": "charcoal heather ribbed knee-high socks with a folded turn-over cuff, snug calf fit",
+        "meta": {
+          "coverage": "knee_high",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_no_show_liner_socks",
+        "label": "隐形船袜",
+        "category": "短袜",
+        "value": "low-cut no-show liner socks sitting below the ankle, smooth stretch cotton blend, seamless toe",
+        "meta": {
+          "coverage": "ankle",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_ruffle_cuff_short_socks",
+        "label": "木耳边棉短袜",
+        "category": "短袜",
+        "value": "white cotton ankle socks with scalloped ruffle cuffs, soft combed cotton, elastic heel",
+        "meta": {
+          "coverage": "ankle",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_mini_cable_short_socks",
+        "label": "麻花针织短袜",
+        "category": "短袜",
+        "value": "oatmeal cotton-blend ankle socks with a small twisted cable-knit pattern and ribbed cuff",
+        "meta": {
+          "coverage": "ankle",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_lace_trim_short_socks",
+        "label": "蕾丝花边短袜",
+        "category": "短袜",
+        "value": "ivory cotton ankle socks finished with crochet-lace scalloped trim at the cuff",
+        "meta": {
+          "coverage": "ankle",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_terry_sport_short_socks",
+        "label": "毛巾底运动短袜",
+        "category": "短袜",
+        "value": "grey combed-cotton athletic ankle socks with terry-loop cushioned sole and ribbed arch band",
+        "meta": {
+          "coverage": "ankle",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_striped_short_socks",
+        "label": "彩色横条纹短袜",
+        "category": "短袜",
+        "value": "cream cotton ankle socks with fine horizontal multicolor stripes and a plain ribbed cuff",
+        "meta": {
+          "coverage": "ankle",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_cotton_slouch_mid_calf",
+        "label": "棉质堆堆中筒袜",
+        "category": "及膝袜",
+        "value": "soft cotton-blend mid-calf socks with a slouchy scrunched shaft and loose ribbed cuff",
+        "meta": {
+          "coverage": "knee_high",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_striped_sport_crew",
+        "label": "条纹运动中筒袜",
+        "category": "及膝袜",
+        "value": "white athletic crew socks with three contrast stripes at the top cuff and cushioned footbed",
+        "meta": {
+          "coverage": "knee_high",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_wool_chunky_knee_high",
+        "label": "羊毛混纺粗针及膝袜",
+        "category": "及膝袜",
+        "value": "wool-blend chunky-knit knee-high socks with a wide vertical rib and folded cuff",
+        "meta": {
+          "coverage": "knee_high",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_black_chunky_rib_otk",
+        "label": "黑色粗坑条过膝袜",
+        "category": "过膝袜",
+        "value": "charcoal-black wool-blend over-the-knee socks with wide chunky vertical ribbing, snug fitted shaft",
+        "meta": {
+          "coverage": "thigh_high",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_terry_sport_otk",
+        "label": "毛圈运动过膝袜",
+        "category": "过膝袜",
+        "value": "heather-grey terry-loop cotton over-the-knee socks, sporty cushioned knit, ribbed top band",
+        "meta": {
+          "coverage": "thigh_high",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_argyle_otk",
+        "label": "菱格菱纹过膝袜",
+        "category": "过膝袜",
+        "value": "camel-and-cream argyle jacquard knit over-the-knee socks, classic diamond pattern, ribbed cuff",
+        "meta": {
+          "coverage": "thigh_high",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_white_fishnet",
+        "label": "白色渔网袜",
+        "category": "渔网袜",
+        "value": "white fishnet tights, medium diamond mesh, full leg coverage, matte nylon",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_white_ruffle_thigh",
+        "label": "白色荷叶边大腿袜",
+        "category": "大腿袜",
+        "value": "sheer white thigh-high stockings with a ruffled scalloped top edge, matte 20-denier",
+        "meta": {
+          "coverage": "thigh_high",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_grey_ribbed_band_thigh",
+        "label": "灰色宽罗纹口大腿袜",
+        "category": "大腿袜",
+        "value": "sheer smoky-grey thigh-high stockings with a wide ribbed opaque top band, matte finish",
+        "meta": {
+          "coverage": "thigh_high",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_nude_sheer_pantyhose",
+        "label": "自然肤色肉丝",
+        "category": "丝袜",
+        "value": "sheer natural skin-tone pantyhose, warm beige, matte 15-denier, transparent bare-leg effect",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_30d_white_sheer",
+        "label": "30D柔雾白丝",
+        "category": "丝袜",
+        "value": "soft matte white 30-denier tights, misty translucent finish, smooth uniform knit",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_80d_matte_black",
+        "label": "80D秋冬哑光黑丝",
+        "category": "丝袜",
+        "value": "dense matte-black 80-denier nylon tights, near-opaque coverage, smooth compression knit",
+        "meta": {
+          "coverage": "full",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_polka_dot_sheer",
+        "label": "法式波点丝袜",
+        "category": "丝袜",
+        "value": "sheer black nylon tights scattered with small opaque polka dots, matte finish",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_back_seam_sheer",
+        "label": "背线竖缝丝袜",
+        "category": "丝袜",
+        "value": "sheer black tights with a single matte vertical back seam running down each leg",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
       }
     ],
     "footwear": [
       {
         "id": "foot_black_loafers_2",
         "label": "黑色乐福鞋",
-        "category": "乐福鞋",
+        "category": "乐福单鞋",
         "value": "black patent leather loafers, rounded toe, silver buckle strap detail",
         "meta": {
           "style": "preppy"
@@ -1902,7 +2564,7 @@
       {
         "id": "foot_tan_suede_knee_boots",
         "label": "驼色麂皮长靴",
-        "category": "长靴",
+        "category": "靴履",
         "value": "Tan suede knee-high boots, flat block heel, rounded toe, soft slouchy shaft.",
         "meta": {
           "style": "casual_chic"
@@ -1975,7 +2637,7 @@
       {
         "id": "foot_strappy_sandals",
         "label": "极简细带高跟凉鞋",
-        "category": "凉鞋",
+        "category": "凉拖鞋",
         "value": "minimalist slim-strap heeled sandals",
         "meta": {
           "style": "casual_chic"
@@ -1993,8 +2655,8 @@
       {
         "id": "foot_black_loafers",
         "label": "复古黑漆皮厚底乐福鞋",
-        "category": "乐福鞋",
-        "value": "classic black leather penny loafers",
+        "category": "乐福单鞋",
+        "value": "black patent-leather chunky platform penny loafers, rounded toe, stacked lug sole",
         "meta": {
           "style": "preppy"
         }
@@ -2002,10 +2664,235 @@
       {
         "id": "foot_leather_boots",
         "label": "黑色修身小牛皮及膝长靴",
-        "category": "长靴",
+        "category": "靴履",
         "value": "fitted matte-black calfskin knee-high heeled boots",
         "meta": {
           "style": "edgy"
+        }
+      },
+      {
+        "id": "foot_retro_runner_sneakers",
+        "label": "多色复古跑鞋",
+        "category": "运动鞋",
+        "value": "navy, cream and rust suede-and-mesh retro running sneakers, layered suede overlays, gum rubber outsole",
+        "meta": {
+          "style": "sport"
+        }
+      },
+      {
+        "id": "foot_black_high_top_canvas",
+        "label": "黑色高帮硫化帆布鞋",
+        "category": "运动鞋",
+        "value": "black high-top canvas vulcanized sneakers, white rubber toe cap and foxing tape, waffle gum sole",
+        "meta": {
+          "style": "sport"
+        }
+      },
+      {
+        "id": "foot_taupe_gat_sneakers",
+        "label": "灰褐麂皮德训鞋",
+        "category": "运动鞋",
+        "value": "taupe suede German army trainer sneakers, tonal leather-and-suede upper, gum rubber sole, perforated toe box",
+        "meta": {
+          "style": "sport"
+        }
+      },
+      {
+        "id": "foot_salomon_xt6_trail",
+        "label": "户外越野跑鞋",
+        "category": "运动鞋",
+        "value": "Salomon XT-6 technical trail running shoes, mesh upper with welded TPU cage, quick-pull lacing, lugged rubber outsole",
+        "meta": {
+          "style": "sport"
+        }
+      },
+      {
+        "id": "foot_mocha_cork_slide",
+        "label": "驼色麂皮双带软木拖鞋",
+        "category": "凉拖鞋",
+        "value": "mocha suede two-strap slide sandals, moulded cork footbed, adjustable metal buckle",
+        "meta": {
+          "style": "casual_chic"
+        }
+      },
+      {
+        "id": "foot_black_wide_band_slide",
+        "label": "黑色宽带一字拖",
+        "category": "凉拖鞋",
+        "value": "black smooth-leather single wide-band slide sandals, flat rubber sole, open toe",
+        "meta": {
+          "style": "casual_chic"
+        }
+      },
+      {
+        "id": "foot_black_mary_jane_flats",
+        "label": "黑色平滑皮玛丽珍平底鞋",
+        "category": "乐福单鞋",
+        "value": "black smooth-leather Mary Jane flats, single thin instep strap with buckle, rounded toe, flat leather sole",
+        "meta": {
+          "style": "preppy"
+        }
+      },
+      {
+        "id": "foot_black_chelsea_boots",
+        "label": "黑色切尔西短靴",
+        "category": "靴履",
+        "value": "black smooth-leather Chelsea ankle boots, elastic side gussets, back pull tab, stacked block heel",
+        "meta": {
+          "style": "edgy"
+        }
+      },
+      {
+        "id": "foot_horsebit_loafers",
+        "label": "马衔扣乐福鞋",
+        "category": "乐福单鞋",
+        "value": "brown smooth leather horsebit loafers, metal snaffle-bar buckle across the vamp, apron moccasin toe, low stacked leather heel",
+        "meta": {
+          "style": "preppy"
+        }
+      },
+      {
+        "id": "foot_suede_backless_loafer_mule",
+        "label": "麂皮后空乐福穆勒",
+        "category": "乐福单鞋",
+        "value": "taupe suede backless loafer mules, open heel with no back counter, almond toe, low stacked heel, slim leather sole",
+        "meta": {
+          "style": "casual_chic"
+        }
+      },
+      {
+        "id": "foot_tassel_loafer",
+        "label": "流苏乐福鞋",
+        "category": "乐福单鞋",
+        "value": "tan smooth leather tassel loafers, matching leather tassel and fringed kiltie on the vamp, rounded moccasin toe, flat leather sole, low block heel",
+        "meta": {
+          "style": "preppy"
+        }
+      },
+      {
+        "id": "foot_woven_leather_loafer",
+        "label": "编织皮革乐福鞋",
+        "category": "乐福单鞋",
+        "value": "natural tan woven-leather loafers, basket-weave vamp, almond toe, slim rubber sole, slip-on",
+        "meta": {
+          "style": "casual_chic"
+        }
+      },
+      {
+        "id": "foot_martin_8eye_boots",
+        "label": "八孔马丁靴",
+        "category": "靴履",
+        "value": "black smooth leather 8-eyelet lace-up combat boots, rounded toe, chunky lug rubber sole, contrast yellow welt stitching, ankle height",
+        "meta": {
+          "style": "edgy"
+        }
+      },
+      {
+        "id": "foot_riding_boots",
+        "label": "骑士长靴",
+        "category": "靴履",
+        "value": "dark brown smooth leather knee-high riding boots, rounded toe, flat stacked heel, elastic side panel, top buckle strap, tall fitted shaft",
+        "meta": {
+          "style": "edgy"
+        }
+      },
+      {
+        "id": "foot_square_toe_knee_boots",
+        "label": "方头及膝靴",
+        "category": "靴履",
+        "value": "black matte leather square-toe knee-high boots, squared toe box, block heel, side zip, fitted shaft",
+        "meta": {
+          "style": "edgy"
+        }
+      },
+      {
+        "id": "foot_mid_calf_block_boots",
+        "label": "方跟中筒靴",
+        "category": "靴履",
+        "value": "black matte leather mid-calf boots, almond toe, high block heel, side zip, shaft ending at mid-calf",
+        "meta": {
+          "style": "casual_chic"
+        }
+      },
+      {
+        "id": "foot_kitten_heel_pumps",
+        "label": "猫跟单鞋",
+        "category": "高跟鞋",
+        "value": "black matte leather kitten-heel pumps, almond toe, slim 4cm kitten heel, low-cut vamp",
+        "meta": {
+          "style": "formal"
+        }
+      },
+      {
+        "id": "foot_slingback_pumps",
+        "label": "后空细跟单鞋",
+        "category": "高跟鞋",
+        "value": "cream smooth leather slingback pumps, almond toe, elastic slingback strap with small buckle, 6cm curved heel",
+        "meta": {
+          "style": "formal"
+        }
+      },
+      {
+        "id": "foot_block_mary_jane_heels",
+        "label": "粗跟玛丽珍高跟",
+        "category": "高跟鞋",
+        "value": "black matte leather Mary Jane pumps, rounded toe, single instep strap with side buckle, 6cm block heel",
+        "meta": {
+          "style": "preppy"
+        }
+      },
+      {
+        "id": "foot_square_toe_pumps",
+        "label": "方头粗跟单鞋",
+        "category": "高跟鞋",
+        "value": "beige smooth leather square-toe pumps, squared toe box, 6cm block heel, low-cut vamp, no strap",
+        "meta": {
+          "style": "formal"
+        }
+      },
+      {
+        "id": "foot_wedge_pumps",
+        "label": "坡跟单鞋",
+        "category": "高跟鞋",
+        "value": "cognac smooth leather closed-toe wedge pumps, almond toe, jute-wrapped wedge heel, slip-on",
+        "meta": {
+          "style": "casual_chic"
+        }
+      },
+      {
+        "id": "foot_gladiator_sandals",
+        "label": "罗马凉鞋",
+        "category": "凉拖鞋",
+        "value": "brown smooth leather gladiator sandals, multiple thin horizontal straps up the ankle, small metal buckles, flat leather sole, open toe",
+        "meta": {
+          "style": "casual_chic"
+        }
+      },
+      {
+        "id": "foot_pointed_mules",
+        "label": "尖头穆勒拖",
+        "category": "凉拖鞋",
+        "value": "black matte leather pointed-toe mules, backless closed toe, 5cm block heel, open heel",
+        "meta": {
+          "style": "casual_chic"
+        }
+      },
+      {
+        "id": "foot_espadrille_flats",
+        "label": "草编渔夫鞋",
+        "category": "凉拖鞋",
+        "value": "natural beige canvas espadrille flats, braided jute rope sole, almond toe, slip-on",
+        "meta": {
+          "style": "casual_chic"
+        }
+      },
+      {
+        "id": "foot_leather_thong_sandals",
+        "label": "夹趾皮革凉鞋",
+        "category": "凉拖鞋",
+        "value": "tan smooth leather flat thong sandals, toe-post construction, thin ankle strap with buckle, flat rubber sole",
+        "meta": {
+          "style": "casual_chic"
         }
       }
     ],
