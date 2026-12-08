@@ -397,12 +397,12 @@
         "id": "top_black_acetate_satin_cowl_shirt",
         "label": "黑色垂坠感醋酸缎面荡领衬衫",
         "category": "衬衫",
-        "value": "black draped acetate-satin blouse with a soft cowl neckline, long sleeves, fluid bias drape",
+        "value": "black draped acetate-satin blouse with a deep draped cowl neckline, long sleeves, fluid bias drape",
         "meta": {
           "fit": "loose",
           "thickness": "thin",
           "opacity": "opaque",
-          "neckline": "open",
+          "neckline": "deep",
           "length": "regular",
           "material": "acetate",
           "hasStrap": false
@@ -427,9 +427,9 @@
       },
       {
         "id": "top_oatmeal_polo_half_button_knit",
-        "label": "燕麦/雾霾蓝 Polo 半开襟薄针织衫",
+        "label": "燕麦色 Polo 半开襟薄针织衫",
         "category": "针织衫",
-        "value": "fine-gauge knit polo shirt, half-button placket, soft polo collar, short sleeves, small ribbed hem",
+        "value": "oatmeal fine-gauge knit polo shirt, half-button placket, soft polo collar, short sleeves, small ribbed hem",
         "meta": {
           "fit": "fitted",
           "thickness": "thin",
@@ -443,7 +443,7 @@
       },
       {
         "id": "top_navy_stripe_bateau_knit",
-        "label": "海军风黑白条纹法式船领薄针织衫",
+        "label": "海军风藏青白条纹法式船领薄针织衫",
         "category": "针织衫",
         "value": "fine-ribbed knit top with a wide bateau boat neckline, horizontal navy-and-white stripes, three-quarter sleeves",
         "meta": {
@@ -475,7 +475,7 @@
       },
       {
         "id": "top_sleeveless_knit_vest",
-        "label": "无袖针织马甲 sweater vest",
+        "label": "无袖针织马甲",
         "category": "针织衫",
         "value": "sleeveless fine-knit sweater vest, V-neck front, ribbed armholes and hem, straight hip-length body",
         "meta": {
@@ -589,7 +589,7 @@
         "id": "top_cream_lace_up_corset_top",
         "label": "奶白色法式蕾丝系带鱼骨束腰短上衣",
         "category": "束腰短衫",
-        "value": "cream boned corset top, front lace-up closure, sweetheart neckline, cropped hem, soft structured panels",
+        "value": "cream boned corset top, French floral lace overlay bodice, front lace-up closure, sweetheart neckline, cropped hem",
         "meta": {
           "fit": "tight",
           "thickness": "medium",
@@ -599,7 +599,7 @@
           "material": "stretch",
           "hasStrap": false
         },
-        "peek": "cream lace-up corset front"
+        "peek": "French floral lace corset front"
       },
       {
         "id": "top_burgundy_velvet_gothic_corset_top",
@@ -621,7 +621,7 @@
         "id": "top_black_crisscross_off_shoulder_top",
         "label": "黑色交叉绑带露肩荷叶袖甜酷短上衣",
         "category": "束腰短衫",
-        "value": "black fitted top, crisscross front straps, off-shoulder neckline, ruffle short sleeves, cropped",
+        "value": "black fitted top, crisscross front straps, delicate black lace trim, off-shoulder neckline, ruffle short sleeves, cropped",
         "meta": {
           "fit": "tight",
           "thickness": "thin",
@@ -653,13 +653,13 @@
         "id": "top_caramel_halter_tie_backless_tank",
         "label": "焦糖色系带挂脖露背细针织肚兜吊带",
         "category": "吊带背心",
-        "value": "caramel fine-knit halter camisole, tie-back neck strap, open back, fitted",
+        "value": "caramel fine-knit halter camisole, tie-back neck strap, open back, cropped length, fitted",
         "meta": {
           "fit": "tight",
           "thickness": "thin",
           "opacity": "opaque",
           "neckline": "open",
-          "length": "regular",
+          "length": "cropped",
           "material": "knit",
           "hasStrap": true
         },
@@ -968,6 +968,38 @@
           "hasStrap": true
         },
         "peek": "nude single-shoulder diagonal strap"
+      },
+      {
+        "id": "top_sheer_mesh_panel_long_sleeve_bodysuit",
+        "label": "黑色半透网纱拼接长袖紧身连体衣",
+        "value": "black long-sleeve bodysuit, sheer black mesh panels across the bodice and sleeves, tight stretch fit, snap gusset",
+        "category": "连体衣",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "open",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": false
+        },
+        "peek": "sheer mesh panel neckline"
+      },
+      {
+        "id": "top_nude_chantilly_lace_shaping_bodysuit",
+        "label": "裸杏色法式蕾丝拼接无袖塑身连体衣",
+        "value": "nude-almond sleeveless shaping bodysuit, sheer Chantilly lace paneling across the front, tight stretch fit, scoop neck",
+        "category": "连体衣",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "open",
+          "length": "regular",
+          "material": "silk_lace",
+          "hasStrap": true
+        },
+        "peek": "sheer Chantilly lace neckline"
       }
     ],
     "outerwear": [
@@ -1239,7 +1271,7 @@
       },
       {
         "id": "out_canvas_chore_barn_jacket",
-        "label": "工装巴恩夹克 chore/barn jacket",
+        "label": "工装巴恩夹克",
         "category": "风衣",
         "value": "canvas chore jacket, barn-coat silhouette, multiple patch pockets, button front, corduroy collar",
         "meta": {
@@ -1587,7 +1619,7 @@
       },
       {
         "id": "out_cream_short_pile_teddy_coat",
-        "label": "奶油白短款环保皮草/短绒 teddy 外套",
+        "label": "奶油白短款环保皮草短绒外套",
         "category": "大衣",
         "value": "cream short-pile teddy coat, dense nubby pile texture, cropped length, large front hook closure, wide collar",
         "meta": {
@@ -1964,7 +1996,7 @@
       },
       {
         "id": "bot_satin_slip_mini",
-        "label": "缎面斜裁吊带短裙",
+        "label": "缎面斜裁短裙",
         "category": "短裙",
         "value": "bias-cut satin slip mini skirt, mid-rise elastic waistband, liquid drape, no front closure",
         "meta": {
@@ -2225,6 +2257,42 @@
           "hasSlit": false,
           "material": "linen"
         }
+      },
+      {
+        "id": "bot_white_tennis_pleated_mini_skirt",
+        "label": "纯白网球风高腰迷你百褶短裙",
+        "value": "pure-white tennis-style high-waist pleated mini skirt, crisp knife pleats, built-in short lining",
+        "category": "百褶裙",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "cotton"
+        }
+      },
+      {
+        "id": "bot_cream_side_drawstring_ruched_mini_skirt",
+        "label": "奶白色侧抽绳褶皱包臀迷你短裙",
+        "value": "cream ruched mini skirt, side drawstring gathering, bodycon fitted cut, high waist, soft stretch knit",
+        "category": "包臀裙",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      },
+      {
+        "id": "bot_matte_black_leather_shorts",
+        "label": "哑光黑高腰柔软小羊皮短裤",
+        "value": "matte-black soft lambskin leather shorts, high waist, tailored straight cut, mid-thigh length, smooth matte finish",
+        "category": "短裤",
+        "meta": {
+          "kind": "shorts",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "leather"
+        }
       }
     ],
     "hosiery": [
@@ -2383,7 +2451,7 @@
         "id": "hos_lace_trim_short_socks",
         "label": "蕾丝花边短袜",
         "category": "短袜",
-        "value": "ivory cotton ankle socks finished with crochet-lace scalloped trim at the cuff",
+        "value": "ivory cotton ankle socks finished with fine eyelet lace trim at the cuff",
         "meta": {
           "coverage": "ankle",
           "denier": "opaque"
@@ -2481,9 +2549,9 @@
       },
       {
         "id": "hos_white_ruffle_thigh",
-        "label": "白色荷叶边大腿袜",
+        "label": "白色蕾丝花边大腿袜",
         "category": "大腿袜",
-        "value": "sheer white thigh-high stockings with a ruffled scalloped top edge, matte 20-denier",
+        "value": "sheer 30-denier velvet-finish white thigh-high stockings with delicate floral lace top band",
         "meta": {
           "coverage": "thigh_high",
           "denier": "sheer"
@@ -2523,7 +2591,7 @@
         "id": "hos_80d_matte_black",
         "label": "80D秋冬哑光黑丝",
         "category": "丝袜",
-        "value": "dense matte-black 80-denier nylon tights, near-opaque coverage, smooth compression knit",
+        "value": "dense matte-black 80-denier nylon tights, near-opaque coverage, smooth compression knit with subtle translucent tension sheen at the knees in daylight",
         "meta": {
           "coverage": "full",
           "denier": "opaque"
@@ -2544,6 +2612,36 @@
         "label": "背线竖缝丝袜",
         "category": "丝袜",
         "value": "sheer black tights with a single matte vertical back seam running down each leg",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_caramel_20d_sheer_thigh",
+        "label": "焦糖咖啡 20D 微透光感大腿袜",
+        "value": "sheer caramel-coffee 20-denier thigh-high stockings, subtle satin sheen, smooth translucent finish",
+        "category": "大腿袜",
+        "meta": {
+          "coverage": "thigh_high",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_black_15d_plain_silicone_thigh",
+        "label": "黑色 15D 极简双硅胶无蕾丝微光泽大腿袜",
+        "value": "sheer black 15-denier thigh-high stockings, plain silicone stay-up band, subtle directional satin sheen",
+        "category": "大腿袜",
+        "meta": {
+          "coverage": "thigh_high",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_caramel_20d_sheer_tights",
+        "label": "焦糖美拉德 20D 微透光泽连裤袜",
+        "value": "sheer caramel 20-denier pantyhose, warm toasted-caramel brown tone, subtle satin sheen, transparent leg effect",
+        "category": "丝袜",
         "meta": {
           "coverage": "full",
           "denier": "sheer"
@@ -2893,6 +2991,24 @@
         "value": "tan smooth leather flat thong sandals, toe-post construction, thin ankle strap with buckle, flat rubber sole",
         "meta": {
           "style": "casual_chic"
+        }
+      },
+      {
+        "id": "foot_black_stretch_suede_otk_boots",
+        "label": "黑色弹力绒面过膝高筒长靴",
+        "value": "matte-black stretch-suede over-the-knee heeled boots, fitted shaft, pointed toe, slim block heel",
+        "category": "靴履",
+        "meta": {
+          "style": "edgy"
+        }
+      },
+      {
+        "id": "foot_silver_strappy_stiletto_pumps",
+        "label": "银色极简细带尖头细高跟",
+        "value": "fine metallic silver leather pointed-toe pumps, slim 9cm stiletto heel, slender ankle strap",
+        "category": "高跟鞋",
+        "meta": {
+          "style": "formal"
         }
       }
     ],
@@ -3363,8 +3479,8 @@
       "hosiery_id": "hos_no_show_liner_socks",
       "footwear_id": "foot_taupe_gat_sneakers",
       "accessory_ids": [
-        "acc_gold_wristwatch",
-        "acc_pendant_necklace"
+        "acc_washed_baseball_cap",
+        "acc_silver_round_steel_watch"
       ],
       "created_at": "2026-12-08T00:00:00"
     },
@@ -3380,8 +3496,9 @@
       "hosiery_id": "hos_no_show_liner_socks",
       "footwear_id": "foot_black_loafers",
       "accessory_ids": [
-        "acc_gold_wristwatch",
-        "acc_gold_glasses"
+        "acc_square_croc_strap_watch",
+        "acc_black_square_optical",
+        "acc_gold_twist_knot_stud"
       ],
       "created_at": "2026-12-08T00:00:00",
       "color_overrides": {
@@ -3404,7 +3521,8 @@
       "hosiery_id": "hos_terry_sport_short_socks",
       "footwear_id": "foot_white_chunky_sneakers",
       "accessory_ids": [
-        "acc_gold_wristwatch"
+        "acc_black_smart_sport_watch",
+        "acc_metal_claw_clip"
       ],
       "created_at": "2026-12-08T00:00:00"
     },
@@ -3420,8 +3538,9 @@
       "hosiery_id": "hos_opaque_black_tights",
       "footwear_id": "foot_black_chelsea_boots",
       "accessory_ids": [
-        "acc_gold_glasses",
-        "acc_pendant_necklace"
+        "acc_rimless_silver_optical",
+        "acc_silver_snake_chain_stack",
+        "acc_silver_chunky_hoop"
       ],
       "created_at": "2026-12-08T00:00:00"
     },
@@ -3437,8 +3556,9 @@
       "hosiery_id": "hos_nude_sheer_pantyhose",
       "footwear_id": "foot_black_mary_jane_flats",
       "accessory_ids": [
-        "acc_pearl_drops",
-        "acc_gold_collarbone_chain"
+        "acc_pearl_necklace",
+        "acc_pearl_round_stud",
+        "acc_rosegold_milanese_watch"
       ],
       "created_at": "2026-12-08T00:00:00",
       "color_overrides": {
@@ -3461,7 +3581,8 @@
       "hosiery_id": "hos_cotton_slouch_mid_calf",
       "footwear_id": "foot_martin_8eye_boots",
       "accessory_ids": [
-        "acc_gold_wristwatch"
+        "acc_tonneau_brown_strap_watch",
+        "acc_amber_round_optical"
       ],
       "created_at": "2026-12-08T00:00:00"
     },
@@ -3477,8 +3598,9 @@
       "hosiery_id": "hos_charcoal_ribbed_knee_socks",
       "footwear_id": "foot_black_loafers",
       "accessory_ids": [
-        "acc_black_ribbon_choker",
-        "acc_gold_hoop_earrings"
+        "acc_silk_bow_clip",
+        "acc_silver_y2k_oval",
+        "acc_silver_plain_ring_stack"
       ],
       "created_at": "2026-12-08T00:00:00",
       "color_overrides": {
@@ -3501,8 +3623,9 @@
       "hosiery_id": null,
       "footwear_id": "foot_black_chelsea_boots",
       "accessory_ids": [
-        "acc_gold_wristwatch",
-        "acc_pendant_necklace"
+        "acc_cashmere_fringe_scarf",
+        "acc_tortoise_geo_hoop",
+        "acc_twotone_datejust_watch"
       ],
       "created_at": "2026-12-08T00:00:00"
     },
@@ -3510,7 +3633,7 @@
       "id": "outfit_preset_daily_store_craft",
       "label": "烟火日常探店手作",
       "support_mode": "default",
-      "outerwear_state": "closed",
+      "outerwear_state": "open",
       "tuck_state": "untucked",
       "inner_top_id": "top_plain_crew_cotton_tee",
       "outerwear_id": "out_brown_canvas_leather_artisan_apron",
@@ -3518,7 +3641,8 @@
       "hosiery_id": "hos_mini_cable_short_socks",
       "footwear_id": "foot_black_high_top_canvas",
       "accessory_ids": [
-        "acc_gold_wristwatch"
+        "acc_black_silk_scrunchie_wrist",
+        "acc_clear_jelly_optical"
       ],
       "created_at": "2026-12-08T00:00:00"
     }
