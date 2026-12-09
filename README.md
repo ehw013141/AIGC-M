@@ -168,6 +168,8 @@ DEEPSEEK_VISION_MODEL=your_vision_model_name
 
 > **Agent Plan 生图端点固定为 `https://ark.cn-beijing.volces.com/api/plan/v3/images/generations`**，不读取 `ARK_BASE_URL`，也不会回退普通 `/api/v3` 付费通道；缺少 `ARK_API_KEY` 时直接返回鉴权错误。默认监听 `127.0.0.1:8000`（可用 `AIGC_HOST` / `AIGC_PORT` 覆盖），CORS 仅放行本地单端口 8000 与 Vite 开发端口 5173 的 `localhost` / `127.0.0.1` 来源。
 
+> **环境变量迁移提示**：若此前使用 `VOLCENGINE_ARK_API_KEY` / `ARK_BASE_URL`，当前版本已不再读取这两个变量；请统一改用 `ARK_API_KEY`（Agent Plan 专属 Key），否则将收到鉴权失败。
+
 > **当前仅提供 `Doubao Seedream 5.5` 一个文生图模型**，`api/data/global.json` 的 `models` 中只登记 `doubao-seedream-5.5` 这一项，前端模型下拉因此自动隐藏。MiniMax 后端分支已休眠：`MiniMax-H3-Image` 实测不达标已下架，凭证、错误映射与 edits 通路全部保留，仅需在 `models` 中重新登记即可复测（模型名以 `minimax` 开头即路由到该分支，Agent Plan 流程零改动）。
 
 ### 2. 启动工作台

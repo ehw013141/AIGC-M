@@ -345,7 +345,7 @@ def classify_upstream_error(status_code: int, raw_text: str) -> Tuple[str, str]:
     if status_code == 504:
         return (
             "TIMEOUT",
-            "火山方舟上游推理响应超时（HTTP 504）：建议稍后重试或切换至 Seedream 5.0 Pro / 5.5 模型。",
+            "火山方舟上游推理响应超时（HTTP 504）：建议稍后重试。",
         )
 
     # 9. 上游服务繁忙
