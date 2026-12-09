@@ -77,9 +77,18 @@ OUTPUT_DIR = os.path.join(PROJECT_ROOT, "output")
 # 人脸人设库根目录（原图 images/ + 元数据 faces.json）；仅在函数内按模块级变量解析，便于测试 monkeypatch
 FACES_DIR = os.path.join(DATA_ROOT, "faces")
 
-# 火山方舟官方 API 默认根地址（文档：https://ark.cn-beijing.volces.com/api/v3/images/generations）
-DEFAULT_ARK_BASE_URL = "https://ark.cn-beijing.volces.com"
-DEFAULT_ARK_MODEL = "doubao-seedream-5-5-261028"
+# Agent Plan 专属生图端点（固定，不读取普通 /api/v3 地址，也不回退普通付费通道）
+AGENT_PLAN_IMAGES_ENDPOINT = "https://ark.cn-beijing.volces.com/api/plan/v3/images/generations"
+DEFAULT_AGENT_PLAN_MODEL = "doubao-seedream-5.5"
+# 默认仅监听本机回环地址，避免服务默认暴露到局域网
+DEFAULT_LOCAL_HOST = "127.0.0.1"
+# CORS 仅放行本地单端口（8000）与 Vite 开发端口（5173）的 localhost / 127.0.0.1 来源
+LOCAL_ALLOWED_ORIGINS = [
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
 logger = logging.getLogger("aigc-m")
 http_client = None
 
@@ -178,11 +187,11 @@ async def lifespan(app: FastAPI):
         await http_client.aclose()
 
 
-app = FastAPI(title="AIGC-M API (Volcengine Ark Official Gateway)", version="0.3.0", lifespan=lifespan)
+app = FastAPI(title="AIGC-M API (Volcengine Ark Agent Plan Gateway)", version="0.3.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=LOCAL_ALLOWED_ORIGINS,
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -200,29 +209,15 @@ def load_json(relative_path: str):
         return None
 
 
-def normalize_gateway_root(raw_url: str) -> str:
+def get_agent_plan_credentials() -> Tuple[str, Optional[str]]:
     """
-    将 .env 中的火山方舟地址规范化为根域名（默认 https://ark.cn-beijing.volces.com），
-    自动剥离末尾可能附带的 /api/v3 或 /v1，确保 /api/v3/images/generations 拼接准确。
-    """
-    u = (raw_url or DEFAULT_ARK_BASE_URL).strip().rstrip("/")
-    for suffix in ("/api/v3/images/generations", "/api/v3", "/v1beta", "/v1"):
-        if u.endswith(suffix):
-            u = u[: -len(suffix)].rstrip("/")
-    return u or DEFAULT_ARK_BASE_URL
+    读取 Agent Plan 专属生图端点与专属 Key。
 
-
-def get_gateway_credentials() -> Tuple[str, Optional[str]]:
+    端点固定为 AGENT_PLAN_IMAGES_ENDPOINT；Key 复用 ARK_API_KEY，其语义即 Agent Plan 专属 Key。
+    缺少该 Key 时返回空，绝不回退普通 /api/v3 端点，也不回退普通付费 Ark 通道。
     """
-    优先读取火山方舟官方环境变量 ARK_BASE_URL / ARK_API_KEY。
-    """
-    raw_url = (
-        os.getenv("ARK_BASE_URL")
-        or os.getenv("VOLCENGINE_ARK_API_URL")
-        or DEFAULT_ARK_BASE_URL
-    )
-    api_key = os.getenv("ARK_API_KEY") or os.getenv("VOLCENGINE_ARK_API_KEY")
-    return normalize_gateway_root(raw_url), (api_key.strip() if api_key else None)
+    api_key = (os.getenv("ARK_API_KEY") or "").strip()
+    return AGENT_PLAN_IMAGES_ENDPOINT, (api_key or None)
 
 
 def sniff_image_mime(b64_str: str) -> Tuple[str, str]:
@@ -285,7 +280,7 @@ def classify_upstream_error(status_code: int, raw_text: str) -> Tuple[str, str]:
     ):
         return (
             "INSUFFICIENT_BALANCE",
-            "火山方舟账户余额不足或已欠费：请前往火山引擎费用中心充值或检查模型免费/付费额度。",
+            "Agent Plan 套餐额度不足或已用尽：请前往火山引擎控制台核对 Agent Plan 套餐额度与抵扣情况。",
         )
 
     # 2. 内容安全审核拦截（涵盖方舟 Input/OutputImageSensitiveContentDetected）
@@ -322,7 +317,7 @@ def classify_upstream_error(status_code: int, raw_text: str) -> Tuple[str, str]:
     if status_code in (401, 403):
         return (
             "AUTH_INVALID",
-            f"火山方舟 API Key 鉴权失败或无权限（HTTP {status_code}）：请核对 .env 中的 ARK_API_KEY 及控制台是否已开通该模型。",
+            f"Agent Plan 专属 API Key 鉴权失败或无权限（HTTP {status_code}）：请核对 .env 中的 ARK_API_KEY（Agent Plan 专属 Key）及套餐是否已开通该模型。",
         )
 
     # 5. IPM 限流
@@ -336,7 +331,7 @@ def classify_upstream_error(status_code: int, raw_text: str) -> Tuple[str, str]:
     if status_code == 404 or "invalidendpointormodel" in lower_raw:
         return (
             "MODEL_UNAVAILABLE",
-            "模型或推理接入点未开通（HTTP 404）：请检查模型 ID（如 doubao-seedream-5-5-261028）或控制台推理接入点状态。",
+            "模型或推理接入点未开通（HTTP 404）：请检查 Agent Plan 模型 ID（如 doubao-seedream-5.5）或套餐权益状态。",
         )
 
     # 7. 参数校验未通过
@@ -381,7 +376,7 @@ def classify_exception(e: Exception) -> Tuple[str, str]:
     if "connection" in msg or "connect" in msg or "dns" in msg or "unreachable" in msg:
         return (
             "NETWORK_ERROR",
-            "网络连接失败：无法连接至火山方舟网关 (https://ark.cn-beijing.volces.com)，请检查本机网络或代理配置。",
+            f"网络连接失败：无法连接至火山方舟 Agent Plan 端点 ({AGENT_PLAN_IMAGES_ENDPOINT})，请检查本机网络或代理配置。",
         )
     return (
         "UNKNOWN_ERROR",
@@ -681,6 +676,9 @@ def build_blueprint(
 
 # ==================== 火山方舟官方模型映射与分辨率表 ====================
 LEGACY_MODEL_ALIAS = {
+    # 旧版普通方舟快照 ID → Agent Plan 模型 ID
+    "doubao-seedream-5-5-261028": "doubao-seedream-5.5",
+    "doubao-seedream-5-5": "doubao-seedream-5.5",
     "dola-seedream-5-0-pro-260628": "doubao-seedream-5-0-pro-260628",
     "dola-seedream-5-0-flash-260915": "doubao-seedream-5-0-flash-260915",
     "seedream-5-0-260128": "doubao-seedream-5-0-flash-260915",
@@ -689,12 +687,12 @@ LEGACY_MODEL_ALIAS = {
 
 def normalize_ark_model(model_name: Optional[str]) -> str:
     """
-    兼容历史前端缓存或错误卡片快捷切换传入的旧版 dola-* 模型名，
-    同时原样透传官方 doubao-seedream-* Model ID 与自定义接入点 ep-*。
+    兼容历史前端缓存或错误卡片快捷切换传入的旧版模型名，
+    同时原样透传 Agent Plan 模型 ID 与自定义接入点 ep-*。
     """
     m = (model_name or "").strip()
     if not m:
-        return (os.getenv("ARK_MODEL") or DEFAULT_ARK_MODEL).strip()
+        m = (os.getenv("ARK_MODEL") or DEFAULT_AGENT_PLAN_MODEL).strip()
     return LEGACY_MODEL_ALIAS.get(m.lower(), m)
 
 
@@ -1745,6 +1743,11 @@ async def get_gallery_thumb(date_folder: str, filename: str):
     )
 
 
+@app.get("/health")
+def health_check():
+    return {"status": "ok"}
+
+
 @app.get("/api/init")
 def get_global_config():
     return load_json("global.json")
@@ -1804,14 +1807,14 @@ def get_style_detail(style_id: str):
 @app.get("/api/gateway/models")
 async def list_ark_models():
     """
-    返回当前配置的火山方舟官方模型清单及凭证就绪状态。
+    返回 Agent Plan 模型清单及专属 Key 配置状态。
     """
-    gateway_root, api_key = get_gateway_credentials()
+    endpoint, api_key = get_agent_plan_credentials()
     global_cfg = load_json("global.json") or {}
     return {
         "status": "success" if api_key else "unconfigured",
-        "provider": "volcengine_ark",
-        "gateway_root": gateway_root,
+        "provider": "volcengine_agent_plan",
+        "gateway_root": endpoint,
         "data": global_cfg.get("models", []),
     }
 
@@ -1819,31 +1822,31 @@ async def list_ark_models():
 @app.get("/api/gateway/balance")
 async def check_ark_gateway_status():
     """
-    火山方舟官方 API Key 不提供第三方 NewAPI 余额接口，
-    改为校验 ARK_API_KEY 配置与网关连通性，保持前端顶栏检测按钮兼容。
+    Agent Plan 不提供第三方余额查询接口，这里仅校验 ARK_API_KEY（Agent Plan 专属 Key）
+    是否已配置，不代表端点连通性或套餐余额。
     """
-    gateway_root, api_key = get_gateway_credentials()
+    endpoint, api_key = get_agent_plan_credentials()
     if not api_key:
         raise HTTPException(status_code=400, detail="Missing ARK_API_KEY in .env")
     return {
         "success": True,
-        "provider": "volcengine_ark",
-        "gateway_root": gateway_root,
-        "message": "火山方舟官方网关已就绪（额度与账单请在火山引擎控制台查看）",
+        "provider": "volcengine_agent_plan",
+        "gateway_root": endpoint,
+        "message": "已检测到 ARK_API_KEY（Agent Plan 专属 Key）配置；未校验连通性，套餐额度与抵扣请在火山引擎控制台查看。",
     }
 
 @app.get("/api/gateway/overview")
 async def get_gateway_overview():
     """
-    聚合查询所有已接入网关（Volcengine Ark + DeepSeek）的连通状态、实时余额与本会话用量。
+    聚合查询所有已接入网关（Agent Plan + DeepSeek）的配置状态与本会话用量。
     """
-    ark_root, ark_key = get_gateway_credentials()
+    ark_root, ark_key = get_agent_plan_credentials()
     ark_status = {
         "configured": bool(ark_key),
         "status": "ready" if ark_key else "unconfigured",
         "gateway_root": ark_root,
-        "default_model": (os.getenv("ARK_MODEL") or DEFAULT_ARK_MODEL).strip(),
-        "balance_note": "火山方舟按量计费，余额请在火山引擎费用中心查看",
+        "default_model": normalize_ark_model(None),
+        "balance_note": "Agent Plan 按套餐额度抵扣，额度与账单请在火山引擎控制台查看",
         "usage": SESSION_USAGE["ark"],
     }
 
@@ -1946,12 +1949,12 @@ async def generate_image(req: GenerateRequest):
     if is_minimax_model(req.model):
         return await _generate_image_minimax(req)
 
-    gateway_root, api_key = get_gateway_credentials()
+    endpoint, api_key = get_agent_plan_credentials()
     if not api_key:
         return {
             "status": "error",
             "error_code": "AUTH_INVALID",
-            "message": "后端未配置火山方舟 API Key：请在根目录 .env 中设置 ARK_API_KEY。",
+            "message": "后端未配置 Agent Plan 专属 Key：请在根目录 .env 中设置 ARK_API_KEY（该变量即 Agent Plan 专属 Key）。",
             "detail": "Missing ARK_API_KEY in environment",
         }
 
@@ -1983,15 +1986,15 @@ async def generate_image(req: GenerateRequest):
         "Content-Type": "application/json",
         "Authorization": f"Bearer {api_key}",
     }
-    target_url = f"{gateway_root}/api/v3/images/generations"
+    target_url = endpoint
 
     try:
         output_fmt = (req.output_format or "png").strip().lower()
         if output_fmt not in ("png", "jpeg"):
             output_fmt = "png"
 
-        # 图层拆分可能返回最多 100 张图，使用 url 防超大 JSON；常规单图直出 b64_json
-        response_fmt = "url" if req.layer_decomposition else "b64_json"
+        # Agent Plan 生图统一优先使用 url 响应（现有下载解析与归档链路可复用）
+        response_fmt = "url"
         resolved_size = resolve_ark_seedream_size(
             req.aspect_ratio,
             req.image_size,
@@ -2090,7 +2093,7 @@ async def generate_image(req: GenerateRequest):
                 "layers": items,
                 "usage": result.get("usage"),
                 "final_prompt": final_prompt,
-                "protocol": "volcengine_ark",
+                "protocol": "volcengine_agent_plan",
                 "model": model_name,
             }
 
@@ -2113,7 +2116,7 @@ async def generate_image(req: GenerateRequest):
                 "url": image_uri,
                 "usage": result.get("usage") if isinstance(result, dict) else None,
                 "final_prompt": final_prompt,
-                "protocol": "volcengine_ark",
+                "protocol": "volcengine_agent_plan",
                 "model": model_name,
                 "filename": archive_info.get("filename"),
                 "archived_path": archive_info.get("archived_path"),
@@ -3785,6 +3788,6 @@ if os.path.exists(PUBLIC_DIR) and os.path.isfile(os.path.join(PUBLIC_DIR, "index
 if __name__ == "__main__":
     import uvicorn
 
-    host = os.getenv("AIGC_HOST", "0.0.0.0")
+    host = os.getenv("AIGC_HOST", DEFAULT_LOCAL_HOST)
     port = int(os.getenv("AIGC_PORT", "8000"))
     uvicorn.run(app, host=host, port=port)

@@ -246,19 +246,10 @@ const canOpenDerivatives = computed(
             </button>
 
             <button v-if="
-              renderError.code === 'TIMEOUT' ||
-              renderError.code === 'INSUFFICIENT_BALANCE' ||
-              renderError.code === 'UPSTREAM_BUSY'
-            " type="button" class="err-action-btn accent"
-              @click="emit('switch-model-retry', 'doubao-seedream-5-0-pro-260628')">
-              ⚡ 切换至 Seedream 5.0 Pro 重试
-            </button>
-
-            <button v-if="
               (renderError.code === 'SAFETY_BLOCKED' || renderError.code === 'INVALID_PARAM') &&
-              model !== 'doubao-seedream-5-5-261028'
+              model !== 'doubao-seedream-5.5'
             " type="button" class="err-action-btn accent"
-              @click="emit('switch-model-retry', 'doubao-seedream-5-5-261028')">
+              @click="emit('switch-model-retry', 'doubao-seedream-5.5')">
               ✨ 切换至 Seedream 5.5 重试
             </button>
 

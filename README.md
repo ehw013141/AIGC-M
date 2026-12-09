@@ -1,8 +1,8 @@
 # AIGC-M Studio
 
-> **Volcengine Ark · Seedream 5.5 + DeepSeek 视觉人像与物理穿搭创作工作台**
+> **Volcengine Ark Agent Plan · Seedream 5.5 + DeepSeek 视觉人像与物理穿搭创作工作台**
 
-AIGC-M Studio 是一套面向**高写实手机直出人像创作**的本地全栈工作台，深度结合 **火山方舟 Doubao Seedream** 图像生成模型与 **DeepSeek 多模态/文本物理先验引擎**，提供从「主题套装 + 配套场景联动」、「自由纸娃娃 + 可视化染色」、拟真环境痕迹控制、AI 看图拆衣/场景解析、全域可视化资产库管理到 PNG 元数据无损归档复现的完整创作闭环。
+AIGC-M Studio 是一套面向**高写实手机直出人像创作**的本地全栈工作台，深度结合 **火山方舟 Agent Plan 专属端点提供的 Doubao Seedream** 图像生成模型与 **DeepSeek 多模态/文本物理先验引擎**，提供从「主题套装 + 配套场景联动」、「自由纸娃娃 + 可视化染色」、拟真环境痕迹控制、AI 看图拆衣/场景解析、全域可视化资产库管理到 PNG 元数据无损归档复现的完整创作闭环。
 
 ---
 
@@ -105,7 +105,7 @@ AIGC-M/
 │       │   └── smartRandomizer.ts       # 主题风格域与 6 步上下文感知智能随机引擎
 │       ├── components/
 │       │   ├── ActivityRail.vue         # 左侧纵向活动条（创作台 / 资产中心 / 作品库 / AI 解构）
-│       │   ├── TopbarGatewayHeader.vue  # 顶栏品牌、全网关余额/用量监控浮层与运行状态
+│       │   ├── TopbarGatewayHeader.vue  # 顶栏品牌、全网关额度/用量监控浮层与运行状态
 │       │   ├── LeftControlPanel.vue     # 左栏 01-04 参数控制与参考垫图面板
 │       │   ├── StudioDropdown.vue       # 通用自适应翻转暗色下拉组件（平铺/分组/可清空）
 │       │   ├── EnvironmentalTracesPopover.vue  # 拟真痕迹 0px 增高悬浮配置面板
@@ -147,11 +147,13 @@ AIGC-M/
 
 ### 1. 环境配置
 
-在项目根目录准备 `.env` 文件，填入火山方舟与 DeepSeek 凭证（MiniMax 分支已休眠，凭证可保留以便复测）：
+在项目根目录准备 `.env` 文件，填入 Agent Plan 专属 Key 与 DeepSeek 凭证（MiniMax 分支已休眠，凭证可保留以便复测）：
 
 ```env
-# 火山方舟（Volcengine Ark · Seedream 5.5）
-ARK_API_KEY=your_volcengine_ark_api_key
+# Agent Plan 专属生图 Key（变量名沿用 ARK_API_KEY，其语义即 Agent Plan 专属 Key）
+ARK_API_KEY=your_agent_plan_api_key
+# 可选：覆盖默认模型（默认 doubao-seedream-5.5）
+# ARK_MODEL=doubao-seedream-5.5
 
 # MiniMax 开放平台（H3-Image 文生图 / 参考图编辑，CN 站 · 分支已休眠）
 MINIMAX_API_KEY=your_minimax_api_key
@@ -164,7 +166,9 @@ DEEPSEEK_API_KEY=your_deepseek_api_key
 DEEPSEEK_VISION_MODEL=your_vision_model_name
 ```
 
-> **当前仅提供 `Doubao Seedream 5.5` 一个文生图模型**，`api/data/global.json` 的 `models` 中只登记这一项，前端模型下拉因此自动隐藏。MiniMax 后端分支已休眠：`MiniMax-H3-Image` 实测不达标已下架，凭证、错误映射与 edits 通路全部保留，仅需在 `models` 中重新登记即可复测（模型名以 `minimax` 开头即路由到该分支，火山方舟流程零改动）。
+> **Agent Plan 生图端点固定为 `https://ark.cn-beijing.volces.com/api/plan/v3/images/generations`**，不读取 `ARK_BASE_URL`，也不会回退普通 `/api/v3` 付费通道；缺少 `ARK_API_KEY` 时直接返回鉴权错误。默认监听 `127.0.0.1:8000`（可用 `AIGC_HOST` / `AIGC_PORT` 覆盖），CORS 仅放行本地单端口 8000 与 Vite 开发端口 5173 的 `localhost` / `127.0.0.1` 来源。
+
+> **当前仅提供 `Doubao Seedream 5.5` 一个文生图模型**，`api/data/global.json` 的 `models` 中只登记 `doubao-seedream-5.5` 这一项，前端模型下拉因此自动隐藏。MiniMax 后端分支已休眠：`MiniMax-H3-Image` 实测不达标已下架，凭证、错误映射与 edits 通路全部保留，仅需在 `models` 中重新登记即可复测（模型名以 `minimax` 开头即路由到该分支，Agent Plan 流程零改动）。
 
 ### 2. 启动工作台
 
@@ -205,8 +209,8 @@ powershell -ExecutionPolicy Bypass -File D:\AIGC-M\sync_ai_audit.ps1
 | 模块 | 方法与路径 | 说明 |
 | :--- | :--- | :--- |
 | **配置与网关** | `GET /api/init` / `GET /api/styles/{style_id}` | 读取全局参数配置、风格清单与各槽位分组词库 |
-| | `GET /api/gateway/overview` | 聚合查询火山方舟与 DeepSeek 连通状态、余额与本会话用量（休眠中的 MiniMax 字段仍返回，前端不展示） |
-| **生图与归档** | `POST /api/generate` | 调用火山方舟生图，无损写入 PNG `iTXt` 元数据并落盘 `output/`；模型名以 `minimax` 开头时改走 MiniMax H3-Image（该分支已休眠，实现保留） |
+| | `GET /api/gateway/overview` | 聚合查询 Agent Plan 配置状态与 DeepSeek 连通状态、余额及本会话用量（休眠中的 MiniMax 字段仍返回，前端不展示） |
+| **生图与归档** | `POST /api/generate` | 调用 Agent Plan 固定端点生图，无损写入 PNG `iTXt` 元数据并落盘 `output/`；模型名以 `minimax` 开头时改走 MiniMax H3-Image（该分支已休眠，实现保留） |
 | | `POST /api/prior/arbitrate` | DeepSeek 纸娃娃多层穿搭物理遮挡与重力仲裁 |
 | **纸娃娃单品** | `GET /api/wardrobe/{style_id}` | 读取 6 槽单品、自定义分类与套装预设 |
 | | `POST /api/wardrobe/{style_id}/items` / `/items/batch` | 新增单个或批量入库单品 |
@@ -233,6 +237,12 @@ powershell -ExecutionPolicy Bypass -File D:\AIGC-M\sync_ai_audit.ps1
 
 ## 更新日志（近期里程碑）
 
+### 2026-12-09 · 生图链路切换至 Agent Plan 专属端点
+
+* **固定端点与模型**：生图统一走 `https://ark.cn-beijing.volces.com/api/plan/v3/images/generations`，默认模型 `doubao-seedream-5.5`；`ARK_API_KEY` 语义明确为 Agent Plan 专属 Key，不读取 `ARK_BASE_URL`，也不回退普通 `/api/v3` 付费通道。
+* **响应与归档**：普通生图与图层拆分均优先使用 `response_format=url`，复用现有 URL 拉取、PNG 元数据注入与 `output/` 归档链路。
+* **本地暴露收紧**：后端默认仅监听 `127.0.0.1:8000`，CORS 仅放行本地单端口 8000 与 Vite 开发端口 5173 的 `localhost` / `127.0.0.1` 来源；网关状态文案改为套餐额度/抵扣口径，不再声称“已连通”。
+
 ### 2026-12-07 · MiniMax H3-Image 双引擎接入（同画幅对比）
 
 * **后端 provider 分支**：`POST /api/generate` 在入口按模型名前缀 `minimax` 分流至独立函数，火山方舟链路零改动；文生图走 `/v1/images/generations`，上传参考图（1–16 张）自动切 `/v1/images/edits` 以 data URI 直传，无需公网托管。
@@ -240,7 +250,7 @@ powershell -ExecutionPolicy Bypass -File D:\AIGC-M\sync_ai_audit.ps1
 * **错误码对齐**：MiniMax 业务码（1004 鉴权 / 1008·2053·2067·2068 额度 / 1026·1027 安全 / 1002·2056 限流 / 2013 参数）映射为前端既有错误枚举，诊断卡片无需改动。
 * **会话用量与网关面板**：`SESSION_USAGE` 新增 `minimax` 计数，`/api/gateway/overview` 返回 MiniMax 就绪状态与用量，顶栏全网关浮层新增 MiniMax 条目。
 * **前端**：`global.json` 登记 `MiniMax-H3-Image`（Highspeed 版本因单价更高暂不开放），模型徽标、协议标签与加载文案按引擎切换；模型下拉标题泛化。
-* **后续结论（同日）**：经实测对比，`Doubao Seedream 5.0 Pro` 与 `MiniMax H3-Image` 效果不达标已下架；MiniMax 后端分支保留休眠以便后续复测，`models` 现仅剩 `doubao-seedream-5-5-261028`，模型下拉随之隐藏。
+* **后续结论（同日）**：经实测对比，`Doubao Seedream 5.0 Pro` 与 `MiniMax H3-Image` 效果不达标已下架；MiniMax 后端分支保留休眠以便后续复测，`models` 现仅剩 Agent Plan 模型 `doubao-seedream-5.5`，模型下拉随之隐藏。
 
 ### 2026-12-05 · 作品库性能根治（WebP 缩略图缓存 + 侧车重读归零 + 常驻视图）
 

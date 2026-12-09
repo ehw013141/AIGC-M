@@ -93,7 +93,7 @@ const visualSearchQuery = ref<string>("")
 
 // 表单状态
 const formState = reactive<Record<string, any>>({
-  model: "doubao-seedream-5-5-261028",
+  model: "doubao-seedream-5.5",
   realism_mode: "candid" as "candid" | "raw" | "editorial",
   capture_mode: "third_person" as CaptureMode,
   aspect_ratio: "3:4",
@@ -216,7 +216,7 @@ const galleryRefreshKey = ref(0)
 // 作品库是否已挂载过：首次进入后常驻（v-show），切走再切回不销毁 DOM、不重解缩略图
 const galleryMounted = ref(false)
 
-// 全网关健康、余额与会话用量监控状态
+// 全网关配置状态、额度与会话用量监控状态
 const gatewayOverview = ref<any>(null)
 const checkingGateway = ref(false)
 const gatewayPopoverOpen = ref(false)
@@ -248,16 +248,9 @@ const currentModelMeta = computed(() => {
       speedTag: "H3 Image",
     }
   }
-  if (m.includes("5-0-pro") || m.includes("5.0-pro")) {
-    return {
-      protocolLabel: "Volcengine Ark · 官方直连 API v3",
-      estSeconds: 40,
-      speedTag: "高画质主力 (~35s)",
-    }
-  }
-  // 默认匹配 Doubao Seedream 5.5 及自定义方舟接入点
+  // Doubao Seedream 5.5（Agent Plan 专属端点）及自定义方舟接入点
   return {
-    protocolLabel: "Volcengine Ark · 官方直连 API v3",
+    protocolLabel: "Volcengine Ark Agent Plan · /api/plan/v3",
     estSeconds: 35,
     speedTag: "旗舰精修 (~30s)",
   }
@@ -274,7 +267,7 @@ const modelShortBadge = computed(() => {
 
 // 顶栏 / 加载文案用的引擎品牌名（不改变任何请求参数）
 const providerBrand = computed(() =>
-  String(formState.model || "").toLowerCase().startsWith("minimax") ? "MiniMax" : "火山方舟"
+  String(formState.model || "").toLowerCase().startsWith("minimax") ? "MiniMax" : "火山方舟 Agent Plan"
 )
 
 const loadingProgressPercent = computed(() => {
@@ -1470,7 +1463,7 @@ const handleGlobalKeydown = (e: KeyboardEvent) => {
   }
 }
 
-// --- 查询全网关（火山方舟 + DeepSeek）状态、实时余额与本会话用量 ---
+// --- 查询全网关（Agent Plan + DeepSeek）配置状态、DeepSeek 余额与本会话用量 ---
 const fetchGatewayOverview = async () => {
   checkingGateway.value = true
   try {

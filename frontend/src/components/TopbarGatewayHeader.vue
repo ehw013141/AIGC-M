@@ -24,18 +24,18 @@ const emit = defineEmits<{
       <div class="brand-text">
         <span class="brand-title">AIGC-M Studio</span>
         <span class="brand-divider">/</span>
-        <span class="brand-sub">火山方舟 · Seedream视觉工作台</span>
+        <span class="brand-sub">火山方舟 Agent Plan · Seedream视觉工作台</span>
       </div>
     </div>
 
-    <!-- 顶栏中央：全网关健康、实时余额与会话用量中心 -->
+    <!-- 顶栏中央：全网关配置状态、额度与会话用量中心 -->
     <div class="topbar-gateway-wrap">
       <button type="button" class="gw-pill" @click="emit('toggle-popover')"
-        title="点击展开查看火山方舟与 DeepSeek 网关详情">
+        title="点击展开查看 Agent Plan 与 DeepSeek 网关详情">
         <span class="gw-dot" :class="gatewayOverview?.ark?.status === 'ready' ? 'ok' : 'warn'"></span>
-        <span class="gw-name">方舟 Ark</span>
+        <span class="gw-name">Agent Plan</span>
         <span class="gw-metric">
-          {{ gatewayOverview?.ark?.status === 'ready' ? `已出 ${gatewayOverview.ark.usage?.images || 0} 张` : '未配置' }}
+          {{ gatewayOverview?.ark?.status === 'ready' ? `已出 ${gatewayOverview.ark.usage?.images || 0} 张` : 'Key 未配置' }}
         </span>
       </button>
 
@@ -58,15 +58,15 @@ const emit = defineEmits<{
       </button>
 
       <button type="button" class="gw-refresh-btn" :disabled="checkingGateway" @click="emit('refresh')"
-        title="立即刷新所有网关状态与余额">
+        title="立即刷新所有网关配置状态与会话用量">
         {{ checkingGateway ? "⏳" : "🔄" }}
       </button>
 
-      <!-- 展开浮层：全网关详细诊断与余额明细 -->
+      <!-- 展开浮层：全网关详细诊断、额度与会话用量 -->
       <Transition name="dropdown-fade">
         <div v-if="popoverOpen" class="gateway-popover" @click.stop>
           <div class="gwp-hd">
-            <span>🌐 全网关状态、余额与会话用量</span>
+            <span>🌐 全网关状态、额度与会话用量</span>
             <button type="button" class="ws-pill" :disabled="checkingGateway" @click="emit('refresh')">
               {{ checkingGateway ? "刷新中…" : "🔄 刷新" }}
             </button>
@@ -74,14 +74,14 @@ const emit = defineEmits<{
 
           <div class="gwp-item">
             <div class="gwp-row">
-              <strong>火山方舟 Volcengine Ark</strong>
-              <span class="protocol-tag">{{ gatewayOverview?.ark?.status === 'ready' ? '已就绪' : '未配置' }}</span>
+              <strong>Agent Plan（火山方舟 · Seedream 5.5）</strong>
+              <span class="protocol-tag">{{ gatewayOverview?.ark?.status === 'ready' ? 'Key 已配置' : 'Key 未配置' }}</span>
             </div>
             <div class="gwp-sub">
               本次会话：请求 {{ gatewayOverview?.ark?.usage?.requests || 0 }} 次 · 成片
               <strong>{{ gatewayOverview?.ark?.usage?.images || 0 }}</strong> 张
             </div>
-            <div class="gwp-note">{{ gatewayOverview?.ark?.balance_note || '按量计费，账单见火山引擎控制台' }}</div>
+            <div class="gwp-note">{{ gatewayOverview?.ark?.balance_note || 'Agent Plan 套餐额度抵扣，额度见火山引擎控制台' }}</div>
           </div>
 
           <div class="gwp-item">
@@ -239,7 +239,7 @@ const emit = defineEmits<{
 
 /* 响应式窄屏适配 */
 
-/* ==================== 顶栏全网关状态与余额中心 ==================== */
+/* ==================== 顶栏全网关状态与额度中心 ==================== */
 .topbar-gateway-wrap {
   position: relative;
   display: flex;

@@ -33,14 +33,14 @@ export const ERROR_CATALOG: Record<
 > = {
   INSUFFICIENT_BALANCE: {
     icon: "💰",
-    badge: "402 · QUOTA & BALANCE",
-    title: "账户余额不足或已欠费",
+    badge: "402 · PLAN QUOTA",
+    title: "Agent Plan 套餐额度不足或已用尽",
     defaultMsg:
-      "当前火山方舟账户可用余额不足或已欠费，上游推理服务拒绝了本次生图请求。",
+      "当前 Agent Plan 套餐可用额度不足或已被抵扣用尽，上游拒绝了本次生图请求。",
     tips: [
-      "前往火山引擎控制台（console.volcengine.com）检查账户余额与账单状态。",
-      "确认对应模型推理服务已正常开通且未超限。",
-      "可适当降低单次生成分辨率，或在左侧切换至 Doubao Seedream 5.0 Pro 进行测试。",
+      "前往火山引擎控制台（console.volcengine.com）核对 Agent Plan 套餐额度与抵扣明细。",
+      "确认套餐权益已开通当前 Seedream 模型。",
+      "可适当降低单次生成分辨率后点击「立即重试」。",
     ],
   },
   TIMEOUT: {
@@ -50,7 +50,7 @@ export const ERROR_CATALOG: Record<
     defaultMsg:
       "火山方舟上游推理节点在规定时间内未完成返回。高分辨率生图或多参考图融合耗时较长，请稍后重试。",
     tips: [
-      "若当前模型响应较慢，可切换至「Doubao Seedream 5.0 Pro」重试。",
+      "若当前模型响应较慢，可适当降低单次生成分辨率或稍后重试。",
       "减少单次上传的参考图数量（建议控制在 1～3 张以内）。",
       "点击下方「立即重试」重新提交请求。",
     ],
@@ -69,13 +69,13 @@ export const ERROR_CATALOG: Record<
   },
   AUTH_INVALID: {
     icon: "🔑",
-    badge: "401 · UNAUTHORIZED KEY",
-    title: "火山方舟 API Key 无效或无权限",
+    badge: "401 · AGENT PLAN KEY",
+    title: "Agent Plan 专属 API Key 无效或无权限",
     defaultMsg:
-      "火山方舟网关未能通过 Bearer Token 鉴权，可能是根目录 .env 中的 ARK_API_KEY 未配置、填写有误或对应模型未开通。",
+      "Agent Plan 专属网关未能通过 Bearer Token 鉴权，可能是根目录 .env 中的 ARK_API_KEY（Agent Plan 专属 Key）未配置、填写有误，或套餐未开通对应模型。",
     tips: [
-      "打开项目根目录 D:\\AIGC-M\\.env，确认已正确设置 ARK_API_KEY。",
-      "前往火山方舟控制台确认已开通 Doubao Seedream 5.5 / 5.0 系列模型服务。",
+      "打开项目根目录 .env，确认 ARK_API_KEY 已设置为 Agent Plan 专属 Key。",
+      "前往火山引擎控制台确认 Agent Plan 套餐已开通 Doubao Seedream 5.5。",
       "修改 .env 文件后请重启 start.bat（Python 后端）使其生效。",
     ],
   },
@@ -93,14 +93,14 @@ export const ERROR_CATALOG: Record<
   },
   MODEL_UNAVAILABLE: {
     icon: "🔌",
-    badge: "404 · CHANNEL UNAVAILABLE",
-    title: "模型 ID 未开通或不可用",
+    badge: "404 · AGENT PLAN MODEL",
+    title: "Agent Plan 模型 ID 未开通或不可用",
     defaultMsg:
-      "火山方舟未找到当前指定的模型 ID，或账号尚未在控制台开通该模型的推理服务。",
+      "Agent Plan 未找到当前指定的模型 ID，或套餐尚未开通该模型的生图权益。",
     tips: [
-      "请点击画布右上角渲染按钮旁的下拉箭头，切换至已开通的 Doubao Seedream 5.5 / 5.0 Pro。",
-      "可点击顶栏「方舟 Ark」状态胶囊核验当前后端配置与连通状态。",
-      "核对 .env 中的 ARK_MODEL（或自定义接入点 ID）是否拼写正确。",
+      "确认当前 Agent Plan 模型为 doubao-seedream-5.5。",
+      "可点击顶栏「Agent Plan」状态胶囊核验当前后端 Key 配置状态。",
+      "核对 .env 中的 ARK_MODEL 是否拼写正确，或留空使用默认模型。",
     ],
   },
   IMAGE_INVALID: {
@@ -124,19 +124,19 @@ export const ERROR_CATALOG: Record<
     tips: [
       "这属于上游算力波动，未成功出图的请求不会被扣费。",
       "点击下方「立即重试」通常即可恢复正常。",
-      "若当前模型持续繁忙，可临时切换至 Doubao Seedream 5.0 Pro / 5.5 备选模型继续创作。",
+      "若当前模型持续繁忙，请稍后重试或适当降低分辨率。",
     ],
   },
   NETWORK_ERROR: {
     icon: "🌐",
     badge: "NETWORK · CONNECTION LOST",
-    title: "本地后端或火山方舟网络连接中断",
+    title: "本地后端或 Agent Plan 网络连接中断",
     defaultMsg:
-      "前端无法连接至本地 FastAPI 后端服务 (127.0.0.1:8000)，或后端无法访问 https://ark.cn-beijing.volces.com。",
+      "前端无法连接至本地 FastAPI 后端服务 (127.0.0.1:8000)，或后端无法访问 Agent Plan 固定端点 https://ark.cn-beijing.volces.com/api/plan/v3/images/generations。",
     tips: [
-      "请确认本地 start.bat 中的 Python 后端窗口正在运行且未报错退出。",
+      "请确认本地 start.bat 中的 Python 后端窗口正在运行且未报错退出（默认仅监听 127.0.0.1）。",
       "检查本机代理/分流规则，确保国内域名 volces.com 走直连通道。",
-      "确认 .env 中的 ARK_BASE_URL 为 https://ark.cn-beijing.volces.com。",
+      "Agent Plan 端点固定为 /api/plan/v3/images/generations，不再读取 ARK_BASE_URL 或普通 /api/v3。",
     ],
   },
   INVALID_PARAM: {
