@@ -28,6 +28,7 @@ import {
   type CaptureMode,
 } from "./prompt/builders/photography/engine"
 import type { AssetManagerDomain } from "./components/AssetManagerModal.vue"
+import type { AssetManagerScope } from "./components/AssetManagerModal.vue"
 import type { FacePersona } from "./components/FaceVaultView.vue"
 import type { GroupedAssetGroup, GroupedAssetSlotKey } from "./components/GroupedAssetView.vue"
 import ActivityRail from "./components/ActivityRail.vue"
@@ -35,6 +36,7 @@ import LaunchLobby from "./components/LaunchLobby.vue"
 import LibraryView from "./components/LibraryView.vue"
 import GalleryView, { type GalleryItem } from "./components/GalleryView.vue"
 import LightboxModal from "./components/LightboxModal.vue"
+import PackCoverPickerModal from "./components/PackCoverPickerModal.vue"
 import TopbarGatewayHeader from "./components/TopbarGatewayHeader.vue"
 import CanvasViewportStage from "./components/CanvasViewportStage.vue"
 import PromptIslandBar from "./components/PromptIslandBar.vue"
@@ -72,6 +74,8 @@ import {
   LEGACY_ARCHIVE_REPLAY_MESSAGE,
 } from "./utils/archiveReplay"
 import { randomizeVisualCombo as runSmartRandomize } from "./utils/smartRandomizer"
+import { parseArchivedPath } from "./utils/copywriting"
+import type { GalleryRef } from "./types/packs"
 import { resolveViewBadge } from "./prompt/builders/photography/viewVisibility"
 import { useDerivativePipeline } from "./composables/useDerivativePipeline"
 import { usePackSession } from "./composables/usePackSession"
@@ -230,6 +234,8 @@ let activeAbortController: AbortController | null = null
 const lightboxOpen = ref(false)
 const lightboxTarget = ref<string | null>(null)
 const lightboxFilename = ref<string>("")
+/** Phase 3B：灯箱来源若为作品库，则携带内部坐标用于「设为封面」 */
+const lightboxGalleryRef = ref<GalleryRef | null>(null)
 
 // ==================== 全屏视图（大厅 / 创作台 / 资产中心 / 作品库） ====================
 const activeView = ref<AppView>("lobby")
@@ -426,6 +432,8 @@ const hasSlotValues = computed(() => ({
 }))
 
 const assetManagerDomain = ref<AssetManagerDomain>("wardrobe")
+/** Phase 3B 四作用域（DLC / Vault / Core / 当前包资产），默认当前包 */
+const assetManagerScope = ref<AssetManagerScope>("pack")
 
 // ==================== 脸模人设库（全局唯一数据源） ====================
 const facePersonas = ref<FacePersona[]>([])
@@ -895,8 +903,25 @@ const handleDeconstructSceneSaved = (payload: {
   )
 }
 
-const getSelectedShortLabel = (slotKey: string): string => {
-  if (
+// Phase 3B：解构入库统一写 Vault → 更新网关用量并给出成功提示（不触碰包内资产）
+const handleDeconstructVaultSaved = (payload: { kind: "item" | "scene"; count: number }) => {
+  fetchGatewayOverview()
+  showImportReplayMsg(
+    payload.kind === "item"
+      ? `🗄️ ${payload.count} 件单品已存入全局 Vault`
+      : `🗄️ ${payload.count} 个场景已存入全局 Vault`
+  )
+}
+
+// 一键跳转资产中心 · 全局仓库作用域
+const openVaultScope = () => {
+  deconstructModalOpen.value = false
+  assetManagerScope.value = "vault"
+  assetManagerDomain.value = "wardrobe"
+  activeView.value = "asset"
+}
+
+const getSelectedShortLabel = (slotKey: string): string => {  if (
     slotKey === "clothing" &&
     currentStyleId.value === "photography" &&
     formState.wardrobe_mode === "modular"
@@ -1297,7 +1322,25 @@ const handleImportArchiveFile = async (e: Event) => {
       const text = await file.text()
       parsed = JSON.parse(text)
     }
-    applyArchiveRecord(parsed)
+    // Phase 3B：统一走 archiveReplay v2（跨包复现）；v1 归档给非阻断提示，绝不抛错
+    const outcome = await replayArchiveRecord(parsed, {
+      pack: packSession,
+      // Core 底座照常回填，纸娃娃六槽交给包会话水合
+      applyCoreState: rec => applyArchiveRecord(rec, { skipWardrobe: true }),
+      enterWorkbench: () => {
+        activeView.value = "studio"
+      },
+    })
+    if (outcome.status === "replayed") {
+      applyPackReplayToFormState()
+      showImportReplayMsg(
+        `✅ 已复现「${packSession.manifest.value?.name || outcome.pack_id}」的作品参数`
+      )
+    } else if (outcome.status === "legacy-unsupported") {
+      showImportReplayMsg(LEGACY_ARCHIVE_REPLAY_MESSAGE)
+    } else {
+      showImportReplayMsg(outcome.message)
+    }
   } catch (err: any) {
     showImportReplayMsg(`⚠️ 导入解析失败：${err?.message || err}`)
   }
@@ -1801,6 +1844,7 @@ const {
   derivativeStage,
   derivativeElapsed,
   derivativeError,
+  derivativeArchivedPath,
   sourceImage,
   sourceFilename,
   activeRecipe,
@@ -1810,13 +1854,6 @@ const {
   contrastSelectedId,
   contrastCustomText,
   selectedContrastMaster,
-  xhsTitles,
-  xhsActiveTitleIndex,
-  xhsBody,
-  xhsTags,
-  xhsLoading,
-  xhsError,
-  xhsCopyOk,
   xhsReady,
   fetchContrastBPresets,
   runContrastB,
@@ -1825,8 +1862,6 @@ const {
   backToSingle,
   downloadBoth,
   exportCollage,
-  generateXhsCopy,
-  copyXhs,
 } = useDerivativePipeline({
   apiBase: API_BASE,
   formState: formState as Record<string, any>,
@@ -1851,13 +1886,11 @@ const handleGenerateContrastB = () =>
 const handleGeneratePixelBead = () =>
   runPixelBead(uploadSourceIndex.value < 0 ? "canvas" : "upload")
 
-// 小红书浮层首次打开时自动拉取文案
-const openXhsCopy = () => {
-  if (!xhsReady.value) return
-  if (xhsTitles.value.length === 0 && !xhsLoading.value) {
-    generateXhsCopy()
-  }
-}
+// 看图说话：只接受内部作品库坐标（B 面衍生图优先，回落当前成片归档）
+const galleryRefForCopy = computed(() =>
+  parseArchivedPath(derivativeArchivedPath.value) || parseArchivedPath(lastArchivedPath.value)
+)
+
 
 // --- 核心动作 2: 生成图片 (Generate) ---
 const handleGenerate = async () => {
@@ -1970,12 +2003,14 @@ const openLightbox = () => {
       : generatedImage.value
   if (!target) return
   lightboxTarget.value = target
+  lightboxGalleryRef.value = null
   lightboxOpen.value = true
 }
 
 const openLightboxB = () => {
   if (!derivativeImage.value) return
   lightboxTarget.value = derivativeImage.value
+  lightboxGalleryRef.value = null
   lightboxOpen.value = true
 }
 
@@ -2059,7 +2094,54 @@ const handleGalleryPreview = (mediaUrl: string, filename?: string) => {
   if (!mediaUrl) return
   lightboxTarget.value = `${API_BASE}${mediaUrl}`
   lightboxFilename.value = filename || ""
+  // /api/gallery/media/{date_folder}/{filename} → 内部坐标（仅作品库来源可设封面）
+  const parts = String(mediaUrl).split("/").filter(Boolean)
+  const idx = parts.indexOf("media")
+  lightboxGalleryRef.value =
+    idx >= 0 && parts.length >= idx + 3
+      ? { date_folder: parts[idx + 1], filename: parts[idx + 2] }
+      : null
   lightboxOpen.value = true
+}
+
+// ==================== Phase 3B：设为风格包封面 ====================
+const coverPickerRef = ref<GalleryRef | null>(null)
+const coverPickerOpen = ref(false)
+const coverToast = ref("")
+let coverToastTimer: ReturnType<typeof setTimeout> | null = null
+
+const showCoverToast = (msg: string) => {
+  coverToast.value = msg
+  if (coverToastTimer) clearTimeout(coverToastTimer)
+  coverToastTimer = setTimeout(() => {
+    coverToast.value = ""
+    coverToastTimer = null
+  }, 3000)
+}
+
+const openCoverPicker = (ref: GalleryRef | null) => {
+  if (!ref?.date_folder || !ref?.filename) return
+  coverPickerRef.value = ref
+  coverPickerOpen.value = true
+}
+
+const handleGallerySetCover = (item: GalleryItem) => {
+  openCoverPicker({ date_folder: item.date_folder, filename: item.filename })
+}
+
+const handleLightboxSetCover = () => {
+  if (!lightboxGalleryRef.value) return
+  const ref = { ...lightboxGalleryRef.value }
+  lightboxOpen.value = false
+  openCoverPicker(ref)
+}
+
+const handleCoverApplied = (payload: { packId: string; packName: string; coverUrl: string | null }) => {
+  coverPickerOpen.value = false
+  coverPickerRef.value = null
+  showCoverToast(`✅ 已更新「${payload.packName}」封面`)
+  // 大厅卡片封面走 ?v= 破缓存，仅需刷新包列表数据
+  if (packSession.activePackId.value === payload.packId) handlePacksChanged()
 }
 
 // ARC-1：把包会话的复现结果写回当前工作台表单（套装/场景选择保留在 packSession，供 UI-1 工作台消费）
@@ -2107,6 +2189,43 @@ const returnToLobby = () => {
   leavePackSession(packSession)
   lobbyEntryError.value = ""
   activeView.value = "lobby"
+}
+
+// DLC / Vault 变更后热刷新当前包：重载包数据并尽量保住当前套组与场景选择
+const handlePacksChanged = async () => {
+  const pid = packSession.activePackId.value
+  if (!pid) return
+  const prevSetId = packSession.selectedSetId.value
+  const outcome = await enterPackSession(packSession, pid)
+  if (!outcome.set) return
+  if (prevSetId && prevSetId !== packSession.selectedSetId.value
+    && packSession.setList.value.some((s: any) => s.id === prevSetId)) {
+    packSession.hydrateSet(prevSetId)
+  }
+  const set = packSession.selectedSet.value
+  if (!set) return
+  applyPackSelectionToForm(formState, set, packSession.modular_wardrobe.value)
+  const sceneValue = String(packSession.selectedScene.value?.value || "")
+  if (sceneValue) formState.scene = sceneValue
+}
+
+// Phase 3B 返工 P1-1：包内资产被级联删除后清理悬空选中态，再热刷新
+const handleAssetDeleted = async (payload: {
+  assetType: "item" | "scene" | "set"
+  assetId: string
+  slot?: string
+  switchedDefaultSetId: string | null
+}) => {
+  await handlePacksChanged()
+  if (payload.assetType === "scene") {
+    const nowSceneId = String((packSession.selectedScene.value as any)?.id || "")
+    if (!nowSceneId || nowSceneId === payload.assetId) formState.scene = ""
+  } else if (payload.assetType === "item" && payload.slot) {
+    const mw: any = (packSession.modular_wardrobe.value as any) || {}
+    const cur = mw[payload.slot]
+    const ids = (Array.isArray(cur) ? cur : [cur]).map((x: any) => x?.id).filter(Boolean)
+    if (ids.includes(payload.assetId)) formState[payload.slot] = ""
+  }
 }
 
 // 右栏影楼套组列表：包内 sets 按 group 附带分组名（packSetList 仅供展示，水合仍走 hydrateSet）
@@ -2476,13 +2595,8 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
               :upload-source-index="uploadSourceIndex"
               :active-recipe="activeRecipe"
               :xhs-ready="xhsReady"
-              :xhs-titles="xhsTitles"
-              :xhs-active-title-index="xhsActiveTitleIndex"
-              :xhs-body="xhsBody"
-              :xhs-tags="xhsTags"
-              :xhs-loading="xhsLoading"
-              :xhs-error="xhsError"
-              :xhs-copy-ok="xhsCopyOk"
+              :api-base="API_BASE"
+              :xhs-gallery-ref="galleryRefForCopy"
               :contrast-tabs="contrastTabs"
               :contrast-tab="contrastTab"
               :contrast-selected-id="contrastSelectedId"
@@ -2505,10 +2619,7 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
               @update-contrast-custom-text="contrastCustomText = $event"
               @update-active-recipe="activeRecipe = $event"
               @update-upload-source-index="uploadSourceIndex = $event"
-              @toggle-xhs-popover="openXhsCopy"
-              @select-xhs-title="xhsActiveTitleIndex = $event"
-              @copy-xhs="copyXhs"
-              @regenerate-xhs="generateXhsCopy"
+              @toggle-xhs-popover="() => {}"
               @export-collage="exportCollage"
               @download-both="downloadBoth"
               @back-to-single="backToSingle"
@@ -2567,6 +2678,7 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
         <!-- ==================== 全屏资产中心（复用 AssetManagerModal 全能力） ==================== -->
         <LibraryView v-if="activeView === 'asset'" :api-base="API_BASE" :style-id="currentStyleId || 'photography'"
           :catalog="wardrobeCatalog" :initial-domain="assetManagerDomain" :initial-slot="activeWardrobeSubSlot"
+          :initial-scope="assetManagerScope"
           :worn-id-map="wornWardrobeIdMap" :grouped-slots="slotGroupsMap"
           :selected-grouped-values="selectedGroupedValuesForManager" @close="activeView = 'studio'"
           :faces="facePersonas" :active-face-id="activeFaceId"
@@ -2579,7 +2691,12 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
           @faces-updated="fetchFacePersonas"
           @contrast-updated="fetchContrastBPresets"
           @load-face="handleLoadFacePersona"
-          @clear-face-action-error="faceActionError = ''" />
+          @clear-face-action-error="faceActionError = ''"
+          :active-pack-id="packSession.activePackId.value"
+          :active-pack-name="packSession.manifest.value?.name || ''"
+          @request-return-lobby="returnToLobby()"
+          @packs-changed="handlePacksChanged"
+          @asset-deleted="handleAssetDeleted" />
 
         <!-- ==================== 全屏作品库（父原图 + 衍生谱系） ==================== -->
         <GalleryView v-if="galleryMounted" v-show="activeView === 'gallery'" :api-base="API_BASE" :refresh-key="galleryRefreshKey"
@@ -2587,13 +2704,22 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
           :action-error="galleryActionError" :action-busy="galleryActionBusy"
           @close="activeView = 'studio'" @preview="handleGalleryPreview"
           @apply-params="handleGalleryApplyParams" @load-to-canvas="handleGalleryLoadToCanvas"
+          @set-cover="handleGallerySetCover"
           @clear-action-error="galleryActionError = ''" />
       </div>
     </div>
 
     <!-- ==================== 全屏高清预览灯箱 (Lightbox Modal) ==================== -->
     <LightboxModal :open="lightboxOpen" :image-url="lightboxTarget || generatedImage"
-      @close="lightboxOpen = false; lightboxTarget = null; lightboxFilename = ''" @download="downloadLightboxImage" />
+      :gallery-ref="lightboxGalleryRef"
+      @close="lightboxOpen = false; lightboxTarget = null; lightboxFilename = ''; lightboxGalleryRef = null"
+      @download="downloadLightboxImage" @set-cover="handleLightboxSetCover" />
+
+    <!-- Phase 3B：作品 → 风格包封面选择器（内部坐标，绝无上传 / 外链） -->
+    <PackCoverPickerModal v-if="coverPickerOpen && coverPickerRef" :api-base="API_BASE" :gallery-ref="coverPickerRef"
+      @applied="handleCoverApplied" @close="coverPickerOpen = false; coverPickerRef = null" />
+
+    <p v-if="coverToast" class="cover-toast">{{ coverToast }}</p>
     <DeconstructModal
       :open="deconstructModalOpen"
       :api-base="API_BASE"
@@ -2605,6 +2731,8 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
       @wardrobe-batch-saved="handleDeconstructBatchSaved"
       @wardrobe-item-saved="handleDeconstructItemSaved"
       @scene-saved="handleDeconstructSceneSaved"
+      @vault-saved="handleDeconstructVaultSaved"
+      @open-vault="openVaultScope"
       @gateway-used="fetchGatewayOverview"
     />
   </div>
@@ -2628,5 +2756,42 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
   color: #fecdd3;
   background: rgba(244, 63, 94, 0.16);
   border-bottom: 1px solid rgba(244, 63, 94, 0.4);
+}
+
+/* Phase 3B：封面更新轻提示 */
+.cover-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  z-index: 90;
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #d1fae5;
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  backdrop-filter: blur(12px);
+  animation: coverToastIn 150ms ease-out;
+}
+
+@keyframes coverToastIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cover-toast {
+    animation: none;
+  }
 }
 </style>

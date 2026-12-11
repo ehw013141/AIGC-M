@@ -631,3 +631,154 @@ def test_image_story_without_api_key_falls_back_without_network(tmp_env, monkeyp
     body = r.json()
     assert body["status"] == "fallback"
     assert "DEEPSEEK_API_KEY" in body["reason"]
+
+
+# ------------------------------------------------------------------ Phase 3B 白名单补齐
+
+
+def test_vault_delete_unlinks_exclusive_thumb_and_keeps_shared(tmp_env):
+    client = tmp_env["client"]
+    vault_thumbs = tmp_env["data_root"] / "vault" / "thumbs"
+    thumb = tmp_env["vault_thumb"]
+    assert (vault_thumbs / thumb).is_file()
+
+    # 再建一件引用同一缩略图 → 共享
+    r = client.post(
+        "/api/vault/items",
+        json={"slot": "bottom", "label": "共享缩略图单品", "value": "a second pleated skirt", "thumb": thumb},
+    )
+    assert r.status_code == 200
+    second_id = r.json()["item"]["id"]
+
+    # 删第一件：缩略图仍被第二件引用 → 保留
+    r = client.delete("/api/vault/items/vault_bo_0001")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["deleted_id"] == "vault_bo_0001"
+    assert body["removed_thumb_file"] is None
+    assert (vault_thumbs / thumb).is_file()
+
+    # 删第二件：缩略图独占 → 物理 unlink
+    r = client.delete(f"/api/vault/items/{second_id}")
+    assert r.status_code == 200
+    assert r.json()["removed_thumb_file"] == thumb
+    assert not (vault_thumbs / thumb).exists()
+
+    # 记录已不存在 → 404
+    assert client.delete("/api/vault/items/vault_bo_0001").status_code == 404
+    assert client.get("/api/vault").json()["stats"]["items"] == 0
+
+
+def test_vault_scene_delete_returns_null_thumb_and_404(tmp_env):
+    client = tmp_env["client"]
+
+    r = client.delete("/api/vault/scenes/vault_scene_0001")
+    assert r.status_code == 200
+    assert r.json() == {
+        "status": "success",
+        "deleted_id": "vault_scene_0001",
+        "removed_thumb_file": None,
+    }
+    assert client.get("/api/vault").json()["stats"]["scenes"] == 0
+    assert client.delete("/api/vault/scenes/vault_scene_0001").status_code == 404
+
+
+def test_vault_atomic_fields_survive_copy_to_pack(tmp_env):
+    client = tmp_env["client"]
+    pack_dir = tmp_env["pack_dir"]
+
+    r = client.post(
+        "/api/vault/items",
+        json={
+            "slot": "outerwear",
+            "label": "一体风衣",
+            "value": "a long belted trench coat",
+            "meta": {"length": "long"},
+            "atomic_set": True,
+            "replaces_slots": ["outerwear", "bottom", "outerwear"],
+        },
+    )
+    assert r.status_code == 200
+    created = r.json()["item"]
+    assert created["atomic_set"] is True
+    assert created["replaces_slots"] == ["outerwear", "bottom"]
+    vault_id = created["id"]
+
+    # 局部 PUT（仅 label）不得清空一体件元数据
+    r = client.put(f"/api/vault/items/{vault_id}", json={"label": "一体风衣（改）"})
+    assert r.status_code == 200
+    assert r.json()["item"]["atomic_set"] is True
+    assert r.json()["item"]["replaces_slots"] == ["outerwear", "bottom"]
+
+    # 非法槽位 → 400
+    r = client.post(
+        "/api/vault/items",
+        json={"slot": "outerwear", "label": "x", "value": "a valid english value", "replaces_slots": ["hat"]},
+    )
+    assert r.status_code == 400
+
+    # Vault → 包：atomic_set / replaces_slots / meta 全链保真
+    r = client.post(
+        "/api/vault/copy-to-pack",
+        json={"target_pack_id": "test_pack", "asset_type": "item", "asset_ids": [vault_id]},
+    )
+    assert r.status_code == 200
+    assert r.json()["skipped"] == []
+    new_id = r.json()["copied"][0]["new_id"]
+
+    wardrobe = json.loads((pack_dir / "wardrobe.json").read_text(encoding="utf-8"))
+    entry = next(i for i in wardrobe["slots"]["outerwear"] if i["id"] == new_id)
+    assert entry["atomic_set"] is True
+    assert entry["replaces_slots"] == ["outerwear", "bottom"]
+    assert entry["meta"] == {"length": "long"}
+    assert entry["source_vault_id"] == vault_id
+
+
+def test_delete_default_set_requires_force_and_switches_default(tmp_env):
+    client = tmp_env["client"]
+    pack_dir = tmp_env["pack_dir"]
+    manifest_path = pack_dir / "manifest.json"
+    prefix = storage.pack_prefix("test_pack")
+    default_id = f"{prefix}_set_0001"
+
+    r = client.patch("/api/packs/test_pack/manifest", json={"default_set_id": default_id})
+    assert r.status_code == 200
+
+    # 默认套组：无 force → 409 is_default_set
+    r = client.delete(f"/api/packs/test_pack/sets/{default_id}")
+    assert r.status_code == 409
+    detail = r.json()["detail"]
+    assert detail["code"] == "ASSET_IN_USE"
+    assert detail["is_default_set"] is True
+    assert "默认套组" in detail["message"]
+
+    # 新增第二套组后 force 删除默认套组 → 默认切到剩余首套组
+    r = client.post(
+        "/api/packs/test_pack/sets",
+        json={
+            "label": "第二套组",
+            "group_id": "set_group_01",
+            "value": "second set value",
+            "recipe": {"bottom_id": f"{prefix}_bo_0001"},
+        },
+    )
+    assert r.status_code == 200
+    second_id = r.json()["set"]["id"]
+
+    r = client.delete(f"/api/packs/test_pack/sets/{default_id}", params={"force": "true"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["deleted_id"] == default_id
+    assert body["switched_default_set_id"] == second_id
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert manifest["default_set_id"] == second_id
+
+    # 删到清空 → default_set_id 置 null
+    r = client.delete(f"/api/packs/test_pack/sets/{second_id}")
+    assert r.status_code == 409
+    r = client.delete(f"/api/packs/test_pack/sets/{second_id}", params={"force": "true"})
+    assert r.status_code == 200
+    assert r.json()["switched_default_set_id"] is None
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert manifest["default_set_id"] is None
+    assert json.loads((pack_dir / "sets.json").read_text(encoding="utf-8"))["sets"] == []

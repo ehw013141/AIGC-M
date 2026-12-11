@@ -40,7 +40,7 @@ const isLobby = computed(() => props.mode === "lobby")
       <template v-if="!isLobby">
         <span class="pack-badge" :title="activePack ? `当前插件包：${activePack}` : '尚未进入插件包'">
           <span class="pack-dot" aria-hidden="true"></span>
-          <span class="pack-name">{{ activePack || "未入包" }}</span>
+          <span class="pack-name" :title="activePack || '未入包'">{{ activePack || "未入包" }}</span>
         </span>
         <button type="button" class="topbar-btn" @click="emit('return-lobby')">返回大厅</button>
         <button type="button" class="topbar-btn" @click="emit('return-lobby')" title="回大厅重新选题即切换主题">
@@ -474,6 +474,20 @@ const isLobby = computed(() => props.mode === "lobby")
   .gw-pill {
     padding: 3px 8px;
     font-size: 0.69rem;
+  }
+
+  /* Phase 3B 锚点 14：窄屏紧凑化 */
+  .pack-name {
+    max-width: 108px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .topbar-btn {
+    height: 26px;
+    padding: 0 8px;
+    font-size: 0.70rem;
   }
 }
 </style>

@@ -123,6 +123,11 @@ watch(
 // ==================== 分类 / 计数 / 过滤 ====================
 const getSlotGroups = (slotKey: VisualSlotKey): SlotGroup[] => props.slotGroupsMap[slotKey] || []
 
+/** Phase 3B：套装态（clothing + preset）不再渲染 legacy 主题套装网格，只留本包影楼套组 */
+const isLegacyPresetGrid = computed(
+  () => props.activeVisualSlot === "clothing" && props.styleId === "photography" && props.wardrobeMode === "preset"
+)
+
 const recommendedSceneMatch = computed(() => {
   if (props.wardrobeMode !== "preset") return null
   const clothingValue = String(props.selectedValues.clothing || "")
@@ -489,7 +494,7 @@ defineExpose({ openQuickSaveOutfit })
               :placeholder="activeVisualSlot === 'clothing'
                 ? (wardrobeMode === 'modular'
                   ? '搜索单品（罗纹 / 皮衣 / 黑丝 / 眼镜）…'
-                  : '搜索套装（民族 / Cosplay / 维密 / 红毯 / 旗袍）…')
+                  : '搜索套组（当前包影楼套组 / 套装名）…')
                 : activeVisualSlot === 'pose'
                   ? '搜索姿态（前倾 / 侧身 / 回眸 / 坐姿）…'
                   : '搜索场景（泳池 / 榻榻米 / 咖啡 / 卧室）…'
@@ -532,7 +537,7 @@ defineExpose({ openQuickSaveOutfit })
                     ? `已染色：${getSlotDyeOverride(sub.key)!.labelZh}（点击调色或还原）`
                     : '点击为该件单品自由调色'" @click.stop="emit('open-dye-popover', sub.key)"
                   @keydown.enter.stop.prevent="emit('open-dye-popover', sub.key)"></span>
-                <span v-if="isSlotLocked(sub.key)" class="sub-lock-badge">🔒 已由一体件覆盖</span>
+                <span v-if="isSlotLocked(sub.key)" class="sub-lock-badge" :title="slotLockReason(sub.key)">🔒 锁定</span>
                 <span v-else class="sub-state-tag">{{
                   getOcclusionStatusTag(activeOcclusionMap[sub.key]?.status || "none")
                 }}</span>
@@ -701,7 +706,12 @@ defineExpose({ openQuickSaveOutfit })
             </div>
           </div>
 
-          <div v-if="getFlatFilteredOptions(activeVisualSlot).length === 0" class="empty-search-state">
+          <!-- 套装态：仅保留「本包影楼套组」双轨之一，legacy 主题套装网格已下线 -->
+          <div v-if="isLegacyPresetGrid" class="pack-set-hint">
+            套装选择已收敛到「本包影楼套组」；想自由搭配请切到纸娃娃模式。
+          </div>
+
+          <div v-else-if="getFlatFilteredOptions(activeVisualSlot).length === 0" class="empty-search-state">
             未找到匹配的选项，请尝试清空搜索词或切换分类。
           </div>
 
@@ -1083,10 +1093,10 @@ defineExpose({ openQuickSaveOutfit })
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  height: 18px;
-  padding: 0 6px;
-  border-radius: 6px;
-  font-size: 0.62rem;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 5px;
+  font-size: 0.58rem;
   font-weight: 700;
   color: #c7d2fe;
   background: rgba(129, 140, 248, 0.18);
@@ -1194,6 +1204,13 @@ defineExpose({ openQuickSaveOutfit })
   font-size: 0.68rem;
   color: var(--text-muted);
   padding: 4px 2px;
+}
+/* Phase 3B：legacy 主题套装网格下线后的说明（保留影楼套组 + 纸娃娃双轨） */
+.pack-set-hint {
+  font-size: 0.68rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+  padding: 6px 2px;
 }
 .pack-set-strip {
   max-height: 88px;

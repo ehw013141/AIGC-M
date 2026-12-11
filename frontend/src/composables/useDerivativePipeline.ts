@@ -116,18 +116,7 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
     return options.find((o: DerivativePresetOption) => o.id === contrastSelectedId.value) || null
   })
 
-  // ==================== 小红书文案状态 ====================
-  const xhsTitles = ref<string[]>([])
-  const xhsActiveTitleIndex = ref(0)
-  const xhsBody = ref("")
-  const xhsTags = ref<string[]>([])
-  const xhsLoading = ref(false)
-  const xhsError = ref("")
-  const xhsCopyOk = ref(false)
-  let xhsCopyTimer: ReturnType<typeof setTimeout> | null = null
-  let xhsAbortController: AbortController | null = null
-  let xhsRequestSeq = 0
-
+  // ==================== 看图说话就绪态（AB 反差双拍归档完成） ====================
   const xhsReady = computed(
     () =>
       derivativeType.value === "contrast_b" &&
@@ -207,8 +196,6 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
     sourceClothingLabel.value = deps.getShortLabel("clothing")
     sourcePoseLabel.value = deps.getShortLabel("pose")
 
-    // 新一轮衍生开跑前清空上一轮小红书文案（并中断在途请求，避免脏写）
-    resetXhsState()
 
     derivativeType.value = "contrast_b"
     derivativeLoading.value = true
@@ -354,8 +341,6 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
     sourceClothingLabel.value = deps.getShortLabel("clothing")
     sourcePoseLabel.value = deps.getShortLabel("pose")
 
-    // 新一轮衍生开跑前清空上一轮小红书文案（并中断在途请求，避免脏写）
-    resetXhsState()
 
     derivativeType.value = "pixel_bead"
     derivativeLoading.value = true
@@ -446,25 +431,6 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
   }
 
   // ==================== 回退单图 / 通用导出 ====================
-  const resetXhsState = () => {
-    if (xhsAbortController) {
-      xhsAbortController.abort()
-      xhsAbortController = null
-    }
-    xhsRequestSeq += 1
-    xhsTitles.value = []
-    xhsActiveTitleIndex.value = 0
-    xhsBody.value = ""
-    xhsTags.value = []
-    xhsError.value = ""
-    xhsLoading.value = false
-    xhsCopyOk.value = false
-    if (xhsCopyTimer) {
-      clearTimeout(xhsCopyTimer)
-      xhsCopyTimer = null
-    }
-  }
-
   const backToSingle = () => {
     derivativeType.value = ""
     derivativeImage.value = null
@@ -482,7 +448,6 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
     sourceSceneLabel.value = ""
     sourceClothingLabel.value = ""
     sourcePoseLabel.value = ""
-    resetXhsState()
   }
 
   /** 拼图导出（左右并排合成为一张）后缀 */
@@ -547,61 +512,9 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
     }
   }
 
-  // ==================== 小红书文案 ====================
-  const generateXhsCopy = async () => {
-    if (!sourceArchivedPath.value || !derivativeArchivedPath.value) {
-      xhsError.value = "双面归档完成后可用"
-      return
-    }
-    if (xhsAbortController) xhsAbortController.abort()
-    const seq = ++xhsRequestSeq
-    const controller = new AbortController()
-    xhsAbortController = controller
-    xhsLoading.value = true
-    xhsError.value = ""
-    try {
-      const res = await fetch(`${deps.apiBase}/api/prior/xhs-copy`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify({
-          a_prompt: sourcePrompt.value,
-          b_prompt: derivativePrompt.value,
-          preset_label: derivativeLabel.value,
-          scene_label: sourceSceneLabel.value,
-          clothing_label: sourceClothingLabel.value,
-          pose_label: sourcePoseLabel.value,
-        }),
-      })
-      const data = await res.json().catch(() => null)
-      if (seq !== xhsRequestSeq) return
-      if (data?.status !== "success" || !data?.copy) {
-        xhsError.value = data?.reason || data?.message || "小红书文案生成失败，请重试"
-        return
-      }
-      xhsTitles.value = Array.isArray(data.copy.titles) ? data.copy.titles : []
-      xhsBody.value = String(data.copy.body || "")
-      xhsTags.value = Array.isArray(data.copy.tags) ? data.copy.tags : []
-      xhsActiveTitleIndex.value = 0
-    } catch (e: any) {
-      if (e?.name === "AbortError" || seq !== xhsRequestSeq) return
-      xhsError.value = e?.message ? String(e.message) : String(e)
-    } finally {
-      if (seq === xhsRequestSeq) {
-        xhsLoading.value = false
-        if (xhsAbortController === controller) xhsAbortController = null
-      }
-    }
-  }
-
-  const copyXhs = () => {
-    xhsCopyOk.value = true
-    if (xhsCopyTimer) clearTimeout(xhsCopyTimer)
-    xhsCopyTimer = setTimeout(() => {
-      xhsCopyOk.value = false
-      xhsCopyTimer = null
-    }, 2000)
-  }
+  // ==================== 看图说话 ====================
+  // 文案生成已整体迁至 CopywritingPanel（/api/prior/image-story），
+  // 此处仅保留 xhsReady 供画布底栏入口可用性判断，不再发起 xhs-copy 请求。
 
   onUnmounted(() => {
     requestSeq += 1
@@ -610,7 +523,6 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
       derivativeAbortController = null
     }
     stopDerivativeTimer()
-    resetXhsState()
   })
 
   return {
@@ -642,14 +554,7 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
     contrastSelectedId,
     contrastCustomText,
     selectedContrastMaster,
-    // 小红书
-    xhsTitles,
-    xhsActiveTitleIndex,
-    xhsBody,
-    xhsTags,
-    xhsLoading,
-    xhsError,
-    xhsCopyOk,
+    // 看图说话就绪态
     xhsReady,
     // 方法
     fetchContrastBPresets,
@@ -659,8 +564,5 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
     backToSingle,
     downloadBoth,
     exportCollage,
-    generateXhsCopy,
-    resetXhsState,
-    copyXhs,
   }
 }

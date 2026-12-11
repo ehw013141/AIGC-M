@@ -384,6 +384,10 @@ class VaultItemPayload(BaseModel):
     meta: Dict[str, Any] = Field(default_factory=dict)
     thumb: Optional[str] = None
     source_pack_id: Optional[str] = None
+    # 一体件元数据：copy-to-pack 依赖 source.atomic_set（见 copy_vault_to_pack），
+    # 必须在 Vault 落盘，禁止静默降级为 false / []。
+    atomic_set: bool = False
+    replaces_slots: List[str] = Field(default_factory=list)
 
 
 class VaultScenePayload(BaseModel):
@@ -740,21 +744,45 @@ def update_pack_set(pack_id: str, set_id: str, req: SetPayload):
 
 
 @router.delete("/packs/{pack_id}/sets/{set_id}")
-def delete_pack_set(pack_id: str, set_id: str):
+def delete_pack_set(pack_id: str, set_id: str, force: bool = Query(False)):
     pid = _pack_id(pack_id)
     pack = _load_pack(pid)
     sets_doc = pack["sets"]
+    manifest = pack["manifest"]
     try:
         set_id = storage.guard_asset_id(set_id, "set id")
     except ValueError as exc:
         raise _http(400, str(exc))
+
+    is_default = str(manifest.get("default_set_id") or "") == set_id
+    if is_default and not force:
+        raise _http(
+            409,
+            "该套组为当前风格包默认套组",
+            code="ASSET_IN_USE",
+            is_default_set=True,
+            referenced_by_sets=[],
+            referenced_by_outfits=[],
+        )
+
     entries = sets_doc.get("sets") or []
     kept = [x for x in entries if not (isinstance(x, dict) and x.get("id") == set_id)]
     if len(kept) == len(entries):
         raise _http(404, f"未找到套装: {set_id}")
     sets_doc["sets"] = kept
     _save_sets(pid, sets_doc)
-    return {"status": "success", "deleted_id": set_id}
+    # 包内套装数据结构无缩略图字段，独占缩略图清理为 no-op（如实处理，不臆造字段）。
+    switched_default_set_id: Optional[str] = None
+    if is_default:
+        remaining = [x for x in kept if isinstance(x, dict) and x.get("id")]
+        switched_default_set_id = str(remaining[0]["id"]) if remaining else None
+        manifest["default_set_id"] = switched_default_set_id
+        _save_manifest(pid, manifest)
+    return {
+        "status": "success",
+        "deleted_id": set_id,
+        "switched_default_set_id": switched_default_set_id,
+    }
 
 
 # ------------------------------------------------------------------ Packs 自定义套组写
@@ -1064,6 +1092,51 @@ def _vault_scenes_doc() -> Dict[str, Any]:
     return doc
 
 
+def _validate_replaces_slots(raw: Any) -> List[str]:
+    """一体件覆盖槽位校验：仅接受 storage.SLOTS 内合法槽位，非法槽 400（不清空、不降级）。"""
+    clean: List[str] = []
+    for entry in raw or []:
+        slot = str(entry or "").strip()
+        if not slot:
+            continue
+        if slot not in storage.SLOTS:
+            raise _http(400, f"replaces_slots 含非法槽位: {slot}")
+        if slot not in clean:
+            clean.append(slot)
+    return clean
+
+
+def _vault_thumb_still_referenced(filename: str) -> bool:
+    """记录已写盘后调用：检查缩略图是否仍被其他 vault item / scene 引用。"""
+    for entry in _vault_items_doc()["items"]:
+        if isinstance(entry, dict) and entry.get("thumb") == filename:
+            return True
+    for entry in _vault_scenes_doc()["scenes"]:
+        if isinstance(entry, dict) and entry.get("thumb") == filename:
+            return True
+    return False
+
+
+def _unlink_vault_thumb_if_exclusive(filename: Any) -> Optional[str]:
+    """独占缩略图才物理删除；缺失 / 共享 / 删除失败一律返回 None。"""
+    if not filename:
+        return None
+    try:
+        safe = storage.guard_thumb_filename(filename)
+    except ValueError:
+        return None
+    if _vault_thumb_still_referenced(safe):
+        return None
+    path = storage.vault_thumb_path(safe)
+    if not os.path.isfile(path):
+        return None
+    try:
+        os.remove(path)
+    except OSError:
+        return None
+    return safe
+
+
 @router.get("/vault")
 def get_vault():
     items_doc = _vault_items_doc()
@@ -1110,6 +1183,8 @@ def create_vault_item(req: VaultItemPayload):
         "category": str(req.category or "").strip()[:24],
         "value": _require_text(req.value, "单品英文描述", 1200),
         "meta": req.meta if isinstance(req.meta, dict) else {},
+        "atomic_set": bool(req.atomic_set),
+        "replaces_slots": _validate_replaces_slots(req.replaces_slots),
         "created_at": _now_iso(),
     }
     if req.thumb:
@@ -1153,6 +1228,12 @@ def update_vault_item(item_id: str, req: VaultItemPayload):
         item["value"] = _require_text(req.value, "单品英文描述", 1200)
     if req.meta:
         item["meta"] = req.meta
+    # 一体件字段：仅在显式传入时覆盖，避免局部 PUT 把已有 atomic 元数据清空（禁静默降级）
+    provided = req.model_fields_set
+    if "atomic_set" in provided:
+        item["atomic_set"] = bool(req.atomic_set)
+    if "replaces_slots" in provided:
+        item["replaces_slots"] = _validate_replaces_slots(req.replaces_slots)
     if req.thumb is not None:
         if req.thumb == "":
             item.pop("thumb", None)
@@ -1165,6 +1246,26 @@ def update_vault_item(item_id: str, req: VaultItemPayload):
     doc["items"][index] = item
     storage.atomic_write_json(storage.vault_json_path("items.json"), doc)
     return {"status": "success", "item": item}
+
+
+@router.delete("/vault/items/{item_id}")
+def delete_vault_item(item_id: str):
+    """Vault 单品物理删除：先原子写盘移除记录，再仅清理确属独占的缩略图。"""
+    try:
+        item_id = storage.guard_asset_id(item_id, "vault item id")
+    except ValueError as exc:
+        raise _http(400, str(exc))
+    doc = _vault_items_doc()
+    index = next(
+        (i for i, x in enumerate(doc["items"]) if isinstance(x, dict) and x.get("id") == item_id),
+        -1,
+    )
+    if index < 0:
+        raise _http(404, f"Vault 单品不存在: {item_id}")
+    removed = doc["items"].pop(index)
+    storage.atomic_write_json(storage.vault_json_path("items.json"), doc)
+    removed_thumb = _unlink_vault_thumb_if_exclusive(removed.get("thumb") if isinstance(removed, dict) else None)
+    return {"status": "success", "deleted_id": item_id, "removed_thumb_file": removed_thumb}
 
 
 @router.post("/vault/scenes")
@@ -1224,6 +1325,26 @@ def update_vault_scene(scene_id: str, req: VaultScenePayload):
     doc["scenes"][index] = scene
     storage.atomic_write_json(storage.vault_json_path("scenes.json"), doc)
     return {"status": "success", "scene": scene}
+
+
+@router.delete("/vault/scenes/{scene_id}")
+def delete_vault_scene(scene_id: str):
+    """Vault 场景物理删除：与单品同构，缩略图共享判定后独占才 unlink。"""
+    try:
+        scene_id = storage.guard_asset_id(scene_id, "vault scene id")
+    except ValueError as exc:
+        raise _http(400, str(exc))
+    doc = _vault_scenes_doc()
+    index = next(
+        (i for i, x in enumerate(doc["scenes"]) if isinstance(x, dict) and x.get("id") == scene_id),
+        -1,
+    )
+    if index < 0:
+        raise _http(404, f"Vault 场景不存在: {scene_id}")
+    removed = doc["scenes"].pop(index)
+    storage.atomic_write_json(storage.vault_json_path("scenes.json"), doc)
+    removed_thumb = _unlink_vault_thumb_if_exclusive(removed.get("thumb") if isinstance(removed, dict) else None)
+    return {"status": "success", "deleted_id": scene_id, "removed_thumb_file": removed_thumb}
 
 
 @router.post("/vault/thumbs")

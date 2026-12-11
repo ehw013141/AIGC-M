@@ -87,6 +87,8 @@ type MockMode = "" | "cards" | "empty"
 
 function detectMock(): MockMode {
   if (typeof window === "undefined") return ""
+  // 严格 DEV 隔离：生产构建永不允许 mockpacks / VITE_LOBBY_MOCK 生效
+  if (!(import.meta as any).env?.DEV) return ""
   try {
     const params = new URLSearchParams(window.location.search)
     const flag = String(params.get("mockpacks") ?? "")

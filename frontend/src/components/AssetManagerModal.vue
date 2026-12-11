@@ -12,8 +12,13 @@ import GroupedAssetView, {
 } from "./GroupedAssetView.vue"
 import FaceVaultView, { type FacePersona } from "./FaceVaultView.vue"
 import ContrastPresetView from "./ContrastPresetView.vue"
+import DlcManagerView from "./DlcManagerView.vue"
+import VaultRepoView from "./VaultRepoView.vue"
+import CascadeDeleteModal from "./CascadeDeleteModal.vue"
 
 export type AssetManagerDomain = "wardrobe" | GroupedAssetSlotKey | "face" | "contrast"
+/** Phase 3B 四作用域：DLC 管理 / 全局仓库 / Core 底座 / 当前风格包资产 */
+export type AssetManagerScope = "dlc" | "vault" | "core" | "pack"
 
 const props = withDefaults(defineProps<{
   open: boolean
@@ -33,6 +38,12 @@ const props = withDefaults(defineProps<{
   activeFaceId?: string
   /** 脸模人设载入失败/繁忙拦截提示（App.vue → LibraryView → 此处 → FaceVaultView） */
   faceActionError?: string
+  /** 当前激活风格包 id（DLC 停用当前包 → 安全退回大厅） */
+  activePackId?: string
+  /** 当前激活风格包显示名 */
+  activePackName?: string
+  /** 初始作用域；默认进入「当前风格包资产」第 4 项 */
+  initialScope?: AssetManagerScope
 }>(), {
   faces: () => [],
   faceActionError: "",
@@ -66,6 +77,23 @@ const emit = defineEmits<{
   (e: "contrast-updated"): void
   (e: "load-face", face: FacePersona): void
   (e: "clear-face-action-error"): void
+  /** DLC：停用了当前激活包 → 上层退回 XMB 大厅并刷新启用包列表 */
+  (e: "request-return-lobby", packId: string): void
+  /** 包列表 / 包内资产变更 → 上层刷新大厅与工作台 */
+  (e: "packs-changed"): void
+  /** 级联删除完成 → 上层清空被删资产的当前选中态（绝不悬空白屏） */
+  (
+    e: "asset-deleted",
+    payload: {
+      assetType: "item" | "scene" | "set"
+      assetId: string
+      slot?: string
+      cleanedSets: any[]
+      cleanedOutfits: any[]
+      removedThumbFile: string | null
+      switchedDefaultSetId: string | null
+    }
+  ): void
 }>()
 
 // 全屏视图下没有遮罩层，点击空白不关闭（关闭入口只有右上 ×）
@@ -84,6 +112,29 @@ const DOMAIN_TABS: Array<{ key: AssetManagerDomain; label: string }> = [
 ]
 
 const activeDomain = ref<AssetManagerDomain>("wardrobe")
+
+/* ------------------------------ Phase 3B 作用域 ------------------------------ */
+
+const SCOPE_TABS: Array<{ key: AssetManagerScope; label: string }> = [
+  { key: "dlc", label: "🧩 DLC 管理" },
+  { key: "vault", label: "🗄️ 全局仓库" },
+  { key: "core", label: "🧱 Core 底座" },
+  { key: "pack", label: "📦 当前风格包资产" },
+]
+
+/** 进包态默认高亮第 4 项；显式 initialScope 优先 */
+const activeScope = ref<AssetManagerScope>(props.initialScope || "pack")
+/** Core 底座子页：人脸人设 / 反差母版（均为全局资产，不随包切换） */
+const coreTab = ref<"face" | "contrast">("face")
+
+watch(
+  () => props.initialScope,
+  value => {
+    if (value) activeScope.value = value
+  }
+)
+
+const onDlcReturnLobby = (packId: string) => emit("request-return-lobby", packId)
 
 /** 只有 wardrobe 之外的分组槽位才渲染 GroupedAssetView */
 const isGroupedDomain = computed(
@@ -581,7 +632,43 @@ const toggleFavoriteQuick = async (item: WardrobeItem) => {
   }
 }
 
+/** Phase 3B 返工 P1-1：级联删除统一入口（包内单品 / 套组 / 场景） */
+const deleteTarget = ref<{ assetType: "item" | "scene" | "set"; assetId: string; label: string; slot?: string } | null>(
+  null
+)
+
+const onCascadeDeleted = (payload: {
+  assetType: "item" | "scene" | "set"
+  assetId: string
+  slot?: string
+  cleanedSets: any[]
+  cleanedOutfits: any[]
+  removedThumbFile: string | null
+  switchedDefaultSetId: string | null
+}) => {
+  const label = deleteTarget.value?.label || payload.assetId
+  deleteTarget.value = null
+  const bits: string[] = []
+  if (payload.cleanedSets.length) bits.push(`清理套组引用 ${payload.cleanedSets.length} 处`)
+  if (payload.cleanedOutfits.length) bits.push(`清理穿搭引用 ${payload.cleanedOutfits.length} 处`)
+  if (payload.removedThumbFile) bits.push("缩略图已同步清理")
+  if (payload.switchedDefaultSetId) bits.push(`默认套组已切到 ${payload.switchedDefaultSetId}`)
+  flashStatus(`🗑️ 已删除「${label}」${bits.length ? `（${bits.join("、")}）` : ""}`)
+  emit("packs-changed")
+  emit("asset-deleted", payload)
+}
+
 const deleteSingleItem = async (item: WardrobeItem) => {
+  // 包内资产删除统一走 packsApi 两阶段级联删除（409 → force → 摘要）
+  if (props.activePackId) {
+    deleteTarget.value = {
+      assetType: "item",
+      assetId: item.id,
+      label: item.label,
+      slot: activeSlot.value,
+    }
+    return
+  }
   if (confirmDeleteItemId.value !== item.id) {
     confirmDeleteItemId.value = item.id
     return
@@ -923,11 +1010,18 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
     <div v-if="open" :class="displayMode === 'workspace' ? 'am-workspace' : 'am-backdrop'"
       @click.self="onBackdropClick">
       <div class="am-modal" :class="{ 'is-workspace': displayMode === 'workspace' }" @click.stop>
-        <!-- 顶部栏（全域 6 域切换） -->
+        <!-- 顶部栏（四作用域 + 包内 6 域切换） -->
         <header class="am-header">
           <div class="am-title-group">
             <span class="am-title">📁 全域视觉资产库</span>
-            <div class="am-domain-pills">
+            <span v-if="activePackName" class="am-scope-pack" :title="activePackName">📦 {{ activePackName }}</span>
+            <div class="am-scope-pills">
+              <button v-for="s in SCOPE_TABS" :key="s.key" type="button"
+                :class="['am-scope-pill', { active: activeScope === s.key }]" @click="activeScope = s.key">
+                {{ s.label }}
+              </button>
+            </div>
+            <div v-if="activeScope === 'pack'" class="am-domain-pills">
               <button v-for="d in DOMAIN_TABS" :key="d.key" type="button"
                 :class="['am-domain-pill', { active: activeDomain === d.key }]" @click="activeDomain = d.key">
                 {{ d.label }}
@@ -935,7 +1029,7 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
             </div>
           </div>
           <div class="am-hd-actions">
-            <template v-if="activeDomain === 'wardrobe'">
+            <template v-if="activeScope === 'pack' && activeDomain === 'wardrobe'">
               <button v-if="viewMode === 'slot'" type="button" class="am-btn ghost" :class="{ active: batchMode }"
                 @click="batchMode = !batchMode; selectedIds = []; confirmBulkDelete = false">
                 ☑ {{ batchMode ? "退出批量" : "批量管理" }}
@@ -956,6 +1050,32 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
             <button type="button" class="am-close-x" @click="emit('close')" title="关闭 (ESC)">×</button>
           </div>
         </header>
+
+        <!-- 作用域 1：DLC 风格包管理 -->
+        <DlcManagerView v-if="activeScope === 'dlc'" :api-base="apiBase" :active-pack-id="activePackId"
+          @request-return-lobby="onDlcReturnLobby" @packs-changed="emit('packs-changed')" />
+
+        <!-- 作用域 2：全局 Vault 仓库 -->
+        <VaultRepoView v-else-if="activeScope === 'vault'" :api-base="apiBase" :active-pack-id="activePackId"
+          @packs-changed="emit('packs-changed')" />
+
+        <!-- 作用域 3：Core 底座（全局面人设 + 反差母版，不随包切换） -->
+        <template v-else-if="activeScope === 'core'">
+          <div class="am-core-tabs">
+            <button type="button" :class="['am-slot-tab', { active: coreTab === 'face' }]"
+              @click="coreTab = 'face'">👤 脸模人设</button>
+            <button type="button" :class="['am-slot-tab', { active: coreTab === 'contrast' }]"
+              @click="coreTab = 'contrast'">⚡️ 反差母版</button>
+          </div>
+          <FaceVaultView v-if="coreTab === 'face'" :api-base="apiBase" :faces="faces"
+            :active-face-id="activeFaceId" :face-action-error="faceActionError"
+            @faces-updated="emit('faces-updated', $event)" @load-face="emit('load-face', $event)"
+            @clear-face-action-error="emit('clear-face-action-error')" />
+          <ContrastPresetView v-else :api-base="apiBase" @contrast-updated="emit('contrast-updated')" />
+        </template>
+
+        <!-- 作用域 4：当前风格包资产（沿用既有 6 域分派） -->
+        <template v-else>
 
         <!-- 分支 0：脸模人设库（自带抽屉与 CRUD） -->
         <FaceVaultView v-if="activeDomain === 'face'" :api-base="apiBase" :faces="faces"
@@ -1443,7 +1563,13 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
             </aside>
           </div>
         </template>
+        </template>
       </div>
+
+      <!-- Phase 3B 返工 P1-1：包内资产级联删除（409 → force → 摘要） -->
+      <CascadeDeleteModal v-if="deleteTarget" :open="true" :api-base="apiBase" :pack-id="activePackId || ''"
+        :asset-type="deleteTarget.assetType" :asset-id="deleteTarget.assetId" :asset-label="deleteTarget.label"
+        :slot="deleteTarget.slot" @deleted="onCascadeDeleted" @close="deleteTarget = null" />
     </div>
   </Transition>
 </template>
@@ -1521,6 +1647,67 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
   font-size: 0.95rem;
   font-weight: 800;
   color: #ffffff;
+}
+
+/* Phase 3B 四作用域胶囊 */
+.am-scope-pack {
+  max-width: 160px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #c7d2fe;
+  background: rgba(99, 102, 241, 0.18);
+  border: 1px solid rgba(129, 140, 248, 0.4);
+  border-radius: 6px;
+  padding: 2px 7px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.am-scope-pills {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.am-scope-pill {
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(226, 232, 240, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-sec);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
+}
+
+.am-scope-pill:hover {
+  background: rgba(99, 102, 241, 0.18);
+  color: #fff;
+}
+
+.am-scope-pill.active {
+  background: rgba(99, 102, 241, 0.32);
+  border-color: rgba(129, 140, 248, 0.72);
+  color: #fff;
+}
+
+.am-scope-pill:focus-visible {
+  outline: 2px solid rgba(129, 140, 248, 0.9);
+  outline-offset: 2px;
+}
+
+.am-core-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 10px 18px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .am-scope-pill {
+    transition-duration: 0.01ms;
+  }
 }
 
 .am-sub {

@@ -2,7 +2,8 @@
 import { computed, ref, watch } from "vue"
 import type { RenderErrorState } from "../utils/renderErrors"
 import DerivativesPopover from "./DerivativesPopover.vue"
-import XhsCopyPopover from "./XhsCopyPopover.vue"
+import CopywritingPanel from "./CopywritingPanel.vue"
+import type { GalleryRef } from "../types/packs"
 
 type ContrastOption = { id: string; label: string; desc?: string; value?: string }
 type ContrastTab = { tab: string; label: string; options: ContrastOption[] }
@@ -37,14 +38,11 @@ const props = defineProps<{
   /** -1 = 当前成片；>=0 = 左栏第 N 张上传图 */
   uploadSourceIndex: number
   activeRecipe: "contrast_b" | "pixel_bead"
+  /** AB 反差双拍归档态（保留旧入口可用性判断） */
   xhsReady: boolean
-  xhsTitles: string[]
-  xhsActiveTitleIndex: number
-  xhsBody: string
-  xhsTags: string[]
-  xhsLoading: boolean
-  xhsError: string
-  xhsCopyOk: boolean
+  apiBase: string
+  /** 内部作品库坐标（当前成片 / 衍生 B 面）；null 时面板展示边界提示 */
+  xhsGalleryRef: GalleryRef | null
   contrastTabs: ContrastTab[]
   contrastTab: string
   contrastSelectedId: string
@@ -72,9 +70,6 @@ const emit = defineEmits<{
   (e: "close-derivatives-popover"): void
   (e: "toggle-xhs-popover"): void
   (e: "close-xhs-popover"): void
-  (e: "select-xhs-title", index: number): void
-  (e: "copy-xhs"): void
-  (e: "regenerate-xhs"): void
   (e: "export-collage"): void
   (e: "download-both"): void
   (e: "back-to-single"): void
@@ -100,7 +95,7 @@ const toggleDerivativesPopover = () => {
 }
 
 const toggleXhsPopover = () => {
-  if (!props.xhsReady && !xhsPopoverOpen.value) return
+  if (!props.xhsReady && !props.xhsGalleryRef && !xhsPopoverOpen.value) return
   xhsPopoverOpen.value = !xhsPopoverOpen.value
   if (xhsPopoverOpen.value) {
     derivativesPopoverOpen.value = false
@@ -390,9 +385,9 @@ const canOpenDerivatives = computed(
         <button type="button" class="cfb-btn" @click="emit('export-collage')" title="将两张并排导出为一张拼图">
           🧩 导出拼图
         </button>
-        <button type="button" class="cfb-btn accent" :disabled="!xhsReady"
-          :title="xhsReady ? '生成小红书文案' : '双面归档完成后可用'" @click="toggleXhsPopover">
-          ✍️ 小红书文案
+        <button type="button" class="cfb-btn accent" :disabled="!xhsReady && !xhsGalleryRef"
+          :title="xhsGalleryRef ? '看图说话（基于作品库成图）' : '双面归档完成后可用'" @click="toggleXhsPopover">
+          ✍️ 看图说话
         </button>
         <button type="button" class="cfb-btn" @click="emit('download-both')" title="分别下载两张原图">
           ⬇️ 分别下载
@@ -439,9 +434,7 @@ const canOpenDerivatives = computed(
       @generate-contrast="emit('generate-contrast-b')" @generate-pixel="emit('generate-pixel-bead')"
       @cancel="emit('cancel-derivative')" @close="closeDerivativesPopover" />
 
-    <XhsCopyPopover :open="xhsPopoverOpen" :titles="xhsTitles" :active-title-index="xhsActiveTitleIndex" :body="xhsBody"
-      :tags="xhsTags" :loading="xhsLoading" :error="xhsError" :copy-ok="xhsCopyOk"
-      @select-title="emit('select-xhs-title', $event)" @copy-all="emit('copy-xhs')" @regenerate="emit('regenerate-xhs')"
+    <CopywritingPanel :open="xhsPopoverOpen" :api-base="apiBase" :gallery-ref="xhsGalleryRef"
       @close="closeXhsPopover" />
   </div>
 </template>

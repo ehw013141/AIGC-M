@@ -59,6 +59,8 @@ const emit = defineEmits<{
   (e: "load-to-canvas", item: GalleryItem, record: any): void
   /** 切换选中作品时清空上一条操作反馈（actionError 由 App.vue 托管，只能请父级置空） */
   (e: "clear-action-error"): void
+  /** Phase 3B：设为风格包封面（仅内部坐标 {date_folder, filename}） */
+  (e: "set-cover", item: GalleryItem): void
 }>()
 
 const FILTERS: Array<{ key: FilterType; label: string }> = [
@@ -372,6 +374,12 @@ const previewSelected = () => {
   emit("preview", item.media_url, item.filename)
 }
 
+// Phase 3B：设为风格包封面（作品卡 / 检视栏共用）
+const emitSetCover = (item: GalleryItem | null) => {
+  if (!item) return
+  emit("set-cover", item)
+}
+
 // ==================== 侦听 ====================
 watch(searchInput, (value) => {
   if (searchTimer) clearTimeout(searchTimer)
@@ -493,6 +501,10 @@ onBeforeUnmount(() => {
                 <img :src="mediaUrl(thumb(group.root))" :alt="group.root.clothing || group.root.filename"
                   loading="lazy" decoding="async" />
                 <span v-if="group.children.length" class="card-badge">{{ derivativeBadge(group) }}</span>
+              </button>
+              <button type="button" class="card-cover-btn" title="设为风格包封面"
+                :aria-label="`将 ${group.root.filename} 设为风格包封面`" @click.stop="emitSetCover(group.root)">
+                🖼️
               </button>
 
               <div class="card-thumbs">
@@ -616,6 +628,9 @@ onBeforeUnmount(() => {
           </button>
           <button type="button" class="act-ghost" :disabled="!selectedItem" @click="downloadSelected">
             ⬇️ 下载原图
+          </button>
+          <button type="button" class="act-ghost" :disabled="!selectedItem" @click="emitSetCover(selectedItem)">
+            🖼️ 设为封面
           </button>
         </div>
       </aside>
@@ -837,6 +852,7 @@ onBeforeUnmount(() => {
 
 /* 卡片 */
 .gallery-card {
+  position: relative;
   padding: 10px;
   border-radius: 11px;
   border: 1px solid var(--border-subtle);
@@ -879,6 +895,39 @@ onBeforeUnmount(() => {
   color: #e0e7ff;
   background: rgba(15, 23, 42, 0.78);
   border: 1px solid rgba(129, 140, 248, 0.6);
+}
+
+/* Phase 3B：作品卡快捷「设为封面」（避开右上角衍生角标） */
+.card-cover-btn {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 2;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 7px;
+  font-size: 0.72rem;
+  line-height: 1;
+  cursor: pointer;
+  color: #e0e7ff;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(129, 140, 248, 0.5);
+  opacity: 0;
+  transition: opacity 150ms ease-out, border-color 150ms ease-out;
+}
+
+.gallery-card:hover .card-cover-btn,
+.card-cover-btn:focus-visible {
+  opacity: 1;
+}
+
+.card-cover-btn:hover {
+  border-color: #818cf8;
+  background: rgba(99, 102, 241, 0.35);
 }
 
 /* 衍生缩略条 52px */
