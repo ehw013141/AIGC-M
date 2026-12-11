@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { computed } from "vue"
 import { formatTokenCount } from "../config/studioOptions"
 
-defineProps<{
+const props = defineProps<{
   gatewayOverview: any
   checkingGateway: boolean
   popoverOpen: boolean
@@ -9,12 +10,20 @@ defineProps<{
   arbitratingPrior: boolean
   hasError: boolean
   elapsedSeconds: number
+  /** UI-1b 契约：大厅 / 工作台双态（缺省 = 旧版工作台行为） */
+  mode?: "lobby" | "studio"
+  /** 当前插件包显示名（工作台态包徽章） */
+  activePack?: string
 }>()
 
 const emit = defineEmits<{
   (e: "toggle-popover"): void
   (e: "refresh"): void
+  (e: "return-lobby"): void
+  (e: "open-view", view: "gallery" | "asset"): void
 }>()
+
+const isLobby = computed(() => props.mode === "lobby")
 </script>
 
 <template>
@@ -26,6 +35,18 @@ const emit = defineEmits<{
         <span class="brand-divider">/</span>
         <span class="brand-sub">火山方舟 Agent Plan · Seedream视觉工作台</span>
       </div>
+
+      <!-- 工作台态：当前插件包徽章 + 返回大厅 / 切换主题 -->
+      <template v-if="!isLobby">
+        <span class="pack-badge" :title="activePack ? `当前插件包：${activePack}` : '尚未进入插件包'">
+          <span class="pack-dot" aria-hidden="true"></span>
+          <span class="pack-name">{{ activePack || "未入包" }}</span>
+        </span>
+        <button type="button" class="topbar-btn" @click="emit('return-lobby')">返回大厅</button>
+        <button type="button" class="topbar-btn" @click="emit('return-lobby')" title="回大厅重新选题即切换主题">
+          切换主题
+        </button>
+      </template>
     </div>
 
     <!-- 顶栏中央：全网关配置状态、额度与会话用量中心 -->
@@ -109,22 +130,33 @@ const emit = defineEmits<{
     </div>
 
     <div class="topbar-actions">
-      <div class="status-pill">
-        <span class="status-dot" :class="{
-          busy: loading || arbitratingPrior,
-          err: hasError && !loading,
-        }"></span>
-        <span>{{
-          loading
-            ? `渲染中 ${elapsedSeconds.toFixed(1)}s`
-            : arbitratingPrior
-              ? "物理仲裁中…"
-              : hasError
-                ? "渲染异常"
-                : "就绪 Ready"
-        }}</span>
-      </div>
-      <div class="ver-pill">v0.3.0</div>
+      <!-- 大厅态：作品库 / 人设库 / 网关监控三入口 -->
+      <template v-if="isLobby">
+        <button type="button" class="topbar-btn" @click="emit('open-view', 'gallery')">📚 作品库</button>
+        <button type="button" class="topbar-btn" @click="emit('open-view', 'asset')">🧑 人设库</button>
+        <button type="button" class="topbar-btn" @click="emit('toggle-popover')" title="展开查看 Agent Plan 与 DeepSeek 网关详情">
+          🌐 网关监控
+        </button>
+      </template>
+
+      <template v-else>
+        <div class="status-pill">
+          <span class="status-dot" :class="{
+            busy: loading || arbitratingPrior,
+            err: hasError && !loading,
+          }"></span>
+          <span>{{
+            loading
+              ? `渲染中 ${elapsedSeconds.toFixed(1)}s`
+              : arbitratingPrior
+                ? "物理仲裁中…"
+                : hasError
+                  ? "渲染异常"
+                  : "就绪 Ready"
+          }}</span>
+        </div>
+        <div class="ver-pill">v0.3.0</div>
+      </template>
     </div>
   </header>
 </template>
@@ -148,6 +180,7 @@ const emit = defineEmits<{
   align-items: center;
   gap: 10px;
   min-width: 0;
+  overflow: hidden;
 }
 
 .logo-dot {
@@ -186,6 +219,66 @@ const emit = defineEmits<{
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* ==================== UI-1b：工作台态包徽章 + 顶栏小按钮 ==================== */
+.pack-badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 24px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #e0e7ff;
+  background: rgba(99, 102, 241, 0.22);
+  border: 1px solid rgba(129, 140, 248, 0.5);
+  white-space: nowrap;
+}
+
+.pack-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--accent-bright);
+  box-shadow: 0 0 8px rgba(99, 102, 241, 0.8);
+}
+
+.pack-name {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar-btn {
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(30, 39, 56, 0.75);
+  color: var(--text-sec);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 26px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.topbar-btn:hover {
+  border-color: rgba(129, 140, 248, 0.55);
+  color: #ffffff;
+  background: rgba(45, 58, 84, 0.92);
+}
+
+.topbar-btn:focus-visible {
+  outline: none;
+  border-color: rgba(129, 140, 248, 0.85);
+  color: #ffffff;
 }
 
 .topbar-actions {

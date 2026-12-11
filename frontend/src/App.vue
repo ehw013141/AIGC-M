@@ -31,6 +31,7 @@ import type { AssetManagerDomain } from "./components/AssetManagerModal.vue"
 import type { FacePersona } from "./components/FaceVaultView.vue"
 import type { GroupedAssetGroup, GroupedAssetSlotKey } from "./components/GroupedAssetView.vue"
 import ActivityRail from "./components/ActivityRail.vue"
+import LaunchLobby from "./components/LaunchLobby.vue"
 import LibraryView from "./components/LibraryView.vue"
 import GalleryView, { type GalleryItem } from "./components/GalleryView.vue"
 import LightboxModal from "./components/LightboxModal.vue"
@@ -65,16 +66,35 @@ import {
   applyModularWardrobeReplay,
   serializeCameraDirectionForArchive,
   resolveArchiveCameraDirection,
+  buildArchivePackFields,
+  buildStateSnapshotPackFields,
+  replayArchiveRecord,
+  LEGACY_ARCHIVE_REPLAY_MESSAGE,
 } from "./utils/archiveReplay"
 import { randomizeVisualCombo as runSmartRandomize } from "./utils/smartRandomizer"
 import { resolveViewBadge } from "./prompt/builders/photography/viewVisibility"
 import { useDerivativePipeline } from "./composables/useDerivativePipeline"
+import { usePackSession } from "./composables/usePackSession"
+import { useCoreState } from "./composables/useCoreState"
+import {
+  applyPackSelectionToForm,
+  buildAtomicLockMap,
+  enterPackSession,
+  leavePackSession,
+  resolveEscapeView,
+  type AppView,
+} from "./utils/lobbyWiring"
 import { NO_EFFECT_ID, findPromptEffect } from "./config/promptEffects"
 
 // 兼容开发模式 (Vite 5173 -> 8000) 与生产单端口托管模式
 const API_BASE =
   (import.meta as any).env?.VITE_API_BASE ||
   ((import.meta as any).env?.DEV ? "http://127.0.0.1:8000" : "")
+
+// ARC-1：归档链路最小接线，包会话仅供归档复现/写回使用（完整工作台接线属 UI-1）
+const packSession = usePackSession({ apiBase: API_BASE })
+// Phase 3A：Core 跨包常驻底座（与旧 /api/init 链路并行预热，UI-2 才接管左右栏渲染）
+const coreState = useCoreState({ apiBase: API_BASE })
 
 // --- 基础数据状态（专注真实摄影单引擎） ---
 const globalConfig = ref<any>(null)
@@ -211,8 +231,10 @@ const lightboxOpen = ref(false)
 const lightboxTarget = ref<string | null>(null)
 const lightboxFilename = ref<string>("")
 
-// ==================== 全屏视图（创作台 / 资产中心 / 作品库） ====================
-const activeView = ref<"studio" | "asset" | "gallery">("studio")
+// ==================== 全屏视图（大厅 / 创作台 / 资产中心 / 作品库） ====================
+const activeView = ref<AppView>("lobby")
+// 大厅入口失败提示（进入插件包失败时留在大厅，不半进入工作台）
+const lobbyEntryError = ref("")
 // 作品库刷新信号：正向生图 / 衍生图归档成功后 ++，Gallery 自行重新拉取
 const galleryRefreshKey = ref(0)
 // 作品库是否已挂载过：首次进入后常驻（v-show），切走再切回不销毁 DOM、不重解缩略图
@@ -1090,7 +1112,10 @@ const resolveSlotValueByLabelOrValue = (
 ): string | null =>
   resolveSlotValueFromOptions(currentSlots.value?.[slotKey]?.options || [], labelHint, valueHint)
 
-const applyArchiveRecord = (record: any) => {
+const applyArchiveRecord = (
+  record: any,
+  options: { skipWardrobe?: boolean; skipScene?: boolean } = {}
+) => {
   if (!record || typeof record !== "object") {
     throw new Error("无效的归档 JSON 结构")
   }
@@ -1191,31 +1216,35 @@ const applyArchiveRecord = (record: any) => {
   const poseVal = resolveSlotValueByLabelOrValue("pose", meta.pose_label, snap.pose)
   if (poseVal !== null) formState.pose = poseVal
 
-  const sceneVal = resolveSlotValueByLabelOrValue("scene", meta.scene_label, snap.scene)
-  if (sceneVal !== null) formState.scene = sceneVal
+  if (!options.skipScene) {
+    const sceneVal = resolveSlotValueByLabelOrValue("scene", meta.scene_label, snap.scene)
+    if (sceneVal !== null) formState.scene = sceneVal
+  }
 
   // 4. 服装双轨复现（整套高定 / 自由纸娃娃）
   const mode = (snap.wardrobe_mode || meta.wardrobe_mode) === "modular" ? "modular" : "preset"
-  formState.wardrobe_mode = mode
+  if (!options.skipWardrobe) {
+    formState.wardrobe_mode = mode
 
-  if (mode === "modular") {
-    const slots = wardrobeCatalog.value.slots
-    const mw = formState.modular_wardrobe as ModularWardrobeSelection
-    const mwSnap = snap.modular_wardrobe
+    if (mode === "modular") {
+      const slots = wardrobeCatalog.value.slots
+      const mw = formState.modular_wardrobe as ModularWardrobeSelection
+      const mwSnap = snap.modular_wardrobe
 
-    if (mwSnap && typeof mwSnap === "object") {
-      // 新版无损快照精确还原（含 modular_wardrobe.color_overrides 染色）
-      applyModularWardrobeReplay(mw, replayModularWardrobeSnapshot(mwSnap, slots))
+      if (mwSnap && typeof mwSnap === "object") {
+        // 新版无损快照精确还原（含 modular_wardrobe.color_overrides 染色）
+        applyModularWardrobeReplay(mw, replayModularWardrobeSnapshot(mwSnap, slots))
+      } else {
+        // 兼容旧版 v1 归档：按中文名 + final_prompt 穿搭段智能回填
+        applyModularWardrobeReplay(mw, replayLegacyModularWardrobe(record, meta, slots))
+      }
     } else {
-      // 兼容旧版 v1 归档：按中文名 + final_prompt 穿搭段智能回填
-      applyModularWardrobeReplay(mw, replayLegacyModularWardrobe(record, meta, slots))
+      const clothVal = resolveSlotValueByLabelOrValue("clothing", meta.clothing_label, snap.clothing)
+      if (clothVal !== null) formState.clothing = clothVal
     }
-  } else {
-    const clothVal = resolveSlotValueByLabelOrValue("clothing", meta.clothing_label, snap.clothing)
-    if (clothVal !== null) formState.clothing = clothVal
+    // 无论 modular 还是 preset 归档，导入后都关闭可能残留的调色盘
+    dyePopoverSlot.value = null
   }
-  // 无论 modular 还是 preset 归档，导入后都关闭可能残留的调色盘
-  dyePopoverSlot.value = null
 
   // 风格特效：归档里没有该字段（历史图）时回落「原片直出」，不污染旧图复现
   formState.prompt_effect = findPromptEffect(snap.prompt_effect || meta.prompt_effect)
@@ -1388,6 +1417,8 @@ const viewfinderAspectStyle = computed(() => {
 onMounted(async () => {
   window.addEventListener("keydown", handleGlobalKeydown)
   window.addEventListener("mousedown", handleGlobalClickOutside)
+  // Phase 3A：Core 底座与旧 /api/init 链路并行预热，不替代、不覆盖既有初始化顺序
+  void coreState.loadCore()
   fetchContrastBPresets()
   fetchFacePersonas()
   try {
@@ -1434,6 +1465,17 @@ onMounted(async () => {
   } catch (e) {
     console.error("Initialization Failed:", e)
   }
+  // DEV-ONLY：?mockpacks=1&enterpack=<packId> 挂载后自动进包，仅供本地截图，生产流程不触发
+  try {
+    const params = new URLSearchParams(window.location.search)
+    const mockFlag = String(params.get("mockpacks") || "")
+    const presetPack = String(params.get("enterpack") || "").trim()
+    if (mockFlag === "1" || mockFlag === "empty") {
+      if (presetPack) await enterPack(presetPack)
+    }
+  } catch {
+    // 截图钩子异常不影响正常初始化
+  }
 })
 
 onUnmounted(() => {
@@ -1458,10 +1500,11 @@ const handleGlobalKeydown = (e: KeyboardEvent) => {
       tracesPopoverOpen.value = false
     } else if (deconstructModalOpen.value) {
       deconstructModalOpen.value = false
-    } else if (activeView.value !== "studio") {
-      activeView.value = "studio"
     } else {
-      promptIslandRef.value?.closeIsland()
+      // 大厅不响应 Esc（lobby 例外）；资产中心 / 作品库回创作台；创作台交给灵动岛
+      const nextView = resolveEscapeView(activeView.value)
+      if (nextView) activeView.value = nextView
+      else if (activeView.value === "studio") promptIslandRef.value?.closeIsland()
     }
   }
 }
@@ -1660,8 +1703,19 @@ const switchModelAndRetry = (targetModelId: string) => {
   handleGenerate()
 }
 
+// ARC-1：归档 v2 关联字段输入（包会话 + 当前工作台六槽快照）
+const buildArchivePackInput = () => ({
+  pack_id: packSession.activePackId.value || null,
+  set_id: packSession.selectedSetId.value || null,
+  wardrobe_mode: formState.wardrobe_mode,
+  selected_scene_id: packSession.selectedSceneId.value || null,
+  modular_wardrobe: formState.modular_wardrobe as ModularWardrobeSelection,
+})
+
 // --- 统一构建归档元数据（A/B 共用，A 面键名与取值保持原样） ---
-const buildRenderMetadata = () => ({
+const buildRenderMetadata = () => {
+  const archivePack = buildArchivePackFields(buildArchivePackInput())
+  return {
   realism_mode: formState.realism_mode,
   capture_mode: formState.capture_mode,
   shot_type_label: getSelectedShortLabel("shot_type"),
@@ -1685,6 +1739,8 @@ const buildRenderMetadata = () => ({
   used_deepseek_prior: Boolean(formState.deepseek_prior_override),
   ref_image_count: refImages.value.length,
   prompt_stage: activeStage.value,
+  // v2 顶层关联字段：后端 archive_linkage 只认 metadata.pack_id，禁止只藏在 state_snapshot
+  ...archivePack,
   state_snapshot: {
     model: formState.model,
     realism_mode: formState.realism_mode,
@@ -1707,6 +1763,7 @@ const buildRenderMetadata = () => ({
     clothing: formState.clothing,
     pose: formState.pose,
     scene: formState.scene,
+    ...buildStateSnapshotPackFields(buildArchivePackInput()),
     modular_wardrobe: {
       support_mode: formState.modular_wardrobe.support_mode,
       outerwear_state: formState.modular_wardrobe.outerwear_state,
@@ -1726,7 +1783,8 @@ const buildRenderMetadata = () => ({
       intensity: formState.environmental_traces?.intensity || "subtle",
     },
   },
-})
+  }
+}
 
 // ==================== 衍生管线（AB 反差 / 2D 拼豆 / 小红书文案） ====================
 // 全部衍生状态与请求逻辑内聚于 composable（对 formState / refImages 只读）
@@ -2004,7 +2062,81 @@ const handleGalleryPreview = (mediaUrl: string, filename?: string) => {
   lightboxOpen.value = true
 }
 
-// 复现参数到创作台：applyArchiveRecord 自带提示，这里不再叠加第二句提示
+// ARC-1：把包会话的复现结果写回当前工作台表单（套装/场景选择保留在 packSession，供 UI-1 工作台消费）
+const applyPackReplayToFormState = () => {
+  formState.wardrobe_mode = packSession.wardrobe_mode.value === "modular" ? "modular" : "preset"
+  const target = formState.modular_wardrobe as ModularWardrobeSelection
+  const source = packSession.modular_wardrobe.value
+  applyModularWardrobeReplay(target, {
+    ...source,
+    color_overrides: source.color_overrides || {},
+  })
+  // 套组态整段描述与原子元数据不属于六槽，单独透传，避免套组复现丢失 set_value
+  target.set_value = source.set_value ?? null
+  if (typeof source.atomic_set === "boolean") target.atomic_set = source.atomic_set
+  else delete target.atomic_set
+  if (Array.isArray(source.replaces_slots)) target.replaces_slots = [...source.replaces_slots]
+  else delete target.replaces_slots
+}
+
+// ==================== UI-1b：大厅 ↔ 工作台接线 ====================
+// 视图切换统一走 openView：作品库需先置 galleryMounted，否则常驻 DOM 不会挂载
+const openView = (view: AppView) => {
+  if (view === "gallery") galleryMounted.value = true
+  activeView.value = view
+}
+
+// 进入插件包：加载 → 入口套组水合 → 影楼套组态写回表单（preset + clothing = set.value）
+const enterPack = async (packId: string) => {
+  lobbyEntryError.value = ""
+  const outcome = await enterPackSession(packSession, packId)
+  if (!outcome.set) {
+    lobbyEntryError.value = outcome.error || "插件包加载失败"
+    return
+  }
+  applyPackSelectionToForm(formState, outcome.set, packSession.modular_wardrobe.value)
+  // 推荐场景联动（之后仍可在场景库手动改选）
+  const sceneValue = String(packSession.selectedScene.value?.value || "")
+  if (sceneValue) formState.scene = sceneValue
+  clearPriorOverride()
+  activeView.value = "studio"
+}
+
+// 返回大厅：只卸载 Pack 会话（Core 底座与工作台表单原样保留）
+const returnToLobby = () => {
+  leavePackSession(packSession)
+  lobbyEntryError.value = ""
+  activeView.value = "lobby"
+}
+
+// 右栏影楼套组列表：包内 sets 按 group 附带分组名（packSetList 仅供展示，水合仍走 hydrateSet）
+const packSetList = computed(() => {
+  const groupLabels = new Map<string, string>(
+    packSession.setGroups.value.map(group => [group.id, group.label])
+  )
+  return packSession.setList.value.map(set => ({
+    id: set.id,
+    label: set.label,
+    group_id: set.group_id,
+    group_label: groupLabels.get(set.group_id) || "",
+  }))
+})
+
+// 原子一体件锁定槽位：实时按当前六槽派生（覆盖工作台内改选承载槽后的锁态）
+const atomicLockMap = computed(() => buildAtomicLockMap(formState.modular_wardrobe as ModularWardrobeSelection))
+
+// 右栏点选影楼套组：水合六槽 + 联动推荐场景，再写回套组态表单
+const handleSelectPackSet = (setId: string) => {
+  if (!packSession.hydrateSet(setId)) return
+  const set = packSession.selectedSet.value
+  if (!set) return
+  applyPackSelectionToForm(formState, set, packSession.modular_wardrobe.value)
+  const sceneValue = String(packSession.selectedScene.value?.value || "")
+  if (sceneValue) formState.scene = sceneValue
+  clearPriorOverride()
+}
+
+// 复现参数到创作台：v1 仅弹非阻断提示；v2 先切包水合并回写六槽，绝不因回填失败阻断看图/复制 Prompt
 const handleGalleryApplyParams = async (item: GalleryItem, record: any) => {
   if (galleryActionBusy.value) return
   galleryActionError.value = ""
@@ -2023,7 +2155,23 @@ const handleGalleryApplyParams = async (item: GalleryItem, record: any) => {
     const dataUri = await mediaUrlToDataUri(item.media_url)
     backToSingle()
     renderError.value = null
-    applyArchiveRecord(record)
+    // 提示统一由本函数按结果落地，不向 replayArchiveRecord 传 notify，避免重复弹两次
+    const outcome = await replayArchiveRecord(record, {
+      pack: packSession,
+      // Core 底座照常回填，纸娃娃六槽交给包会话水合，避免旧词库 ID 二次覆盖
+      applyCoreState: (rec) => applyArchiveRecord(rec, { skipWardrobe: true }),
+      enterWorkbench: () => {
+        activeView.value = "studio"
+      },
+    })
+    if (outcome.status === "replayed") {
+      applyPackReplayToFormState()
+    } else if (outcome.status === "legacy-unsupported") {
+      showImportReplayMsg(LEGACY_ARCHIVE_REPLAY_MESSAGE)
+    } else {
+      showImportReplayMsg(outcome.message)
+    }
+    // 无论参数回填是否成功，都展示原图与原始 Prompt，保证看图 / 复制 Prompt 不阻断
     generatedImage.value = dataUri
     lastArchivedPath.value = item.image_path
     lastArchivedFilename.value = item.filename
@@ -2208,14 +2356,24 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
         :arbitrating-prior="arbitratingPrior"
         :has-error="!!renderError"
         :elapsed-seconds="elapsedSeconds"
+        :mode="activeView === 'lobby' ? 'lobby' : 'studio'"
+        :active-pack="packSession.manifest.value?.name || packSession.activePackId.value || ''"
         @toggle-popover="gatewayPopoverOpen = !gatewayPopoverOpen"
         @refresh="fetchGatewayOverview"
+        @return-lobby="returnToLobby"
+        @open-view="openView($event)"
       />
 
-      <!-- 主体区：左侧 Activity Rail + 创作台三栏 / 全屏资产中心 -->
+      <!-- 主体区：左侧 Activity Rail + 大厅 / 创作台三栏 / 全屏资产中心 -->
       <div class="workbench-main">
-        <ActivityRail :active-view="activeView" @update:active-view="activeView = $event"
+        <ActivityRail :active-view="activeView" @update:active-view="openView($event)"
           @open-deconstruct="openDeconstructModal()" />
+
+        <!-- 大厅：插件包卡片流（进入后切创作台） -->
+        <div v-if="activeView === 'lobby'" class="lobby-host">
+          <p v-if="lobbyEntryError" class="lobby-entry-error" role="alert">{{ lobbyEntryError }}</p>
+          <LaunchLobby :api-base="API_BASE" @enter-pack="enterPack" />
+        </div>
 
         <!-- 创作台：用 v-show 保住表单 / 参考图 / 成片 DOM 状态 -->
         <div v-show="activeView === 'studio'" class="workbench-body">
@@ -2379,6 +2537,10 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
           :selected-short-labels="selectedShortLabels"
           :has-slot-values="hasSlotValues"
           :generated-image="generatedImage"
+          :pack-set-list="packSetList"
+          :selected-set-id="packSession.selectedSetId.value"
+          :atomic-lock-map="atomicLockMap"
+          :pack-active="!!packSession.activePackId.value"
           @update:active-visual-slot="activeVisualSlot = $event; visualSearchQuery = ''"
           @update:active-wardrobe-sub-slot="activeWardrobeSubSlot = $event"
           @update:search-query="visualSearchQuery = $event"
@@ -2398,6 +2560,7 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
           @apply-outfit="applyOutfitPreset"
           @outfit-saved="handleOutfitSaved"
           @apply-recommended-scene="handleApplyRecommendedScene"
+          @select-set="handleSelectPackSet"
         />
         </div>
 
@@ -2446,3 +2609,24 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
     />
   </div>
 </template>
+
+<style scoped>
+/* UI-1b：大厅宿主（LaunchLobby 根为 height:100%，需 flex:1 撑满 workbench-main 剩余宽度） */
+.lobby-host {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.lobby-entry-error {
+  margin: 0;
+  padding: 8px 16px;
+  font-size: 0.78rem;
+  color: #fecdd3;
+  background: rgba(244, 63, 94, 0.16);
+  border-bottom: 1px solid rgba(244, 63, 94, 0.4);
+}
+</style>

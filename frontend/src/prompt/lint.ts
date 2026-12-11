@@ -1,5 +1,10 @@
 // frontend/src/prompt/lint.ts
 import { resolveViewTier, detectPoseFacing, isStrongFrontPoseText } from "./builders/photography/viewVisibility"
+import {
+  resolveAtomicSuppression,
+  type ModularWardrobeSelection,
+  type WardrobeSlotKey,
+} from "./builders/photography/wardrobe"
 
 export type LintIssue = {
   id: string
@@ -16,11 +21,31 @@ export type LintContext = {
   clothing?: string
   wardrobeMode?: "preset" | "modular"
   modularWardrobe?: {
-    inner_top?: { id?: string; label?: string; value?: string; meta?: Record<string, any> } | null
-    outerwear?: { id?: string; label?: string; value?: string; meta?: Record<string, any> } | null
+    inner_top?: {
+      id?: string
+      label?: string
+      value?: string
+      meta?: Record<string, any>
+      atomic_set?: boolean
+      replaces_slots?: string[]
+    } | null
+    outerwear?: {
+      id?: string
+      label?: string
+      value?: string
+      meta?: Record<string, any>
+      atomic_set?: boolean
+      replaces_slots?: string[]
+    } | null
     outerwear_state?: string
     bottom?: { id?: string; label?: string; value?: string; meta?: Record<string, any> } | null
     footwear?: { id?: string; label?: string; value?: string; meta?: Record<string, any> } | null
+    /** 套组态整段描述（atomic 套组以 value 覆盖，无需逐槽选择） */
+    set_value?: string | null
+    /** 套组级一体件标记 */
+    atomic_set?: boolean
+    /** 套组级接管槽位 */
+    replaces_slots?: string[]
   } | null
   scene?: string
   lighting?: string
@@ -70,7 +95,16 @@ export function lintPrompt(prompt: string, ctx: LintContext): LintIssue[] {
   }
 
   if (mw) {
-    if (!mw.inner_top && !mw.outerwear && !mw.bottom) {
+    // atomic 一体件接管态：被覆盖的槽位视为 dormant，交叉规则与空槽告警都先判槽是否被屏蔽
+    const atomic = resolveAtomicSuppression(mw as unknown as ModularWardrobeSelection)
+    const isSlotLocked = (slot: WardrobeSlotKey) => atomic.lockedSlots.includes(slot)
+    const activeInner = isSlotLocked("inner_top") ? null : mw.inner_top
+    const activeOuter = isSlotLocked("outerwear") ? null : mw.outerwear
+    const activeBottom = isSlotLocked("bottom") ? null : mw.bottom
+    const hasSetProse =
+      typeof mw.set_value === "string" && mw.set_value.trim() !== ""
+
+    if (!activeInner && !activeOuter && !activeBottom && !hasSetProse) {
       issues.push({
         id: "modular-empty-wardrobe",
         level: "warn",
@@ -79,11 +113,11 @@ export function lintPrompt(prompt: string, ctx: LintContext): LintIssue[] {
       })
     }
 
-    const inMeta = mw.inner_top?.meta || {}
-    const outMeta = mw.outerwear?.meta || {}
+    const inMeta = activeInner?.meta || {}
+    const outMeta = activeOuter?.meta || {}
     if (
-      mw.inner_top &&
-      mw.outerwear &&
+      activeInner &&
+      activeOuter &&
       (inMeta.thickness === "heavy" || inMeta.fit === "loose") &&
       outMeta.thickness === "thin"
     ) {
@@ -95,7 +129,7 @@ export function lintPrompt(prompt: string, ctx: LintContext): LintIssue[] {
       })
     }
 
-    if (mw.outerwear?.id === "out_wrap_cardigan" && mw.outerwear_state === "draped") {
+    if (activeOuter?.id === "out_wrap_cardigan" && mw.outerwear_state === "draped") {
       issues.push({
         id: "wrap-cardigan-draped",
         level: "warn",

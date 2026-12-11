@@ -56,10 +56,14 @@ const FOOTWEAR_BACK_CONTEXT_RE =
 const NON_UPPER_ATTIRE_SENTENCE_RE =
   /(^|[.!?]\s+)(?:Finished with|Her legs are styled in|Accessorized with|Paired with|Tucked casually into|Tucked cleanly into|Falling naturally over|Below the bare midriff, she wears|A narrow edge of her|The top meets the waistband of her)[^.!?]*[.!?]/gi
 
-/** 露背取源：剔除鞋履/下身句子 → 剥离鞋履语境露背词 → 小写。preset 与 prior 路径共用。 */
+// 配饰从句（含逗号/分号内嵌的 "... , accessorized with ..."）：从露背取源剥离，防止 backless 饰品词误判露背
+const ACCESSORY_CLAUSE_RE = /(^|[.!?;,]\s*)accessorized with [^.!?]*/gi
+
+/** 露背取源：剔除鞋履/下身/配饰句子 → 剥离鞋履语境露背词 → 小写。preset 与 prior 路径共用。 */
 function buildBackExposureText(text: string): string {
   return String(text || "")
     .replace(NON_UPPER_ATTIRE_SENTENCE_RE, "$1")
+    .replace(ACCESSORY_CLAUSE_RE, "$1")
     .replace(FOOTWEAR_BACK_CONTEXT_RE, " ")
     .toLowerCase()
 }
@@ -97,6 +101,17 @@ export const photographyBuilder = {
     const modularSel = isModularMode
       ? ((ctx.form as any).modular_wardrobe as ModularWardrobeSelection)
       : null
+    // 套组态整段描述：由 COM-1 hydrateSet 写入 modular_wardrobe.set_value。
+    // 影楼套组在预设模式下走 preset + clothing = set.value（UI-1b 拍板口径），
+    // 镜像守卫的 set_value 读取必须与 wardrobe_mode 解耦，否则 set.value 原词会被软化替换。
+    const rawModularWardrobe = (ctx.form as any)?.modular_wardrobe as
+      | ModularWardrobeSelection
+      | null
+      | undefined
+    const modularSetValue =
+      rawModularWardrobe && isNonEmpty(rawModularWardrobe.set_value)
+        ? String(rawModularWardrobe.set_value).trim()
+        : ""
     const modularCompiled = modularSel
       ? compileModularWardrobe(modularSel, shotType, cupSize, bodyType, rawPose, realismMode)
       : null
@@ -388,12 +403,17 @@ export const photographyBuilder = {
         ? stripFootwearFromClothing(clothing, isCloseUp || isWaistUp)
         : clothing
     if (realismMode !== "editorial" && safeClothing) {
-      safeClothing = safeClothing
-        .replace(/\bvacuum-fitted\b/gi, "closely fitted")
-        .replace(/\bsecond-skin\b/gi, "closely fitted")
-        .replace(/\bextreme hourglass ratio\b/gi, "fitted waist silhouette")
-        .replace(/\bgravure-editorial\b/gi, "minimalist")
-        .replace(/\bethereal\b/gi, "delicate")
+      // 反静默降级红线：套组态 set_value 若被镜像进 safeClothing，禁止被 vacuum-fitted→closely fitted 等软化替换触碰
+      const isSetValueMirror =
+        isNonEmpty(modularSetValue) && safeClothing.trim() === modularSetValue
+      if (!isSetValueMirror) {
+        safeClothing = safeClothing
+          .replace(/\bvacuum-fitted\b/gi, "closely fitted")
+          .replace(/\bsecond-skin\b/gi, "closely fitted")
+          .replace(/\bextreme hourglass ratio\b/gi, "fitted waist silhouette")
+          .replace(/\bgravure-editorial\b/gi, "minimalist")
+          .replace(/\bethereal\b/gi, "delicate")
+      }
     }
 
     let footwearLine = ""

@@ -1,6 +1,8 @@
-import type {
-  ModularWardrobeSelection,
-  WardrobeCatalog,
+import {
+  resolveAtomicSuppression,
+  type ModularWardrobeSelection,
+  type SupportMode,
+  type WardrobeCatalog,
 } from "../prompt/builders/photography/wardrobe"
 import { EXPRESSION_OPTIONS } from "../config/studioOptions"
 import { resolveViewTier, isStrongFrontPoseText } from "../prompt/builders/photography/viewVisibility"
@@ -18,6 +20,52 @@ export const pickRandomDifferent = (pool: string[], currentVal: string): string 
   const diff = valid.filter(v => v !== currentVal)
   const candidates = diff.length > 0 ? diff : valid
   return candidates[Math.floor(Math.random() * candidates.length)]
+}
+
+/**
+ * 纸娃娃六槽独立单品随机（可注入 rand 便于单测）：
+ * 1. 随机前清空套组态整段描述与套组级 atomic 标记；
+ * 2. 先抽承载槽 inner_top，命中 atomic 一体件时派生锁定槽；
+ * 3. 被 locked 的槽位（bottom/outerwear/hosiery/footwear/accessories）一律置空，杜绝 atomic 连衣裙 + 独立下装并存。
+ */
+export const randomizeModularWardrobeSlots = (
+  mw: ModularWardrobeSelection,
+  slots: WardrobeCatalog["slots"],
+  rand: () => number = Math.random
+): void => {
+  mw.set_value = null
+  mw.atomic_set = false
+  mw.replaces_slots = []
+
+  const pickObj = <T extends { id: string }>(arr: T[] | undefined, cur: T | null): T | null => {
+    if (!arr || arr.length === 0) return null
+    const diff = arr.filter(x => x.id !== cur?.id)
+    const pool = diff.length > 0 ? diff : arr
+    return pool[Math.floor(rand() * pool.length)]
+  }
+
+  // 先抽承载槽 inner_top：命中 atomic 一体件时派生锁定槽，被接管槽位一律置空
+  mw.inner_top = pickObj(slots.inner_top, mw.inner_top)
+  const locked = new Set(resolveAtomicSuppression(mw).lockedSlots)
+
+  mw.outerwear =
+    !locked.has("outerwear") && rand() < 0.55 ? pickObj(slots.outerwear, mw.outerwear) : null
+  mw.outerwear_state = mw.outerwear ? (rand() < 0.75 ? "open" : "draped") : "none"
+  mw.bottom = locked.has("bottom") ? null : pickObj(slots.bottom, mw.bottom)
+  mw.hosiery = locked.has("hosiery")
+    ? null
+    : rand() < 0.65
+      ? pickObj(slots.hosiery, mw.hosiery)
+      : null
+  mw.footwear = locked.has("footwear") ? null : pickObj(slots.footwear, mw.footwear)
+  mw.accessories = locked.has("accessories")
+    ? []
+    : slots.accessories?.length
+      ? [slots.accessories[Math.floor(rand() * slots.accessories.length)]]
+      : []
+
+  const modes: SupportMode[] = ["default", "structured_lift", "unstructured_drape"]
+  mw.support_mode = modes[Math.floor(rand() * modes.length)]
 }
 
 /**
@@ -284,27 +332,7 @@ export const randomizeVisualCombo = (deps: SmartRandomizerDeps): void => {
   let effectiveClothForRandom = formState.clothing || ""
 
   if (isModularPhoto) {
-    const pickObj = <T extends { id: string }>(arr: T[], cur: T | null): T | null => {
-      if (!arr || arr.length === 0) return null
-      const diff = arr.filter(x => x.id !== cur?.id)
-      const pool = diff.length > 0 ? diff : arr
-      return pool[Math.floor(Math.random() * pool.length)]
-    }
-    mw.inner_top = pickObj(slots.inner_top, mw.inner_top)
-    mw.outerwear = Math.random() < 0.55 ? pickObj(slots.outerwear, mw.outerwear) : null
-    mw.outerwear_state = mw.outerwear ? (Math.random() < 0.75 ? "open" : "draped") : "none"
-    mw.bottom = pickObj(slots.bottom, mw.bottom)
-    mw.hosiery = Math.random() < 0.65 ? pickObj(slots.hosiery, mw.hosiery) : null
-    mw.footwear = pickObj(slots.footwear, mw.footwear)
-    mw.accessories = slots.accessories?.length
-      ? [slots.accessories[Math.floor(Math.random() * slots.accessories.length)]]
-      : []
-    const modes: Array<"default" | "structured_lift" | "unstructured_drape"> = [
-      "default",
-      "structured_lift",
-      "unstructured_drape",
-    ]
-    mw.support_mode = modes[Math.floor(Math.random() * modes.length)]
+    randomizeModularWardrobeSlots(mw, slots)
     deps.onDyeOverridesReset()
     deps.onPriorReset()
     effectiveClothForRandom = [

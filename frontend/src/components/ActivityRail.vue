@@ -4,11 +4,11 @@
  * 纯图标 + hover 气泡，不做常驻文字标签，也不做 hover 展开抽屉。
  */
 const props = defineProps<{
-  activeView: "studio" | "asset" | "gallery"
+  activeView: "lobby" | "studio" | "asset" | "gallery"
 }>()
 
 const emit = defineEmits<{
-  (e: "update:activeView", view: "studio" | "asset" | "gallery"): void
+  (e: "update:activeView", view: "lobby" | "studio" | "asset" | "gallery"): void
   (e: "open-deconstruct"): void
 }>()
 

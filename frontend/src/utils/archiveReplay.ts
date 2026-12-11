@@ -8,6 +8,7 @@ import type {
   WardrobeSlotKey,
 } from "../prompt/builders/photography/wardrobe"
 import type { WardrobeColorOverrides } from "../prompt/builders/photography/colorDye"
+import type { PackManifest, PackPayload, PackScene, PackSet } from "../types/packs"
 import { CAMERA_DIRECTION_OPTIONS } from "../config/studioOptions"
 
 /* ==========================================================================
@@ -351,4 +352,377 @@ export const resolveArchiveCameraDirection = (
 ): string | null => {
   const raw = String(snapshot?.camera_direction || metadata?.camera_direction || "").trim()
   return KNOWN_CAMERA_DIRECTIONS.has(raw) ? raw : null
+}
+
+/* ==========================================================================
+ * ARC-1：aigc-m.archive.v2 写入字段与跨包复现
+ *
+ * v2 契约真源（只读核对）：api/storage.py::archive_linkage + api/index.py::archive_and_embed_metadata
+ * - 后端仅依据 `extra_metadata.pack_id`（即 /api/generate 请求体 metadata.pack_id）决定升级 v2；
+ * - v2 记录顶层写入 `pack_id`，`set_id` 合法时一并写入（record["pack_id"] / record["set_id"]）。
+ * 因此前端归档 metadata 的 pack_id / set_id 必须放在顶层，不能只藏在 state_snapshot。
+ * ========================================================================== */
+
+export const LEGACY_ARCHIVE_REPLAY_MESSAGE =
+  "旧版架构历史作品暂不支持参数回填，仍可查看原图、复制原始 Prompt 或使用衍生功能"
+
+const asPlainRecord = (value: unknown): Record<string, any> =>
+  value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, any>) : {}
+
+const readIdText = (value: unknown): string => {
+  if (typeof value === "string") return value.trim()
+  if (typeof value === "number" && Number.isFinite(value)) return String(value)
+  return ""
+}
+
+const readIdList = (value: unknown): string[] => {
+  if (!Array.isArray(value)) return []
+  const seen = new Set<string>()
+  const ids: string[] = []
+  for (const raw of value) {
+    const id = readIdText(raw)
+    if (!id || seen.has(id)) continue
+    seen.add(id)
+    ids.push(id)
+  }
+  return ids
+}
+
+const firstId = (...values: unknown[]): string | null => {
+  for (const value of values) {
+    const id = readIdText(value)
+    if (id) return id
+  }
+  return null
+}
+
+const firstIdList = (...values: unknown[]): string[] => {
+  for (const value of values) {
+    const ids = readIdList(value)
+    if (ids.length > 0) return ids
+  }
+  return []
+}
+
+const normalizeWardrobeMode = (value: unknown): "set" | "modular" | null => {
+  const raw = String(value ?? "").trim().toLowerCase()
+  if (raw === "modular") return "modular"
+  if (raw === "set" || raw === "preset") return "set"
+  return null
+}
+
+export interface ArchivePackSlotIds {
+  inner_top: string | null
+  outerwear: string | null
+  bottom: string | null
+  hosiery: string | null
+  footwear: string | null
+  accessory_ids: string[]
+}
+
+export interface ArchivePackRef {
+  pack_id: string
+  set_id: string | null
+  wardrobe_mode: "set" | "modular" | null
+  selected_scene_id: string | null
+  slots: ArchivePackSlotIds
+  /** 新版无损纸娃娃快照（state_snapshot.modular_wardrobe） */
+  modular_snapshot: Record<string, any> | null
+}
+
+/**
+ * 解析归档记录中的 v2 关联上下文。
+ * 无合法 pack_id（v1 旧档）返回 null；字段顺序：记录顶层 -> metadata -> state_snapshot。
+ */
+export const resolveArchivePackRef = (record: any): ArchivePackRef | null => {
+  const rec = asPlainRecord(record)
+  if (!rec) return null
+  const meta = asPlainRecord(rec.metadata)
+  const snap = asPlainRecord(meta.state_snapshot)
+  const packId = firstId(rec.pack_id, meta.pack_id, snap.pack_id)
+  if (!packId) return null
+
+  const mwSnap = asPlainRecord(snap.modular_wardrobe)
+
+  return {
+    pack_id: packId,
+    set_id: firstId(rec.set_id, meta.set_id, snap.set_id),
+    wardrobe_mode: normalizeWardrobeMode(
+      rec.wardrobe_mode || meta.wardrobe_mode || snap.wardrobe_mode
+    ),
+    selected_scene_id: firstId(
+      rec.selected_scene_id,
+      meta.selected_scene_id,
+      snap.selected_scene_id
+    ),
+    slots: {
+      inner_top: firstId(
+        rec.inner_top,
+        rec.inner_top_id,
+        meta.inner_top,
+        meta.inner_top_id,
+        snap.inner_top,
+        snap.inner_top_id,
+        mwSnap.inner_top_id
+      ),
+      outerwear: firstId(
+        rec.outerwear,
+        rec.outerwear_id,
+        meta.outerwear,
+        meta.outerwear_id,
+        snap.outerwear,
+        snap.outerwear_id,
+        mwSnap.outerwear_id
+      ),
+      bottom: firstId(
+        rec.bottom,
+        rec.bottom_id,
+        meta.bottom,
+        meta.bottom_id,
+        snap.bottom,
+        snap.bottom_id,
+        mwSnap.bottom_id
+      ),
+      hosiery: firstId(
+        rec.hosiery,
+        rec.hosiery_id,
+        meta.hosiery,
+        meta.hosiery_id,
+        snap.hosiery,
+        snap.hosiery_id,
+        mwSnap.hosiery_id
+      ),
+      footwear: firstId(
+        rec.footwear,
+        rec.footwear_id,
+        meta.footwear,
+        meta.footwear_id,
+        snap.footwear,
+        snap.footwear_id,
+        mwSnap.footwear_id
+      ),
+      accessory_ids: firstIdList(
+        rec.accessory_ids,
+        meta.accessory_ids,
+        snap.accessory_ids,
+        mwSnap.accessory_ids
+      ),
+    },
+    modular_snapshot: Object.keys(mwSnap).length > 0 ? { ...mwSnap } : null,
+  }
+}
+
+export interface ArchivePackFieldsInput {
+  pack_id?: string | null
+  set_id?: string | null
+  wardrobe_mode?: string | null
+  selected_scene_id?: string | null
+  modular_wardrobe?: ModularWardrobeSelection | null
+}
+
+export interface ArchivePackFields {
+  pack_id: string | null
+  set_id: string | null
+  wardrobe_mode: string | null
+  selected_scene_id: string | null
+  inner_top: string | null
+  outerwear: string | null
+  bottom: string | null
+  hosiery: string | null
+  footwear: string | null
+  accessory_ids: string[]
+}
+
+/**
+ * 归档写入：从当前 Pack 会话 / 纸娃娃选择生成 v2 顶层字段。
+ * 六槽快照与 state_snapshot 共用同一份数据，确保跨包复现只依赖归档本身。
+ */
+export const buildArchivePackFields = (
+  input: ArchivePackFieldsInput = {}
+): ArchivePackFields => {
+  const mw = input.modular_wardrobe || null
+  const itemId = (item: WardrobeItem | null | undefined): string | null =>
+    item && item.id ? String(item.id) : null
+  return {
+    pack_id: firstId(input.pack_id),
+    set_id: firstId(input.set_id),
+    wardrobe_mode: (() => {
+      const raw = String(input.wardrobe_mode ?? "").trim()
+      return raw || null
+    })(),
+    selected_scene_id: firstId(input.selected_scene_id),
+    inner_top: itemId(mw?.inner_top),
+    outerwear: itemId(mw?.outerwear),
+    bottom: itemId(mw?.bottom),
+    hosiery: itemId(mw?.hosiery),
+    footwear: itemId(mw?.footwear),
+    accessory_ids: (mw?.accessories || [])
+      .map(item => (item && item.id ? String(item.id) : ""))
+      .filter(Boolean),
+  }
+}
+
+/** state_snapshot 与记录顶层写入同一组 pack 关联字段 */
+export const buildStateSnapshotPackFields = (
+  input: ArchivePackFieldsInput = {}
+): ArchivePackFields => buildArchivePackFields(input)
+
+/** ARC-1 复现所需的最小会话接口（usePackSession 的结构化子集） */
+export interface ArchiveReplayPackSession {
+  activePackId: { value: string }
+  manifest: { value: PackManifest | null }
+  wardrobe_mode: { value: string }
+  selectedSetId: { value: string }
+  selectedSceneId: { value: string }
+  modular_wardrobe: { value: ModularWardrobeSelection }
+  setList: { value: PackSet[] }
+  sceneList: { value: PackScene[] }
+  buildModularFromRecipe: (recipe: Record<string, any>) => ModularWardrobeSelection
+  loadPackForReplay: (packId: string) => Promise<PackPayload | null>
+  unloadPack: () => void
+}
+
+export interface ArchivePackHydrationResult {
+  setMatched: boolean
+  sceneMatched: boolean
+  slotsRestored: boolean
+}
+
+const SLOT_RECIPE_KEYS: Array<[keyof ArchivePackSlotIds, string]> = [
+  ["inner_top", "inner_top_id"],
+  ["outerwear", "outerwear_id"],
+  ["bottom", "bottom_id"],
+  ["hosiery", "hosiery_id"],
+  ["footwear", "footwear_id"],
+]
+
+/**
+ * 将 v2 归档的 Pack 选择态水合回会话：
+ * wardrobe_mode / selectedSetId / selectedSceneId / modular_wardrobe 六槽快照。
+ * 归档引用的套装或场景已被删除时仅标记未命中，不抛异常、不阻断回放。
+ */
+export const hydratePackSessionFromArchive = (
+  session: ArchiveReplayPackSession,
+  ref: ArchivePackRef
+): ArchivePackHydrationResult => {
+  const mode = ref.wardrobe_mode === "modular" ? "modular" : "set"
+  session.wardrobe_mode.value = mode
+
+  const set = ref.set_id
+    ? session.setList.value.find(item => item.id === ref.set_id) || null
+    : null
+  if (set) session.selectedSetId.value = set.id
+
+  const scene = ref.selected_scene_id
+    ? session.sceneList.value.find(item => item.id === ref.selected_scene_id) || null
+    : null
+  if (scene) session.selectedSceneId.value = scene.id
+
+  const recipe = ref.modular_snapshot ? { ...ref.modular_snapshot } : {}
+  for (const [slotKey, recipeKey] of SLOT_RECIPE_KEYS) {
+    if (recipe[recipeKey] === null || recipe[recipeKey] === undefined || recipe[recipeKey] === "") {
+      recipe[recipeKey] = ref.slots[slotKey] ?? null
+    }
+  }
+  if (!Array.isArray(recipe.accessory_ids) || recipe.accessory_ids.length === 0) {
+    recipe.accessory_ids = [...ref.slots.accessory_ids]
+  }
+
+  const hasSlotSnapshot =
+    Object.values(ref.slots).some(value => (Array.isArray(value) ? value.length > 0 : Boolean(value))) ||
+    Boolean(ref.modular_snapshot)
+  if (hasSlotSnapshot) {
+    const hydrated = session.buildModularFromRecipe(recipe)
+    // 套组态整段描述仍以当前包套装为准，避免旧 ID 回填造成重复描写
+    if (mode === "set" && set) {
+      hydrated.set_value = typeof set.value === "string" && set.value.trim() ? set.value : null
+      if (typeof set.atomic_set === "boolean") hydrated.atomic_set = set.atomic_set
+      if (Array.isArray(set.replaces_slots)) hydrated.replaces_slots = [...set.replaces_slots]
+    }
+    session.modular_wardrobe.value = hydrated
+  }
+
+  return {
+    setMatched: Boolean(set),
+    sceneMatched: Boolean(scene),
+    slotsRestored: hasSlotSnapshot,
+  }
+}
+
+export type ArchiveReplayOutcome =
+  | { status: "legacy-unsupported"; message: string }
+  | {
+      status: "replayed"
+      pack_id: string
+      switched: boolean
+      setMatched: boolean
+      sceneMatched: boolean
+    }
+  | {
+      status: "pack-unavailable"
+      reason: "missing" | "disabled"
+      pack_id: string
+      message: string
+    }
+
+export interface ArchiveReplayDeps {
+  pack: ArchiveReplayPackSession
+  /** 只恢复 Core 底座（01-05）的调用方；严禁在此回填 Pack 纸娃娃 */
+  applyCoreState: (record: Record<string, any>) => void
+  enterWorkbench: () => void
+  /** 非阻断提示（toast / banner），不用于抛错 */
+  notify?: (message: string) => void
+}
+
+const packMissingMessage = (packId: string): string =>
+  `作品所属插件包「${packId}」不存在或加载失败，暂时无法回填参数；仍可查看原图、复制原始 Prompt 或使用衍生功能`
+
+const packDisabledMessage = (packId: string, name?: string): string =>
+  `作品所属插件包${name ? `「${name}」` : ""}已停用，暂时无法回填参数；仍可查看原图、复制原始 Prompt 或使用衍生功能`
+
+/**
+ * 归档 -> 工作台复现总入口。
+ * - v2：跨包时先 loadPackForReplay 切包，再水合 Pack 状态并恢复 Core；
+ * - v1：不做旧 ID 脆弱回填，仅返回非阻断提示；
+ * - 目标包不存在 / enabled:false：返回友好提示，绝不抛异常。
+ */
+export const replayArchiveRecord = async (
+  record: any,
+  deps: ArchiveReplayDeps
+): Promise<ArchiveReplayOutcome> => {
+  const ref = resolveArchivePackRef(record)
+  if (!ref) {
+    deps.notify?.(LEGACY_ARCHIVE_REPLAY_MESSAGE)
+    return { status: "legacy-unsupported", message: LEGACY_ARCHIVE_REPLAY_MESSAGE }
+  }
+
+  const switched =
+    deps.pack.activePackId.value !== ref.pack_id || !deps.pack.manifest.value
+  if (switched) {
+    const payload = await deps.pack.loadPackForReplay(ref.pack_id)
+    if (!payload) {
+      const message = packMissingMessage(ref.pack_id)
+      deps.notify?.(message)
+      return { status: "pack-unavailable", reason: "missing", pack_id: ref.pack_id, message }
+    }
+    if (payload.manifest?.enabled === false) {
+      const message = packDisabledMessage(ref.pack_id, payload.manifest?.name)
+      // 不把停用包留在会话里，避免后续操作写入失效上下文
+      deps.pack.unloadPack()
+      deps.notify?.(message)
+      return { status: "pack-unavailable", reason: "disabled", pack_id: ref.pack_id, message }
+    }
+  }
+
+  const hydration = hydratePackSessionFromArchive(deps.pack, ref)
+  deps.applyCoreState(asPlainRecord(record))
+  deps.enterWorkbench()
+
+  return {
+    status: "replayed",
+    pack_id: ref.pack_id,
+    switched,
+    setMatched: hydration.setMatched,
+    sceneMatched: hydration.sceneMatched,
+  }
 }

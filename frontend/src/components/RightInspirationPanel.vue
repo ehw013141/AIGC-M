@@ -26,6 +26,17 @@ interface SlotGroup {
   options: Array<{ label: string; value: string; disabled?: boolean; recommended_scene?: string }>
 }
 
+/** 影楼套组列表项（App 端由 packSession.setList + setGroups 派生） */
+interface PackSetListItem {
+  id: string
+  label: string
+  group_id: string
+  group_label?: string
+}
+
+/** 原子锁映射：兼容 App 端 buildAtomicLockMap 的 {locked,reason} 与简化布尔值 */
+type AtomicLockInput = Record<string, { locked: boolean; reason?: string } | boolean>
+
 const props = defineProps<{
   apiBase: string
   styleId: string
@@ -44,6 +55,14 @@ const props = defineProps<{
   selectedShortLabels: Record<VisualSlotKey, string>
   hasSlotValues: Record<VisualSlotKey, boolean>
   generatedImage: string | null
+  /** 当前插件包的影楼套组列表（空数组 = 本包暂无套组） */
+  packSetList?: PackSetListItem[]
+  /** 当前选中的影楼套组 id */
+  selectedSetId?: string
+  /** 原子一体件锁定的槽位映射（inner_top 永不入锁） */
+  atomicLockMap?: AtomicLockInput
+  /** 是否已进入插件包（false 时隐藏影楼套组块，避免大厅/未进包态显示「本包暂无套组」） */
+  packActive?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -66,7 +85,25 @@ const emit = defineEmits<{
   (e: "apply-outfit", outfit: WardrobeOutfitPreset): void
   (e: "outfit-saved", payload: { outfits: WardrobeOutfitPreset[]; label: string }): void
   (e: "apply-recommended-scene", payload: { label: string; shortLabel: string; value: string }): void
+  (e: "select-set", setId: string): void
 }>()
+
+const packSets = computed<PackSetListItem[]>(() =>
+  Array.isArray(props.packSetList) ? props.packSetList : []
+)
+
+/** 原子锁判定：兼容 boolean 与 {locked} 两种入参 */
+const isSlotLocked = (slot: string): boolean => {
+  const entry = props.atomicLockMap?.[slot]
+  if (entry === true) return true
+  return Boolean(entry && typeof entry === "object" && entry.locked)
+}
+
+const slotLockReason = (slot: string): string => {
+  const entry = props.atomicLockMap?.[slot]
+  if (entry && typeof entry === "object" && entry.reason) return String(entry.reason)
+  return "已由一体件覆盖"
+}
 
 const activeWardrobeCategory = ref<string>("ALL")
 
@@ -437,11 +474,11 @@ defineExpose({ openQuickSaveOutfit })
           <div v-if="activeVisualSlot === 'clothing' && styleId === 'photography'" class="wm-switch-group">
             <button type="button" :class="['wm-pill', { active: wardrobeMode === 'preset' }]"
               @click="emit('set-wardrobe-mode', 'preset')">
-              套装
+              影楼套组
             </button>
             <button type="button" :class="['wm-pill', { active: wardrobeMode === 'modular' }]"
               @click="emit('set-wardrobe-mode', 'modular')">
-              纸娃娃
+              纸娃娃自由搭配
             </button>
           </div>
 
@@ -476,12 +513,16 @@ defineExpose({ openQuickSaveOutfit })
               <button v-for="sub in WARDROBE_SUB_TABS" :key="sub.key" type="button" :class="[
                 'sub-slot-cell',
                 'sub-occ-' + (activeOcclusionMap[sub.key]?.status || 'none'),
-                { active: activeWardrobeSubSlot === sub.key },
-              ]" :title="activeOcclusionMap[sub.key]?.reason_zh || ''"
-                @click="emit('update:activeWardrobeSubSlot', sub.key)">
+                {
+                  active: activeWardrobeSubSlot === sub.key,
+                  'sub-locked': isSlotLocked(sub.key),
+                },
+              ]" :title="isSlotLocked(sub.key) ? slotLockReason(sub.key) : (activeOcclusionMap[sub.key]?.reason_zh || '')"
+                :aria-disabled="isSlotLocked(sub.key) ? 'true' : undefined"
+                @click="isSlotLocked(sub.key) ? null : emit('update:activeWardrobeSubSlot', sub.key)">
                 <span class="sub-dot"></span>
                 <span class="sub-cell-name">{{ sub.label.replace("(多选)", "") }}</span>
-                <span v-if="isDyeableSlot(sub.key) && isSlotEquipped(sub.key)" role="button" tabindex="0"
+                <span v-if="isDyeableSlot(sub.key) && isSlotEquipped(sub.key) && !isSlotLocked(sub.key)" role="button" tabindex="0"
                   class="sub-dye-dot" :class="{
                     dyed: !!getSlotDyeOverride(sub.key),
                     open: dyePopoverSlot === sub.key,
@@ -491,7 +532,8 @@ defineExpose({ openQuickSaveOutfit })
                     ? `已染色：${getSlotDyeOverride(sub.key)!.labelZh}（点击调色或还原）`
                     : '点击为该件单品自由调色'" @click.stop="emit('open-dye-popover', sub.key)"
                   @keydown.enter.stop.prevent="emit('open-dye-popover', sub.key)"></span>
-                <span class="sub-state-tag">{{
+                <span v-if="isSlotLocked(sub.key)" class="sub-lock-badge">🔒 已由一体件覆盖</span>
+                <span v-else class="sub-state-tag">{{
                   getOcclusionStatusTag(activeOcclusionMap[sub.key]?.status || "none")
                 }}</span>
               </button>
@@ -640,6 +682,25 @@ defineExpose({ openQuickSaveOutfit })
 
         <!-- 分支 B：主题套装 / 姿态 / 场景卡片网格 -->
         <template v-else>
+          <!-- 影楼套组列表（当前插件包 sets.json，点选即水合六槽并联动推荐场景） -->
+          <div v-if="activeVisualSlot === 'clothing' && styleId === 'photography' && wardrobeMode === 'preset' && packActive"
+            class="pack-set-block">
+            <div class="pack-set-head">
+              <span class="pack-set-title">影楼套组</span>
+              <span v-if="packSets.length" class="pack-set-count">{{ packSets.length }}</span>
+            </div>
+            <div v-if="!packSets.length" class="pack-set-empty">本包暂无套组</div>
+            <div v-else class="modular-cat-strip pack-set-strip">
+              <button v-for="set in packSets" :key="set.id" type="button"
+                :class="['mc-pill', 'pack-set-pill', { active: set.id === selectedSetId }]"
+                :title="set.group_label ? `${set.group_label} · ${set.label}` : set.label"
+                @click="emit('select-set', set.id)">
+                <span v-if="set.group_label" class="ps-group">{{ set.group_label }}</span>
+                <span class="ps-label">{{ set.label }}</span>
+              </button>
+            </div>
+          </div>
+
           <div v-if="getFlatFilteredOptions(activeVisualSlot).length === 0" class="empty-search-state">
             未找到匹配的选项，请尝试清空搜索词或切换分类。
           </div>
@@ -1011,6 +1072,30 @@ defineExpose({ openQuickSaveOutfit })
   border-color: #818cf8;
   color: #ffffff;
 }
+/* UI-1b：原子一体件接管槽位（锁定态 + 覆盖徽章） */
+.sub-slot-cell.sub-locked {
+  opacity: 0.45;
+  filter: grayscale(0.2);
+  pointer-events: none;
+  cursor: not-allowed;
+}
+.sub-lock-badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #c7d2fe;
+  background: rgba(129, 140, 248, 0.18);
+  border: 1px solid rgba(129, 140, 248, 0.4);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
 .sub-cell-name {
   flex: 1;
   min-width: 0;
@@ -1083,6 +1168,52 @@ defineExpose({ openQuickSaveOutfit })
   background: rgba(99, 102, 241, 0.42);
   border-color: #818cf8;
   color: #ffffff;
+}
+/* ==================== UI-1b：影楼套组列表（复用分类胶囊条样式） ==================== */
+.pack-set-block {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex-shrink: 0;
+  margin-bottom: 6px;
+}
+.pack-set-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-sec);
+}
+.pack-set-count {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.66rem;
+  color: #bae6fd;
+}
+.pack-set-empty {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  padding: 4px 2px;
+}
+.pack-set-strip {
+  max-height: 88px;
+}
+.pack-set-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+}
+.ps-group {
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: #a5b4fc;
+  opacity: 0.9;
+}
+.ps-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .opt-fav-star {
   margin-right: 3px;
