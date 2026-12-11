@@ -1,0 +1,19 @@
+{
+  "schema_version": "2.0.0",
+  "id": "sport_ballet",
+  "name": "蜜桃运动与芭蕾形体",
+  "subtitle": "Sport Ballet · Sculpt & Tone",
+  "description": "运动内衣、瑜伽裤与芭蕾形体连体衣，覆盖形体房与网球场。",
+  "enabled": false,
+  "order": 90,
+  "cover": null,
+  "default_set_id": "sb_set_ballet_wrap_backless_bodysuit",
+  "tags": [
+    "运动",
+    "芭蕾",
+    "瑜伽",
+    "形体",
+    "蜜桃"
+  ],
+  "updated_at": "2026-12-11T00:00:00"
+}

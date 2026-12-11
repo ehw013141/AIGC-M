@@ -1,0 +1,54 @@
+{
+  "schema_version": "2.0.0",
+  "groups": [
+    {
+      "id": "scene_group_09",
+      "label": "🌍 异域与传统古建实景 (World Heritage & Cultural Landmarks)",
+      "category": "民族异域"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "ethnic_bukchon_alley",
+      "label": "首尔北村韩屋石墙古巷 (Seoul Bukchon Hanok Stone Alley)",
+      "value": "narrow stone-walled alley in a preserved hanok neighborhood, layered grey roof tiles, dark timber eaves and weathered granite blocks, quiet morning light raking across rough plaster, small potted plants and worn stone steps under a pale overcast sky",
+      "group_id": "scene_group_09",
+      "main": true
+    },
+    {
+      "id": "ethnic_gion_street",
+      "label": "京都祇园花见小路暮色木町 (Kyoto Gion Twilight Machiya Street)",
+      "value": "twilight machiya street in Gion with dark wooden lattice facades, polished stone paving, hanging paper lanterns and low warm shop light spilling onto the ground, distant wooden eaves and quiet alley shadows under a deep blue evening sky",
+      "group_id": "scene_group_09",
+      "main": true
+    },
+    {
+      "id": "ethnic_miao_bridge",
+      "label": "黔东南苗寨吊脚楼风雨桥 (Guizhou Miao Wooden Stilted Village Bridge)",
+      "value": "Guizhou Miao village with timber stilted houses, layered grey tile roofs and a covered wind-and-rain bridge, weathered wooden columns, stone paths and carved railings, soft misty daylight filtering through surrounding green hills and damp moss",
+      "group_id": "scene_group_09",
+      "main": true
+    },
+    {
+      "id": "ethnic_jaipur_palace",
+      "label": "斋浦尔粉红砂岩宫殿雕花回廊 (Jaipur Sandstone Palace Carved Colonnade)",
+      "value": "Jaipur palace carved sandstone colonnade with pink-orange stone pillars, scalloped arches and fine lattice screens, worn marble floor inlaid with subtle patterns, warm late-afternoon sun entering through open arches and casting long geometric shadows across the corridor",
+      "group_id": "scene_group_09",
+      "main": true
+    },
+    {
+      "id": "ethnic_edinburgh_steps",
+      "label": "苏格兰爱丁堡老城石阶雾巷 (Edinburgh Old Town Misty Cobblestone Steps)",
+      "value": "Edinburgh old town cobblestone steps rising between weathered stone tenements, damp grey facades, iron railings and worn granite kerbs, thin mist softening the distant rooflines, cool overcast daylight with faint warm window glow in the lower alley",
+      "group_id": "scene_group_09",
+      "main": true
+    },
+    {
+      "id": "ethnic_seville_courtyard",
+      "label": "塞维利亚安达卢西亚瓷砖阳光庭院 (Seville Andalusian Tiled Courtyard)",
+      "value": "Seville Andalusian courtyard with patterned ceramic tiles, whitewashed arches and a central stone fountain, orange trees in terracotta pots and painted wooden shutters, bright midday sun falling across glazed tiles and creating sharp shadow patterns on the warm walls",
+      "group_id": "scene_group_09",
+      "main": true
+    }
+  ]
+}

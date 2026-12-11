@@ -1,0 +1,94 @@
+{
+  "schema_version": "2.0.0",
+  "groups": [
+    {
+      "id": "scene_group_04",
+      "label": "🥂 奢华酒店与名媛夜宴 (Luxury Suite & High-Society Night)",
+      "category": "高定秀场"
+    },
+    {
+      "id": "scene_group_10",
+      "label": "✨ 红毯T台与秀场空间 (Red Carpet, Runway & Backstage)",
+      "category": "高定秀场"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "couture_penthouse",
+      "label": "云端夜景落地窗行政套房 (Skyline Floor-to-Ceiling Penthouse)",
+      "value": "60th-floor luxury penthouse suite at night, expansive floor-to-ceiling glass walls overlooking a glittering metropolitan skyline bokeh, warm interior bedside lamp casting soft amber reflections on the glass and polished dark marble floor",
+      "group_id": "scene_group_04",
+      "main": true
+    },
+    {
+      "id": "couture_speakeasy",
+      "label": "黑金奢华威士忌隐秘清吧 (Black-and-Gold Speakeasy Lounge)",
+      "value": "exclusive black-and-gold speakeasy lounge, tufted dark emerald leather booth, backlit amber crystal liquor bottles on brass shelves, cut-crystal glass on a polished mahogany bar top, moody warm practical table lamp glow",
+      "group_id": "scene_group_04",
+      "main": true
+    },
+    {
+      "id": "couture_opera_staircase",
+      "label": "水晶吊灯歌剧院旋转石阶 (Grand Opera House Marble Staircase)",
+      "value": "opulent European opera house foyer with a sweeping Carrara marble grand staircase, crimson velvet carpet runner, carved stone balustrades, and warm golden bokeh from towering crystal chandeliers overhead",
+      "group_id": "scene_group_04",
+      "main": true
+    },
+    {
+      "id": "couture_yacht_deck",
+      "label": "私人游艇柚木甲板香槟日落 (Superyacht Teak Sundeck at Sunset)",
+      "value": "aft teakwood sundeck of a luxury private superyacht, cream leather sunpad lounges, chilled champagne flute on a side table, shimmering golden-orange sunset reflections dancing across the calm Mediterranean sea behind",
+      "group_id": "scene_group_04",
+      "main": true
+    },
+    {
+      "id": "couture_mirrored_salon",
+      "label": "高定试衣间三面环绕镜廊 (Haute Couture Mirrored Dressing Salon)",
+      "value": "private VIP haute couture dressing salon with draped champagne-pink velvet curtains, brass-framed three-way mirrors creating subtle secondary reflections, and warm museum-grade directional track lighting",
+      "group_id": "scene_group_04",
+      "main": true
+    },
+    {
+      "id": "couture_library",
+      "label": "胡桃木复古藏书阁真皮扶手椅 (Vintage Walnut Library & Chesterfield)",
+      "value": "classic aristocratic private study with floor-to-ceiling dark walnut bookshelves, distressed oxblood leather Chesterfield armchair, warm brass banker's lamp casting an intimate pool of amber light through floating dust motes",
+      "group_id": "scene_group_04",
+      "main": true
+    },
+    {
+      "id": "couture_red_carpet_presswall",
+      "label": "电影节红毯闪光灯媒体墙阶梯 (Film Festival Red Carpet & Press Wall)",
+      "value": "evening film festival red carpet laid across a wide stone staircase, a bank of press cameras and microphones behind low barriers, camera flash bursts reflecting on polished steps, dark velvet rope posts and warm event lighting against a deep blue night sky",
+      "group_id": "scene_group_10",
+      "main": true
+    },
+    {
+      "id": "couture_runway_dark",
+      "label": "暗场时装周高定秀场光束T台 (Darkened Haute Couture Fashion Runway)",
+      "value": "darkened indoor runway with a long black catwalk, overhead truss spotlights cutting narrow beams through light haze, rows of low-lit seating and matte black backdrops, reflective floor panels catching cold white and faint amber highlights",
+      "group_id": "scene_group_10",
+      "main": true
+    },
+    {
+      "id": "couture_backstage_vanity",
+      "label": "时装周后台化妆镜台候场区 (Fashion Week Backstage Vanity Mirrors)",
+      "value": "indoor backstage dressing area with a long row of vanity mirrors, warm incandescent vanity bulbs, garment racks of hanging looks, scattered makeup brushes and folded towels on worn wooden counters, cables and flight cases along the wall under soft practical light",
+      "group_id": "scene_group_10",
+      "main": true
+    },
+    {
+      "id": "couture_exhibition_hall",
+      "label": "奢侈品高定艺术展馆大理石长廊 (Luxury Couture Exhibition Marble Hall)",
+      "value": "indoor exhibition gallery with a long marble colonnade, pale veined stone columns and polished terrazzo floor, minimal plinths and framed couture displays, soft track lighting and diffused daylight from a high clerestory washing the quiet hall",
+      "group_id": "scene_group_10",
+      "main": true
+    },
+    {
+      "id": "couture_gala_terrace",
+      "label": "颁奖礼晚宴烛光香槟宴会厅外廊 (Awards Gala Champagne Reception Terrace)",
+      "value": "evening gala terrace outside a grand ballroom, warm chandelier and candle glow spilling through tall French doors, low cocktail tables with champagne glasses, carved stone balustrades and clipped hedges under a deep blue night sky",
+      "group_id": "scene_group_10",
+      "main": true
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "schema_version": "2.0.0",
+  "groups": [
+    {
+      "id": "scene_group_03",
+      "label": "🛏️ 纯欲私房与静谧居家 (Intimate Boudoir & Cozy Domestic)",
+      "category": "私房氛围"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "boudoir_sheer_bedroom",
+      "label": "晨光薄纱阳光卧室 (Sun-Drenched Sheer Curtain Bedroom)",
+      "value": "sun-drenched bedroom with rumpled ivory Egyptian cotton sheets and plush down pillows, floor-to-ceiling sheer white linen curtains billowing in a gentle breeze, warm golden morning sunlight casting soft translucent fabric shadows across the bed",
+      "group_id": "scene_group_03",
+      "main": true
+    },
+    {
+      "id": "boudoir_marble_bathtub",
+      "label": "雾气氤氲大理石浴缸 (Steamy Calacatta Marble Bathroom)",
+      "value": "luxury minimalist bathroom with freestanding white Calacatta marble bathtub, glass partition and mirror covered in soft steam condensation droplets, warm diffused brass vanity sconces reflecting off wet porcelain and humid air",
+      "group_id": "scene_group_03",
+      "main": true
+    },
+    {
+      "id": "boudoir_velvet_chaise",
+      "label": "法式丝绒贵妃榻复古画室 (Parisian Velvet Chaise Atelier)",
+      "value": "Haussmann-style Parisian apartment studio with herringbone oak parquet floors, carved white plaster moldings, a burgundy velvet chaise longue placed beside tall French windows, soft north-facing window light and a gilded vintage mirror",
+      "group_id": "scene_group_03",
+      "main": true
+    },
+    {
+      "id": "boudoir_fireside_rug",
+      "label": "壁炉微光慵懒羊绒地毯 (Fireside Cashmere Rug Lounge)",
+      "value": "intimate dimly lit luxury chalet living room with a crackling stone hearth fireplace, thick cream Mongolian cashmere rug over dark walnut floorboards, warm amber firelight casting directional golden highlights and deep cozy shadows",
+      "group_id": "scene_group_03",
+      "main": true
+    },
+    {
+      "id": "boudoir_venetian_kitchen",
+      "label": "百叶窗光影午后大理石岛台 (Venetian Blind Sunlit Kitchen Island)",
+      "value": "warm modern open kitchen with a honed marble island and walnut cabinetry, late afternoon golden sunlight streaming through horizontal venetian blinds, casting rhythmic linear light-and-shadow stripes across the figure",
+      "group_id": "scene_group_03",
+      "main": true
+    },
+    {
+      "id": "boudoir_kyoto_tatami",
+      "label": "京都障子纸光影榻榻米和室 (Kyoto Shoji Screen Tatami Ryokan)",
+      "value": "serene traditional Japanese ryokan room with fragrant woven rush tatami mats, translucent rice-paper shoji sliding screens diffusing soft warm afternoon daylight, hinoki wood beams, and a low black lacquer tea table",
+      "group_id": "scene_group_03",
+      "main": true
+    }
+  ]
+}

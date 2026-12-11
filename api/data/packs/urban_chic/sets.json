@@ -1,0 +1,101 @@
+{
+  "schema_version": "2.0.0",
+  "groups": [
+    {
+      "id": "set_group_06",
+      "label": "🖤 都市御姐与制服诱惑 (Urban Chic & Tailored Allure)",
+      "category": "都市摩登"
+    }
+  ],
+  "sets": [
+    {
+      "id": "uc_set_vacuum_double_breasted_blazer_dress",
+      "label": "真空穿法式双排扣修身西装裙",
+      "group_id": "set_group_06",
+      "value": "bespoke ivory heavyweight crepe double-breasted blazer mini dress worn bare-skin underneath, sharp peaked lapels plunging to the sternum, waist darted tightly with gold lion-head buttons pulling with subtle horizontal tension creases across the full chest; accessorized with a layered gold coin pendant necklace resting in the V-neckline, gold rimless glasses, and sheer 15-denier black stockings",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": null,
+      "recipe": {
+        "inner_top_id": null,
+        "outerwear_id": "uc_ou_vacuum_double_breasted_blazer",
+        "bottom_id": "uc_bo_blazer_dress_skirt",
+        "hosiery_id": "hos_15d_black_sheer",
+        "footwear_id": null,
+        "accessory_ids": [
+          "acc_gold_glasses"
+        ]
+      }
+    },
+    {
+      "id": "uc_set_satin_slit_blouse_leather_pencil",
+      "label": "丝缎修身开叉衬衫配高腰包臀皮裙",
+      "group_id": "set_group_06",
+      "value": "glossy pearl-champagne stretch-silk fitted button-down blouse tucked into a high-waisted matte-black lambskin leather pencil skirt, distinct horizontal tension pull lines between the bust buttons due to full chest volume, supple leather sculpting the waist and hips; accessorized with gold wire-rim glasses, a slim black leather choker with a silver charm, and a luxury steel wristwatch",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "urban_rainy_cafe",
+      "recipe": {
+        "inner_top_id": "uc_in_satin_slit_blouse",
+        "outerwear_id": null,
+        "bottom_id": "uc_bo_high_waist_leather_pencil",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "uc_set_preppy_knit_vest_micro_pleats",
+      "label": "复古学院风修身针织马甲百褶裙",
+      "group_id": "set_group_06",
+      "value": "fitted navy-blue cable-knit V-neck cropped sweater vest layered over a crisp white Stretch-poplin fitted shirt with a slim burgundy silk tie resting between the bust curves, paired with a high-waisted knife-pleated charcoal micro-skirt that exposes a narrow midriff; accessorized with silver hoop earrings and sheer knee-high stockings",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "urban_sidewalk_bistro",
+      "recipe": {
+        "inner_top_id": "top_sleeveless_knit_vest",
+        "outerwear_id": null,
+        "bottom_id": "uc_bo_micro_pleat_mini_skirt",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "uc_set_cropped_biker_lace_bustier_choker",
+      "label": "机车短皮衣配蕾丝胸衣与金属颈链",
+      "group_id": "set_group_06",
+      "value": "cropped distressed black calfskin biker jacket worn open over a sheer black French lace underwire bralette bustier and paired with high-waisted slim-fit charcoal denim jeans, heavy silver asymmetrical zippers and lapels framing the pronounced bust projection and toned bare waist; accessorized with a layered silver chain choker, stud earrings, and fingerless leather gloves",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "urban_cyber_neon",
+      "recipe": {
+        "inner_top_id": "uc_in_black_lace_bustier_cami",
+        "outerwear_id": "uc_ou_cropped_biker_leather",
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": [
+          "uc_ac_metal_choker_necklace"
+        ]
+      }
+    },
+    {
+      "id": "uc_set_sheer_lace_corset_garter_patent_otk",
+      "label": "暗夜透视蕾丝腰封配吊袜带与漆皮过膝长靴",
+      "group_id": "set_group_06",
+      "value": "fitted black semi-sheer mesh-paneled long-sleeve top, cinched by a black sheer Chantilly-lace lace-up shaping corset-belt half-skirt worn as an apron overlay, connected to black garter-belt-clipped vintage Chantilly lace thigh-high stockings; finished with black high-gloss patent-leather pointed-toe stiletto over-the-knee boots with a slim stiletto heel",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "urban_jazz_bar",
+      "recipe": {
+        "inner_top_id": "uc_in_sheer_lace_corset_belt",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": "hos_black_thigh_highs",
+        "footwear_id": "foot_leather_boots",
+        "accessory_ids": []
+      }
+    }
+  ]
+}

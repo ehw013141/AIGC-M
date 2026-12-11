@@ -1,0 +1,238 @@
+{
+  "schema_version": "2.0.0",
+  "groups": [
+    {
+      "id": "set_group_08",
+      "label": "🏮 东方国风与异域雅韵 (Oriental & Exotic Elegance)",
+      "category": "新中式东方"
+    },
+    {
+      "id": "set_group_10",
+      "label": "🎭 Cosplay 角色高定 (Realistic High-Craft Cosplay)",
+      "category": "角色扮演"
+    }
+  ],
+  "sets": [
+    {
+      "id": "ac_set_gothic_lolita_boned_dress",
+      "label": "哥特洛丽塔蕾丝鱼骨蓬蓬裙",
+      "group_id": "set_group_08",
+      "value": "opulent black-and-antique-ivory Gothic Lolita dress featuring a fitted velveteen lace-up corset bodice over a sheer ruffled chiffon blouse, satin ribbon lacing cinching the waist tightly below a lifted bust silhouette, layered lace-trimmed bell skirt; accessorized with a black lace choker with a silver cross pendant and a miniature velvet ribbon headdress",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "cosplay_gothic_castle",
+      "recipe": {
+        "inner_top_id": "ac_in_gothic_lolita_boned_dress",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "ac_set_velvet_guipure_battle_maid",
+      "label": "复古丝绒重工蕾丝战斗女仆装",
+      "group_id": "set_group_10",
+      "value": "fitted black velvet bodice with heavy corded guipure lace trim and a layered white apron, puffed sleeves and a wide skirt with reinforced pleats, antique brass buckles and a small waist pouch, lace cuffs and a ribbon choker, structured fabric holding crisp shape",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "cosplay_convention_concourse",
+      "recipe": {
+        "inner_top_id": "ac_in_velvet_lace_maid_bodice",
+        "outerwear_id": null,
+        "bottom_id": "ac_bo_layered_lace_maid_skirt",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": [
+          "ac_ac_guipure_lace_headpiece"
+        ]
+      }
+    },
+    {
+      "id": "ac_set_steel_armor_navy_cloak_knight",
+      "label": "拉丝银甲与藏青披风女骑士战袍",
+      "group_id": "set_group_10",
+      "value": "brushed steel cuirass and pauldrons over a navy wool cloak, vegetable-tanned leather straps and antique brass buckles, chainmail sleeves and a fitted quilted gambeson, worn greaves and leather gloves, metal surfaces carrying fine hammer marks and practical wear",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "cosplay_gothic_castle",
+      "recipe": {
+        "inner_top_id": "ac_in_brushed_steel_armor_cuirass",
+        "outerwear_id": "ac_ou_navy_cloak",
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "ac_set_matte_leather_cyber_tactical_suit",
+      "label": "哑光机能皮革赛博战术连体战衣",
+      "group_id": "set_group_10",
+      "value": "matte black technical leather bodysuit with ripstop fabric panels and reinforced seams, molded shoulder guards and utility straps, antique brass zippers and small steel buckles, fitted waist and articulated knees, subtle scuffing and dust along the edges",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom",
+        "outerwear"
+      ],
+      "recommended_scene_id": "cosplay_steampunk_boiler",
+      "recipe": {
+        "inner_top_id": "ac_in_matte_leather_cyber_tactical",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "ac_set_crimson_white_battle_shrine_maiden",
+      "label": "绯白正绢和风战斗巫女服",
+      "group_id": "set_group_10",
+      "value": "crimson-and-white silk shrine maiden outfit with a fitted white kosode and wide red hakama, crisp pleats and a structured waistband, small gold cord accents and a traditional paper charm, wooden sandals and a red ribbon tying back the hair",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "cosplay_convention_concourse",
+      "recipe": {
+        "inner_top_id": "ac_in_shrine_maiden_kosode",
+        "outerwear_id": null,
+        "bottom_id": "ac_bo_crimson_hakama_skirt",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "ac_set_steampunk_leather_corset_goggles",
+      "label": "蒸汽朋克植鞣皮鱼骨束腰与黄铜护目镜",
+      "group_id": "set_group_10",
+      "value": "vegetable-tanned leather underbust corset with visible boning and brass rivets, paired with a cream ruffled blouse and dark wool trousers, brass goggles with smoked lenses, small gears and copper tubing at the hip, worn leather carrying a soft patina",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "cosplay_steampunk_boiler",
+      "recipe": {
+        "inner_top_id": "ac_in_steampunk_leather_boned_corset",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": [
+          "ac_ac_brass_goggles"
+        ]
+      }
+    },
+    {
+      "id": "ac_set_crimson_black_vampire_gown",
+      "label": "暗夜红黑丝绒吸血鬼贵族礼服",
+      "group_id": "set_group_10",
+      "value": "crimson-black velvet gown with a high standing collar and fitted boned bodice, long flowing sleeves and a layered train, corded lace at the cuffs, antique silver brooch and a thin chain necklace, deep fabric folds absorbing warm candlelight",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "cosplay_gothic_castle",
+      "recipe": {
+        "inner_top_id": "ac_in_crimson_black_vampire_gown",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "ac_set_wool_gold_academy_witch",
+      "label": "毛呢金绣学院风女巫斗篷与百褶裙",
+      "group_id": "set_group_10",
+      "value": "charcoal wool cloak with gold embroidered trim and a deep hood, worn over a pleated plaid skirt and fitted knit vest, leather satchel and a thin wooden wand at the belt, brass buttons and ribbed socks, heavy wool with visible weave and natural folds",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "cosplay_gothic_castle",
+      "recipe": {
+        "inner_top_id": null,
+        "outerwear_id": "ac_ou_wool_gold_trim_cloak",
+        "bottom_id": "ac_bo_academy_pleated_skirt",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "ac_set_parisian_lace_maid",
+      "label": "经典法式咖啡厅黑白蕾丝女仆装",
+      "group_id": "set_group_10",
+      "value": "black-and-white color-blocked cotton-sateen tea dress with a rounded Peter Pan collar, gently puffed short sleeves and a darted fitted bodice, trimmed with layered white scalloped lace along the collar and hem; cinched at the waist by a double-layer white ruffled lace half-apron tied into a crisp satin bow; accessorized with a white lace headband, opaque white over-the-knee stockings, and black patent-accented Mary Jane shoes with a single ankle strap",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "cosplay_convention_concourse",
+      "recipe": {
+        "inner_top_id": "ac_in_black_white_lace_maid_bodice",
+        "outerwear_id": null,
+        "bottom_id": "ac_bo_maid_apron_skirt",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": [
+          "ac_ac_lace_maid_headpiece"
+        ]
+      }
+    },
+    {
+      "id": "ac_set_mandarin_collar_maid",
+      "label": "黑白立领盘扣中华风改良女仆装",
+      "group_id": "set_group_10",
+      "value": "black-and-white neo-Chinese maid ensemble: a cropped jacquard satin short top with an altered mandarin collar, a diagonal front closure fastened by hand-knotted silk pankou frog buttons and lightly structured shoulders, a flared ruffled micro short skirt and a white scalloped lace half-apron tied at the waist; accessorized with a silk ribbon hair bow and white cotton over-the-knee socks",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "cosplay_convention_concourse",
+      "recipe": {
+        "inner_top_id": "ac_in_mandarin_collar_maid_top",
+        "outerwear_id": null,
+        "bottom_id": "ac_bo_maid_skirt",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "ac_set_black_lace_bondage_maid",
+      "label": "暗黑哥特黑蕾丝绑带女仆裙装",
+      "group_id": "set_group_10",
+      "value": "dark gothic maid dress in oxblood-and-ink-black silk velvet with a square neckline and an internal boned corset bodice, layered with a black Chantilly lace strappy ruffled gothic apron and ribbon lacing down the back; accessorized with a silver cross choker necklace and vintage rose-jacquard openwork black fishnet stockings with a subtle sheen",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "cosplay_gothic_castle",
+      "recipe": {
+        "inner_top_id": "ac_in_black_lace_bondage_maid_dress",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "ac_set_misty_blue_victorian_ruffle_gown",
+      "label": "雾蓝维多利亚木耳边高领复古洋装",
+      "group_id": "set_group_10",
+      "value": "misty-blue Victorian revival ensemble: a high-neck cotton batiste blouse with a ruffled stand collar, pintuck pleating and long ruffled cuffs, worn under a fitted boned embroidered waistcoat; paired with a multi-tier pleated vintage maxi skirt in soft dusty-blue; accessorized with a carved pearl brooch pinned at the throat and small pearl stud earrings",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "cosplay_cyclorama_studio",
+      "recipe": {
+        "inner_top_id": "ac_in_misty_blue_victorian_ruffle_gown",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    }
+  ]
+}

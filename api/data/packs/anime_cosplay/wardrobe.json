@@ -1,0 +1,779 @@
+{
+  "schema_version": "2.0.0",
+  "categories": {
+    "inner_top": [
+      "衬衫",
+      "针织衫",
+      "连体衣",
+      "束腰短衫",
+      "吊带背心",
+      "卫衣T恤",
+      "运动内衣"
+    ],
+    "outerwear": [
+      "针织开衫",
+      "西装外套",
+      "围裙",
+      "皮夹克",
+      "风衣",
+      "牛仔外套",
+      "大衣"
+    ],
+    "bottom": [
+      "百褶裙",
+      "短裙",
+      "长裤",
+      "短裤",
+      "包臀裙",
+      "瑜伽裤",
+      "长裙"
+    ],
+    "hosiery": [
+      "及膝袜",
+      "短袜",
+      "渔网袜",
+      "大腿袜",
+      "丝袜",
+      "过膝袜"
+    ],
+    "footwear": [
+      "乐福单鞋",
+      "靴履",
+      "运动鞋",
+      "高跟鞋",
+      "凉拖鞋"
+    ],
+    "accessories": [
+      "颈饰",
+      "腕表",
+      "耳饰",
+      "头饰",
+      "眼镜",
+      "手饰"
+    ]
+  },
+  "slots": {
+    "inner_top": [
+      {
+        "id": "top_leopard_print_bodysuit",
+        "label": "豹纹连体衣",
+        "category": "连体衣",
+        "value": "leopard print stretch bodysuit, deep plunging neckline, long sleeves, fitted silhouette",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "deep",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": false
+        },
+        "peek": "deep open chest"
+      },
+      {
+        "id": "top_black_maid_bodice",
+        "label": "黑色蕾丝方领束腰短衫",
+        "category": "束腰短衫",
+        "value": "Black fitted bodice with white lace trim along square neckline and ruffled shoulder straps",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "cropped",
+          "material": "stretch",
+          "hasStrap": true
+        },
+        "peek": "white lace neckline trim"
+      },
+      {
+        "id": "top_cream_lace_up_corset_top",
+        "label": "奶白色法式蕾丝系带鱼骨束腰短上衣",
+        "category": "束腰短衫",
+        "value": "cream boned corset top, French floral lace overlay bodice, front lace-up closure, sweetheart neckline, cropped hem",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "cropped",
+          "material": "stretch",
+          "hasStrap": false
+        },
+        "peek": "French floral lace corset front"
+      },
+      {
+        "id": "top_burgundy_velvet_gothic_corset_top",
+        "label": "暗黑酒红丝绒哥特方领蕾丝短上衣",
+        "category": "束腰短衫",
+        "value": "deep-burgundy velvet corset top, square neckline, lace trim edging, cropped, structured boning",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "cropped",
+          "material": "velvet",
+          "hasStrap": false
+        },
+        "peek": "burgundy velvet square neckline"
+      },
+      {
+        "id": "top_sheer_mesh_panel_long_sleeve_bodysuit",
+        "label": "黑色半透网纱拼接长袖紧身连体衣",
+        "value": "black long-sleeve bodysuit, sheer black mesh panels across the bodice and sleeves, tight stretch fit, snap gusset",
+        "category": "连体衣",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "open",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": false
+        },
+        "peek": "sheer mesh panel neckline"
+      },
+      {
+        "id": "ac_in_gothic_lolita_boned_dress",
+        "label": "哥特洛丽塔蕾丝鱼骨蓬蓬裙",
+        "category": "束腰短衫",
+        "value": "opulent black-and-antique-ivory Gothic Lolita dress featuring a fitted velveteen lace-up corset bodice over a sheer ruffled chiffon blouse, satin ribbon lacing cinching the waist tightly below a lifted bust silhouette, layered lace-trimmed bell skirt; accessorized with a black lace choker with a silver cross pendant and a miniature velvet ribbon headdress",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "open",
+          "length": "regular",
+          "material": "silk_lace",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "ac_in_velvet_lace_maid_bodice",
+        "label": "复古丝绒重工蕾丝战斗女仆装 · 连体衣",
+        "category": "连体衣",
+        "value": "fitted black velvet bodice with heavy corded guipure lace trim, puffed sleeves",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "open",
+          "length": "regular",
+          "material": "silk_lace",
+          "hasStrap": false
+        }
+      },
+      {
+        "id": "ac_in_brushed_steel_armor_cuirass",
+        "label": "拉丝银甲与藏青披风女骑士战袍 · 卫衣T恤",
+        "category": "卫衣T恤",
+        "value": "brushed steel cuirass and pauldrons, chainmail sleeves and a fitted quilted gambeson, worn greaves and leather gloves, metal surfaces carrying fine hammer marks and practical wear",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "leather",
+          "hasStrap": false
+        }
+      },
+      {
+        "id": "ac_in_matte_leather_cyber_tactical",
+        "label": "哑光机能皮革赛博战术连体战衣",
+        "category": "卫衣T恤",
+        "value": "matte black technical leather bodysuit with ripstop fabric panels and reinforced seams, molded shoulder guards and utility straps, antique brass zippers and small steel buckles, fitted waist and articulated knees, subtle scuffing and dust along the edges",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "leather",
+          "hasStrap": true
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom",
+          "outerwear"
+        ]
+      },
+      {
+        "id": "ac_in_shrine_maiden_kosode",
+        "label": "绯白正绢和风战斗巫女服 · 连体衣",
+        "category": "连体衣",
+        "value": "crimson-and-white silk shrine maiden outfit with a fitted white kosode, small gold cord accents and a traditional paper charm",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "silk",
+          "hasStrap": false
+        }
+      },
+      {
+        "id": "ac_in_steampunk_leather_boned_corset",
+        "label": "蒸汽朋克植鞣皮鱼骨束腰与黄铜护目镜 · 束腰短衫",
+        "category": "束腰短衫",
+        "value": "vegetable-tanned leather underbust corset with visible boning and brass rivets, paired with a cream ruffled blouse and dark wool trousers, brass goggles with smoked lenses, small gears and copper tubing at the hip, worn leather carrying a soft patina",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "heavy",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "leather",
+          "hasStrap": false
+        }
+      },
+      {
+        "id": "ac_in_crimson_black_vampire_gown",
+        "label": "暗夜红黑丝绒吸血鬼贵族礼服",
+        "category": "束腰短衫",
+        "value": "crimson-black velvet gown with a high standing collar and fitted boned bodice, long flowing sleeves and a layered train, corded lace at the cuffs, antique silver brooch and a thin chain necklace, deep fabric folds absorbing warm candlelight",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "open",
+          "length": "regular",
+          "material": "silk_lace",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "ac_in_black_white_lace_maid_bodice",
+        "label": "经典法式咖啡厅黑白蕾丝女仆装 · 卫衣T恤",
+        "category": "卫衣T恤",
+        "value": "black-and-white color-blocked cotton-sateen tea dress with a rounded Peter Pan collar, gently puffed short sleeves and a darted fitted bodice, trimmed with layered white scalloped lace along the collar",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "open",
+          "length": "regular",
+          "material": "silk_lace",
+          "hasStrap": false
+        }
+      },
+      {
+        "id": "ac_in_mandarin_collar_maid_top",
+        "label": "黑白立领盘扣中华风改良女仆装 · 连体衣",
+        "category": "连体衣",
+        "value": "a cropped jacquard satin short top with an altered mandarin collar, a diagonal front closure fastened by hand-knotted silk pankou frog buttons and lightly structured shoulders",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "cropped",
+          "material": "silk",
+          "hasStrap": false
+        }
+      },
+      {
+        "id": "ac_in_black_lace_bondage_maid_dress",
+        "label": "暗黑哥特黑蕾丝绑带女仆裙装",
+        "category": "束腰短衫",
+        "value": "dark gothic maid dress in oxblood-and-ink-black silk velvet with a square neckline and an internal boned corset bodice, layered with a black Chantilly lace strappy ruffled gothic apron and ribbon lacing down the back; accessorized with a silver cross choker necklace and vintage rose-jacquard openwork black fishnet stockings with a subtle sheen",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "open",
+          "length": "regular",
+          "material": "silk_lace",
+          "hasStrap": true
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "ac_in_misty_blue_victorian_ruffle_gown",
+        "label": "雾蓝维多利亚木耳边高领复古洋装",
+        "category": "束腰短衫",
+        "value": "misty-blue Victorian revival ensemble: a high-neck cotton batiste blouse with a ruffled stand collar, pintuck pleating and long ruffled cuffs, worn under a fitted boned embroidered waistcoat; paired with a multi-tier pleated vintage maxi skirt in soft dusty-blue; accessorized with a carved pearl brooch pinned at the throat and small pearl stud earrings",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "long",
+          "material": "cotton",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      }
+    ],
+    "outerwear": [
+      {
+        "id": "out_white_ruffle_apron",
+        "label": "白色荷叶边围裙",
+        "category": "围裙",
+        "value": "White cotton apron with wide waistband and scalloped lace ruffle edging",
+        "meta": {
+          "thickness": "thin",
+          "length": "hip",
+          "closedNeckline": "high_closed",
+          "material": "cotton"
+        }
+      },
+      {
+        "id": "ac_ou_navy_cloak",
+        "label": "拉丝银甲与藏青披风女骑士战袍 · 大衣",
+        "category": "大衣",
+        "value": "navy wool cloak, vegetable-tanned leather straps and antique brass buckles",
+        "meta": {
+          "thickness": "heavy",
+          "length": "hip",
+          "closedNeckline": "collar",
+          "material": "wool"
+        }
+      },
+      {
+        "id": "ac_ou_wool_gold_trim_cloak",
+        "label": "毛呢金绣学院风女巫斗篷与百褶裙 · 大衣",
+        "category": "大衣",
+        "value": "charcoal wool cloak with gold embroidered trim and a deep hood, brass buttons, heavy wool with visible weave and natural folds",
+        "meta": {
+          "thickness": "heavy",
+          "length": "hip",
+          "closedNeckline": "collar",
+          "material": "knit"
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "id": "bot_black_lace_shorts",
+        "label": "黑色蕾丝短裤",
+        "category": "短裤",
+        "value": "Black mini shorts with white lace trim at hem, fitted waist",
+        "meta": {
+          "kind": "shorts",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      },
+      {
+        "id": "ac_bo_layered_lace_maid_skirt",
+        "label": "复古丝绒重工蕾丝战斗女仆装 · 短裙",
+        "category": "短裙",
+        "value": "a layered white apron, a wide skirt with reinforced pleats",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      },
+      {
+        "id": "ac_bo_crimson_hakama_skirt",
+        "label": "绯白正绢和风战斗巫女服 · 百褶裙",
+        "category": "百褶裙",
+        "value": "wide red hakama, crisp pleats and a structured waistband",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      },
+      {
+        "id": "ac_bo_academy_pleated_skirt",
+        "label": "毛呢金绣学院风女巫斗篷与百褶裙 · 百褶裙",
+        "category": "百褶裙",
+        "value": "a pleated plaid skirt, ribbed socks",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "knit"
+        }
+      },
+      {
+        "id": "ac_bo_maid_apron_skirt",
+        "label": "经典法式咖啡厅黑白蕾丝女仆装 · 短裙",
+        "category": "短裙",
+        "value": "layered white scalloped lace along the hem, cinched at the waist by a double-layer white ruffled lace half-apron tied into a crisp satin bow",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "silk_lace"
+        }
+      },
+      {
+        "id": "ac_bo_maid_skirt",
+        "label": "黑白立领盘扣中华风改良女仆装 · 短裙",
+        "category": "短裙",
+        "value": "a flared ruffled micro short skirt and a white scalloped lace half-apron tied at the waist",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "silk_lace"
+        }
+      }
+    ],
+    "hosiery": [
+      {
+        "id": "hos_black_knee_high_socks",
+        "label": "黑色及膝袜",
+        "category": "及膝袜",
+        "value": "black opaque knee-high socks, smooth knit, snug calf fit",
+        "meta": {
+          "coverage": "knee_high",
+          "denier": "opaque"
+        },
+        "thumb": "th_261127_143133_d58d9b.jpg"
+      },
+      {
+        "id": "hos_black_fishnet_tights",
+        "label": "黑色渔网袜",
+        "category": "渔网袜",
+        "value": "black wide-gauge fishnet tights, full leg coverage, visible diamond mesh pattern",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_black_thigh_highs",
+        "label": "黑色大腿袜",
+        "category": "大腿袜",
+        "value": "Sheer black thigh-high stockings with satin bow bands at top",
+        "meta": {
+          "coverage": "thigh_high",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_black_lace_thigh",
+        "label": "黑蕾丝边大腿袜（微勒肉感）",
+        "category": "大腿袜",
+        "value": "sheer black thigh-high stockings with floral lace bands creating subtle soft-flesh indentation on the upper thighs",
+        "meta": {
+          "coverage": "thigh_high",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_white_thigh_socks",
+        "label": "纯白细罗纹棉质过膝袜",
+        "category": "过膝袜",
+        "value": "opaque ivory fine-ribbed cotton over-the-knee socks gripping gently above the knees",
+        "meta": {
+          "coverage": "thigh_high",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_fine_fishnet",
+        "label": "极细小网眼黑色渔网袜",
+        "category": "渔网袜",
+        "value": "fine micro-mesh black fishnet tights framing the natural thigh contour",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_oatmeal_cable_thigh_socks",
+        "label": "燕麦麻花针织堆堆过膝袜",
+        "category": "过膝袜",
+        "value": "heather-oatmeal cable-knit over-the-knee socks, slouchy scrunched shaft above the knee, thick cozy cable texture",
+        "meta": {
+          "coverage": "thigh_high",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_no_show_liner_socks",
+        "label": "隐形船袜",
+        "category": "短袜",
+        "value": "low-cut no-show liner socks sitting below the ankle, smooth stretch cotton blend, seamless toe",
+        "meta": {
+          "coverage": "ankle",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_ruffle_cuff_short_socks",
+        "label": "木耳边棉短袜",
+        "category": "短袜",
+        "value": "white cotton ankle socks with scalloped ruffle cuffs, soft combed cotton, elastic heel",
+        "meta": {
+          "coverage": "ankle",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_mini_cable_short_socks",
+        "label": "麻花针织短袜",
+        "category": "短袜",
+        "value": "oatmeal cotton-blend ankle socks with a small twisted cable-knit pattern and ribbed cuff",
+        "meta": {
+          "coverage": "ankle",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_lace_trim_short_socks",
+        "label": "蕾丝花边短袜",
+        "category": "短袜",
+        "value": "ivory cotton ankle socks finished with fine eyelet lace trim at the cuff",
+        "meta": {
+          "coverage": "ankle",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_black_chunky_rib_otk",
+        "label": "黑色粗坑条过膝袜",
+        "category": "过膝袜",
+        "value": "charcoal-black wool-blend over-the-knee socks with wide chunky vertical ribbing, snug fitted shaft",
+        "meta": {
+          "coverage": "thigh_high",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_argyle_otk",
+        "label": "菱格菱纹过膝袜",
+        "category": "过膝袜",
+        "value": "camel-and-cream argyle jacquard knit over-the-knee socks, classic diamond pattern, ribbed cuff",
+        "meta": {
+          "coverage": "thigh_high",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_white_fishnet",
+        "label": "白色渔网袜",
+        "category": "渔网袜",
+        "value": "white fishnet tights, medium diamond mesh, full leg coverage, matte nylon",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_white_ruffle_thigh",
+        "label": "白色蕾丝花边大腿袜",
+        "category": "大腿袜",
+        "value": "sheer 30-denier velvet-finish white thigh-high stockings with delicate floral lace top band",
+        "meta": {
+          "coverage": "thigh_high",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_grey_ribbed_band_thigh",
+        "label": "灰色宽罗纹口大腿袜",
+        "category": "大腿袜",
+        "value": "sheer smoky-grey thigh-high stockings with a wide ribbed opaque top band, matte finish",
+        "meta": {
+          "coverage": "thigh_high",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_30d_white_sheer",
+        "label": "30D柔雾白丝",
+        "category": "丝袜",
+        "value": "soft matte white 30-denier tights, misty translucent finish, smooth uniform knit",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_polka_dot_sheer",
+        "label": "法式波点丝袜",
+        "category": "丝袜",
+        "value": "sheer black nylon tights scattered with small opaque polka dots, matte finish",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
+      }
+    ],
+    "footwear": [
+      {
+        "id": "foot_black_high_top_canvas",
+        "label": "黑色高帮硫化帆布鞋",
+        "category": "运动鞋",
+        "value": "black high-top canvas vulcanized sneakers, white rubber toe cap and foxing tape, waffle gum sole",
+        "meta": {
+          "style": "sport"
+        }
+      },
+      {
+        "id": "foot_black_mary_jane_flats",
+        "label": "黑色平滑皮玛丽珍平底鞋",
+        "category": "乐福单鞋",
+        "value": "black smooth-leather Mary Jane flats, single thin instep strap with buckle, rounded toe, flat leather sole",
+        "meta": {
+          "style": "preppy"
+        }
+      },
+      {
+        "id": "foot_martin_8eye_boots",
+        "label": "八孔马丁靴",
+        "category": "靴履",
+        "value": "black smooth leather 8-eyelet lace-up combat boots, rounded toe, chunky lug rubber sole, contrast yellow welt stitching, ankle height",
+        "meta": {
+          "style": "edgy"
+        }
+      }
+    ],
+    "accessories": [
+      {
+        "id": "acc_plaid_bow_tie",
+        "label": "格纹领结",
+        "category": "颈饰",
+        "value": "navy and grey plaid bow tie, structured loops, narrow center knot",
+        "meta": {
+          "zone": "neck"
+        },
+        "thumb": "th_261127_143133_d58d9b.jpg"
+      },
+      {
+        "id": "acc_black_stud_choker",
+        "label": "黑色铆钉项圈",
+        "category": "颈饰",
+        "value": "black leather choker with silver studs and dangling red heart charm",
+        "meta": {
+          "zone": "neck"
+        }
+      },
+      {
+        "id": "acc_leopard_cat_ears",
+        "label": "豹纹猫耳发箍",
+        "category": "头饰",
+        "value": "leopard print fabric cat ear headband, rounded ears, slim matching band",
+        "meta": {
+          "zone": "headwear"
+        }
+      },
+      {
+        "id": "acc_black_ribbon_choker",
+        "label": "黑色蝴蝶结颈链",
+        "category": "颈饰",
+        "value": "Black satin ribbon choker tied in front bow with lace edge",
+        "meta": {
+          "zone": "neck"
+        }
+      },
+      {
+        "id": "acc_lace_headpiece",
+        "label": "蕾丝女仆头饰",
+        "category": "头饰",
+        "value": "White lace frilled headband with black ribbon bows at sides",
+        "meta": {
+          "zone": "headwear"
+        }
+      },
+      {
+        "id": "acc_black_beret",
+        "label": "黑色羊毛法式贝雷帽",
+        "category": "头饰",
+        "value": "classic black wool French beret tilted lightly on the hair",
+        "meta": {
+          "zone": "headwear"
+        }
+      },
+      {
+        "id": "acc_silver_chunky_hoop",
+        "label": "925银粗圈耳扣",
+        "category": "耳饰",
+        "value": "chunky 925 sterling silver hoop earrings with thick rounded band and hinged closure",
+        "meta": {
+          "zone": "ear"
+        }
+      },
+      {
+        "id": "acc_wide_velvet_headband",
+        "label": "宽边丝绒发箍",
+        "category": "头饰",
+        "value": "wide velvet headband with plush deep burgundy pile on a padded band",
+        "meta": {
+          "zone": "headwear"
+        }
+      },
+      {
+        "id": "acc_silk_bow_clip",
+        "label": "法式丝绸蝴蝶结发夹",
+        "category": "头饰",
+        "value": "ivory silk faille hair bow with stiff pleated loops on a small barrette",
+        "meta": {
+          "zone": "headwear"
+        }
+      },
+      {
+        "id": "acc_clear_jelly_optical",
+        "label": "透明果冻框平光镜",
+        "category": "眼镜",
+        "value": "transparent jelly-frame optical glasses in translucent clear acetate with rounded square lenses",
+        "meta": {
+          "zone": "eyewear"
+        }
+      },
+      {
+        "id": "acc_silver_y2k_oval",
+        "label": "银色扁椭圆千禧窄框镜",
+        "category": "眼镜",
+        "value": "slim silver oval narrow-frame Y2K glasses in flat metal with narrow shallow oval lenses",
+        "meta": {
+          "zone": "eyewear"
+        }
+      },
+      {
+        "id": "ac_ac_guipure_lace_headpiece",
+        "label": "古比蕾丝女仆头饰",
+        "category": "头饰",
+        "value": "lace cuffs and a ribbon choker",
+        "meta": {
+          "zone": "headwear"
+        }
+      },
+      {
+        "id": "ac_ac_brass_goggles",
+        "label": "黄铜蒸汽朋克护目镜",
+        "category": "头饰",
+        "value": "brass goggles with smoked lenses",
+        "meta": {
+          "zone": "headwear"
+        }
+      },
+      {
+        "id": "ac_ac_lace_maid_headpiece",
+        "label": "白色蕾丝女仆发带",
+        "category": "头饰",
+        "value": "a white lace headband",
+        "meta": {
+          "zone": "headwear"
+        }
+      }
+    ]
+  },
+  "custom_outfits": []
+}

@@ -1,0 +1,19 @@
+{
+  "schema_version": "2.0.0",
+  "id": "haute_couture",
+  "name": "高定晚宴 / 维密 / 红毯",
+  "subtitle": "Haute Couture · Red Carpet",
+  "description": "礼服、秀场与红毯高定，覆盖晚宴、颁奖礼与时装周 T 台。",
+  "enabled": false,
+  "order": 60,
+  "cover": null,
+  "default_set_id": "hc_set_burgundy_velvet_mermaid_gown",
+  "tags": [
+    "高定",
+    "礼服",
+    "红毯",
+    "秀场",
+    "晚宴"
+  ],
+  "updated_at": "2026-12-11T00:00:00"
+}

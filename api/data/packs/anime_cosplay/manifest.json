@@ -1,0 +1,19 @@
+{
+  "schema_version": "2.0.0",
+  "id": "anime_cosplay",
+  "name": "Cosplay 角色高定",
+  "subtitle": "Anime Cosplay · Character Couture",
+  "description": "哥特洛丽塔、女仆、赛博战术与漫展影棚角色造型。",
+  "enabled": false,
+  "order": 50,
+  "cover": null,
+  "default_set_id": "ac_set_gothic_lolita_boned_dress",
+  "tags": [
+    "Cosplay",
+    "哥特",
+    "女仆",
+    "赛博",
+    "二次元"
+  ],
+  "updated_at": "2026-12-11T00:00:00"
+}

@@ -1,0 +1,19 @@
+{
+  "schema_version": "2.0.0",
+  "id": "ethnic_exotic",
+  "name": "全球民族 + 东方异域",
+  "subtitle": "Ethnic Exotic · World Heritage",
+  "description": "和服、纱丽、弗拉明戈等民族服饰与异域古建实景的组合。",
+  "enabled": true,
+  "order": 30,
+  "cover": null,
+  "default_set_id": "ee_set_kyoto_half_draped_yukata",
+  "tags": [
+    "民族",
+    "异域",
+    "和服",
+    "纱丽",
+    "古建"
+  ],
+  "updated_at": "2026-12-11T00:00:00"
+}

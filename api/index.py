@@ -69,6 +69,12 @@ except ImportError:
         generate_xhs_copy,
     )
 
+try:
+    from . import packs_api, storage
+except ImportError:
+    import packs_api
+    import storage
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(BASE_DIR)
 DATA_ROOT = os.path.join(BASE_DIR, "data")
@@ -76,6 +82,8 @@ PUBLIC_DIR = os.path.join(PROJECT_ROOT, "public")
 OUTPUT_DIR = os.path.join(PROJECT_ROOT, "output")
 # 人脸人设库根目录（原图 images/ + 元数据 faces.json）；仅在函数内按模块级变量解析，便于测试 monkeypatch
 FACES_DIR = os.path.join(DATA_ROOT, "faces")
+# Phase 2B 存储底座：注入数据根与作品库根目录（路径守卫/原子写的唯一入口）
+storage.configure(DATA_ROOT, OUTPUT_DIR)
 
 # Agent Plan 专属生图端点（固定，不读取普通 /api/v3 地址，也不回退普通付费通道）
 AGENT_PLAN_IMAGES_ENDPOINT = "https://ark.cn-beijing.volces.com/api/plan/v3/images/generations"
@@ -196,6 +204,16 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Phase 2B 插件化资产路由：宿主能力（全局配置/人脸摘要/用量记账/httpx 客户端/作品库守卫）
+packs_api.configure(
+    load_global=lambda: load_json("global.json"),
+    faces_summary=lambda: _sorted_public_faces(_load_faces_data()),
+    record_usage=_record_deepseek_usage,
+    http_client=lambda: http_client,
+    gallery_image_path=lambda date_folder, filename: _gallery_image_path(date_folder, filename),
+)
+app.include_router(packs_api.router)
 
 
 def load_json(relative_path: str):
@@ -1215,6 +1233,11 @@ def archive_and_embed_metadata(
         "final_prompt": final_prompt,
         "metadata": extra_metadata or {},
     }
+    # 有 pack_id 时升级为 aigc-m.archive.v2 并写入关联字段；旧调用方保持 v1 不变
+    schema, linkage = storage.archive_linkage(extra_metadata)
+    record["schema"] = schema
+    if linkage:
+        record.update(linkage)
 
     try:
         raw_bytes = base64.b64decode(clean_b64)

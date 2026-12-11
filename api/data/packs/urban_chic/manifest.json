@@ -1,0 +1,19 @@
+{
+  "schema_version": "2.0.0",
+  "id": "urban_chic",
+  "name": "都市御姐与制服诱惑",
+  "subtitle": "Urban Chic · Tailored Allure",
+  "description": "都市御姐、通勤制服与西装裙的锋利剪裁，强调贴身廓形与高跟气场。",
+  "enabled": true,
+  "order": 10,
+  "cover": null,
+  "default_set_id": "uc_set_vacuum_double_breasted_blazer_dress",
+  "tags": [
+    "都市",
+    "御姐",
+    "制服",
+    "西装",
+    "街拍"
+  ],
+  "updated_at": "2026-12-11T00:00:00"
+}

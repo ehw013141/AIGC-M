@@ -1,0 +1,368 @@
+{
+  "schema_version": "2.0.0",
+  "groups": [
+    {
+      "id": "set_group_03",
+      "label": "🪭 华美旗袍与新中式高定 (Cheongsam & Qipao Couture)",
+      "category": "新中式东方"
+    },
+    {
+      "id": "set_group_08",
+      "label": "🏮 东方国风与异域雅韵 (Oriental & Exotic Elegance)",
+      "category": "新中式东方"
+    }
+  ],
+  "sets": [
+    {
+      "id": "nc_set_crimson_gold_brocade_qipao",
+      "label": "老上海绯红金丝重磅织锦缎旗袍",
+      "group_id": "set_group_03",
+      "value": "bespoke 1930s Shanghai-style crimson-and-gold heavy silk brocade cheongsam (qipao) with a stiff high mandarin collar, diagonal handmade gold silk pankou knot buttons across the upper chest framing a subtle teardrop keyhole cutout, custom-darted bodice pulling taut over the full 3D bust hemispheres and tapering sharply into a cinched waist before opening into a thigh-high side slit; accessorized with imperial green jadeite drop earrings, a carved white jade hairpin, and a gold bangle",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "oriental_1930s_ballroom",
+      "recipe": {
+        "inner_top_id": "nc_in_crimson_gold_brocade_qipao",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "nc_set_emerald_velvet_teardrop_qipao",
+      "label": "花样年华墨绿丝绒水滴领长旗袍",
+      "group_id": "set_group_03",
+      "value": "Wong Kar-wai inspired deep emerald-green heavy French silk-velvet floor-length qipao, plush light-absorbing velvet creating deep midnight shadows in the underbust crease and a luminous emerald sheen along the bust apex, mandarin collar fastened with a pearl pankou clasp above a wide waterdrop chest cutout, high side slit; accessorized with vintage gold filigree chandelier earrings and a translucent green jadeite bangle",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "oriental_jiangnan_teahouse",
+      "recipe": {
+        "inner_top_id": "nc_in_emerald_velvet_teardrop_qipao",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "nc_set_champagne_silk_sleeveless_qipao",
+      "label": "香槟白25姆米流光真丝无袖旗袍",
+      "group_id": "set_group_03",
+      "value": "ultra-fluid pearl-champagne 25-momme mulberry silk charmeuse sleeveless qipao with a clean closed high mandarin collar and crisp stitched silk trim along the collar and armholes, bias-cut opaque liquid satin draping smoothly over the rounded 3D bust curvature and indented waist with luminous pearl-white silk sheen distinct from skin tone, deep underbust shadow transitions, and a high hip-bone side slit; accessorized with a multi-strand Akoya pearl choker resting neatly around the collar, teardrop pearl earrings, and a delicate gold bracelet",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "oriental_jiangnan_teahouse",
+      "recipe": {
+        "inner_top_id": "nc_in_champagne_silk_sleeveless_qipao",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "nc_set_black_lace_corset_qipao",
+      "label": "暗夜黑蕾丝半透鱼骨束腰改良旗袍",
+      "group_id": "set_group_03",
+      "value": "provocative neo-oriental midnight-black qipao combining a satin mandarin collar with a sheer black French Chantilly floral lace upper-chest and open-back yoke, structured internal whalebone corset bodice lifting the bust hemispheres and cinching the waist into an extreme hourglass ratio, dual thigh-high slits; accessorized with black diamond drop earrings and a jet-black velvet ribbon hair ornament",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "oriental_1930s_ballroom",
+      "recipe": {
+        "inner_top_id": "nc_in_black_lace_corset_qipao",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "nc_set_porcelain_song_brocade_mini_qipao",
+      "label": "青花瓷蓝白宋锦刺绣修身短旗袍",
+      "group_id": "set_group_03",
+      "value": "crisp ivory-and-cobalt-blue Song brocade micro-mini qipao featuring raised silver-thread peony embroidery, royal-blue satin piping tracing the slanted lapel across the full chest swell, tailored waist darts and V-notched high hip slits elongating the thighs; accessorized with blue sapphire stud earrings, a silver butterfly hairpin, and a thin silver bangle",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "oriental_jiangnan_teahouse",
+      "recipe": {
+        "inner_top_id": "nc_in_porcelain_song_brocade_mini_qipao",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "nc_set_dusty_rose_gambiered_qipao",
+      "label": "烟粉非遗香云纱斜襟微透茶歇旗袍",
+      "group_id": "set_group_03",
+      "value": "authentic heritage Xiangyunsha (gambiered Canton silk gauze) qipao in warm dusty-rose with a subtle antique-bronze metallic sheen, lightweight semi-translucent silk gauze molding softly over the bust and ribcage with natural tension folds radiating from pink jadeite bead buttons; accessorized with rose-quartz tassel earrings and a braided silk cord bracelet",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "oriental_jiangnan_teahouse",
+      "recipe": {
+        "inner_top_id": "nc_in_dusty_rose_gambiered_qipao",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "nc_set_black_gold_jacquard_backless_qipao",
+      "label": "黑金龙凤暗纹高领露背晚宴旗袍",
+      "group_id": "set_group_03",
+      "value": "regal jet-black silk jacquard evening qipao woven with gleaming 24k gold thread phoenix motifs, high structured mandarin collar with a vertical front slit window framing the central cleavage shadow, dramatic open-back cut descending to the lower waist indentation, floor-length mermaid hem with a high slit; accessorized with hammered gold statement earrings and a golden phoenix hairpin",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "oriental_imperial_corridor",
+      "recipe": {
+        "inner_top_id": "nc_in_black_gold_jacquard_backless_qipao",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "nc_set_celadon_crepe_pipa_qipao",
+      "label": "江南青玉色重磅真丝双绉琵琶扣旗袍",
+      "group_id": "set_group_03",
+      "value": "serene celadon-jade 30-momme heavyweight silk crepe de chine (shuangzhou) tailored qipao, matte-luminous drape that hugs the bust-to-waist S-curve with organic gravity-driven tension folds, intricate hand-knotted silk pipa frog buttons arranged diagonally across the upper chest; accessorized with a mutton-fat white jade pendant, celadon ear drops, and a carved jade ring",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "oriental_jiangnan_teahouse",
+      "recipe": {
+        "inner_top_id": "nc_in_celadon_crepe_pipa_qipao",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "nc_set_rouge_georgette_bustier_qipao",
+      "label": "胭脂红半透乔其纱叠穿抹胸旗袍",
+      "group_id": "set_group_03",
+      "value": "dual-layer couture qipao featuring a sculpted crimson satin sweetheart bustier bodysuit worn beneath a whisper-thin translucent rouge silk-georgette outer qipao, creating a seductive skin-and-silhouette translucency across the collarbones, upper bust swell, and waist while maintaining crisp mandarin-collar tailoring; accessorized with pigeon-blood ruby drop earrings",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "oriental_1930s_ballroom",
+      "recipe": {
+        "inner_top_id": "nc_in_rouge_georgette_bustier_qipao",
+        "outerwear_id": null,
+        "bottom_id": "nc_bo_rouge_georgette_slit_skirt",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "nc_set_halter_cutout_two_piece_qipao",
+      "label": "新中式挂脖削肩露腰分体改良旗袍",
+      "group_id": "set_group_03",
+      "value": "high-tension modern two-piece qipao ensemble consisting of a mandarin-collar silk halter crop top that exposes the shoulders and wraps tautly beneath the underbust with a crossed silk tie, paired with a high-waisted contoured satin pencil maxi skirt with a thigh-high slit and a dainty 18k gold waist chain resting across the bare midriff",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "oriental_jiangnan_teahouse",
+      "recipe": {
+        "inner_top_id": "nc_in_halter_cutout_qipao_top",
+        "outerwear_id": null,
+        "bottom_id": "nc_bo_high_waist_qipao_skirt",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "nc_set_iridescent_violet_taffeta_qipao",
+      "label": "紫罗兰幻彩真丝塔夫绸蝴蝶扣旗袍",
+      "group_id": "set_group_03",
+      "value": "glamorous shot-silk taffeta qipao shifting iridescently between deep royal violet and rose-magenta along the highest curvature of the bust and hips, crisp architectural bust darts creating radial stretch creases toward amethyst-inlaid silver butterfly frog clasps at the chest; accessorized with amethyst crystal ear cuffs and a silver filigree bracelet",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "oriental_jiangnan_teahouse",
+      "recipe": {
+        "inner_top_id": "nc_in_iridescent_violet_taffeta_qipao",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "nc_set_ivory_lace_feather_qipao",
+      "label": "民国名媛纯白蕾丝羽毛袖高定旗袍",
+      "group_id": "set_group_03",
+      "value": "1920s Shanghai socialite couture qipao crafted from intricate ivory corded guipure lace over a warm champagne-nude silk charmeuse lining, pearl-beaded mandarin collar and cap sleeves trimmed with airy white ostrich feathers, tightly darted waist accentuating the full bust projection; accessorized with a vintage diamond-and-pearl drop necklace",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "oriental_1930s_ballroom",
+      "recipe": {
+        "inner_top_id": "nc_in_ivory_lace_feather_qipao",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "nc_set_matte_lambskin_zip_qipao",
+      "label": "暗黑御姐哑光小羊皮拉链机能旗袍",
+      "group_id": "set_group_03",
+      "value": "edgy urban-oriental mini qipao tailored from supple second-skin matte-black lambskin leather, structured mandarin collar with a polished silver ring-zipper pulled halfway down the sternum to frame the deep cleavage shadow, contoured princess seams sculpting an extreme waist-to-hip curve; accessorized with silver hoop earrings and a leather choker",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "oriental_imperial_corridor",
+      "recipe": {
+        "inner_top_id": "nc_in_matte_lambskin_zip_qipao",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "nc_set_silver_acetate_satin_qipao",
+      "label": "流光银灰重磅醋酸缎斜开叉名媛旗袍",
+      "group_id": "set_group_03",
+      "value": "molten silver-grey heavyweight acetate satin evening qipao, minimal stand collar with a draped asymmetric keyhole neckline that follows the 3D upper-chest swell, mirror-like metallic satin sheen highlighting the bust apex and narrow ribcage, high diagonal front-side slit; accessorized with platinum diamond tassel earrings",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "oriental_jiangnan_teahouse",
+      "recipe": {
+        "inner_top_id": "nc_in_silver_acetate_satin_qipao",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "nc_set_sakura_organza_puff_qipao",
+      "label": "绯樱粉欧根纱泡袖桃心领纯欲旗袍",
+      "group_id": "set_group_03",
+      "value": "pure-desire pastel sakura-pink silk satin and sheer organza mini qipao, translucent puff sleeves and a sweetheart cutout window framing the upper bust fullness beneath a delicate pearl-buttoned mandarin collar, figure-hugging ruched bodice and high side slits with silver-thread cherry blossom embroidery; accessorized with pink tourmaline ear studs",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "oriental_jiangnan_teahouse",
+      "recipe": {
+        "inner_top_id": "nc_in_sakura_organza_puff_qipao",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "nc_set_imperial_purple_velvet_qipao",
+      "label": "帝王紫金丝天鹅绒宝石盘扣宮廷旗袍",
+      "group_id": "set_group_03",
+      "value": "opulent imperial deep-purple silk velvet qipao bordered with antique gold brocade piping, cabochon ruby and seed-pearl frog clasps straining subtly across the full chest contour, plush velvet sculpting a dramatic contrast between the illuminated bust curve and shadowed waist indentation; accessorized with gold hairpin tassels and ruby ear drops",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "oriental_imperial_corridor",
+      "recipe": {
+        "inner_top_id": "nc_in_imperial_purple_velvet_qipao",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "nc_set_tang_gold_brocade_hanfu",
+      "label": "盛唐织金抹胸大袖衫配齐胸襦裙",
+      "group_id": "set_group_08",
+      "value": "opulent Tang-dynasty inspired crimson-and-gold silk brocade high-waisted ruqun ensemble, structured embroidered silk moxiong bustier supporting and lifting the full bust hemispheres under a sheer ivory silk-gauze wide-sleeved outer robe, silk ribbon tied tightly directly beneath the underbust crease to accentuate chest projection; accessorized with a golden peony hair crown (buyao) and jadeite drop earrings",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "oriental_imperial_corridor",
+      "recipe": {
+        "inner_top_id": "nc_in_tang_gold_brocade_bustier",
+        "outerwear_id": "nc_ou_tang_gold_brocade_wide_sleeve",
+        "bottom_id": "nc_bo_chest_high_pleated_skirt",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "nc_set_dunhuang_celestial_dancer",
+      "label": "敦煌飞天流光轻纱露腰舞姬服",
+      "group_id": "set_group_08",
+      "value": "ethereal vermilion, teal, and gold-leaf printed silk-chiffon Dunhuang celestial dancer ensemble, intricately embroidered silk brocade sweetheart bandeau bodice supporting the bust with dangling golden bead tassels beneath the underbust, sheer flowing silk scarves and a low-rise draped skirt revealing a slender waist; accessorized with an ornate filigree gold tiara, jade waist pendants, and golden upper-arm cuffs",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "oriental_dunhuang_dunes",
+      "recipe": {
+        "inner_top_id": "nc_in_dunhuang_sheer_wrap_top",
+        "outerwear_id": null,
+        "bottom_id": "nc_bo_dunhuang_flowing_skirt",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "nc_set_ming_gold_jacket_mamianqun",
+      "label": "明制织金立领琵琶袖配马面裙",
+      "group_id": "set_group_08",
+      "value": "structured Ming-style standing-collar jacket in deep crimson silk with gold-woven cloud motifs, wide pipa sleeves and a fitted waist, paired with a pleated mamianqun skirt in layered dark red brocade, jade pendant and thin gold hairpin, heavy silk falling in crisp vertical folds",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "oriental_imperial_corridor",
+      "recipe": {
+        "inner_top_id": null,
+        "outerwear_id": "nc_ou_ming_gold_woven_jacket",
+        "bottom_id": "nc_bo_mamianqun_pleated_skirt",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    }
+  ]
+}

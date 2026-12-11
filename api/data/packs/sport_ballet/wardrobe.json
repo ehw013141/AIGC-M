@@ -1,0 +1,661 @@
+{
+  "schema_version": "2.0.0",
+  "categories": {
+    "inner_top": [
+      "衬衫",
+      "针织衫",
+      "连体衣",
+      "束腰短衫",
+      "吊带背心",
+      "卫衣T恤",
+      "运动内衣"
+    ],
+    "outerwear": [
+      "针织开衫",
+      "西装外套",
+      "围裙",
+      "皮夹克",
+      "风衣",
+      "牛仔外套",
+      "大衣"
+    ],
+    "bottom": [
+      "百褶裙",
+      "短裙",
+      "长裤",
+      "短裤",
+      "包臀裙",
+      "瑜伽裤",
+      "长裙"
+    ],
+    "hosiery": [
+      "及膝袜",
+      "短袜",
+      "渔网袜",
+      "大腿袜",
+      "丝袜",
+      "过膝袜"
+    ],
+    "footwear": [
+      "乐福单鞋",
+      "靴履",
+      "运动鞋",
+      "高跟鞋",
+      "凉拖鞋"
+    ],
+    "accessories": [
+      "颈饰",
+      "腕表",
+      "耳饰",
+      "头饰",
+      "眼镜",
+      "手饰"
+    ]
+  },
+  "slots": {
+    "inner_top": [
+      {
+        "id": "top_white_fit_tee",
+        "label": "纯白修身薄棉短袖T恤",
+        "category": "卫衣T恤",
+        "value": "fitted thin white cotton-jersey crew-neck t-shirt",
+        "peek": "clean white cotton crew neckline",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "regular",
+          "material": "cotton",
+          "hasStrap": false
+        }
+      },
+      {
+        "id": "top_sage_sports_bra",
+        "label": "鼠尾草绿高支撑运动Bra",
+        "category": "运动内衣",
+        "value": "sage-green high-compression scoop-neck athletic sports bra with a wide underbust support band",
+        "peek": "sage-green athletic scoop neckline",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "cropped",
+          "material": "stretch",
+          "hasStrap": true
+        }
+      },
+      {
+        "id": "top_dusty_blue_cotton_crew_bodysuit",
+        "label": "雾霾蓝棉质圆领短袖连体衣",
+        "category": "连体衣",
+        "value": "dusty-blue cotton-jersey bodysuit, crew neckline, short sleeves, fitted, snap closure",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "regular",
+          "material": "cotton",
+          "hasStrap": false
+        },
+        "peek": "dusty-blue cotton crew neckline"
+      },
+      {
+        "id": "top_burgundy_velvet_u_neck_bodysuit",
+        "label": "酒红色天鹅绒深U领芭蕾风连体衣",
+        "category": "连体衣",
+        "value": "burgundy velvet bodysuit, deep U-neckline, long sleeves, ballet-style high-cut leg, soft pile",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "deep",
+          "length": "regular",
+          "material": "velvet",
+          "hasStrap": false
+        },
+        "peek": "deep burgundy velvet U-neckline"
+      },
+      {
+        "id": "top_black_racerback_modal_tank",
+        "label": "纯黑工字挖肩美背修身莫代尔背心",
+        "category": "吊带背心",
+        "value": "jet-black modal tank top, racerback, cut-in shoulders, fitted through the body",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "modal",
+          "hasStrap": true
+        },
+        "peek": "black racerback strap"
+      },
+      {
+        "id": "top_cream_baby_tee",
+        "label": "奶油白正肩短款露脐 Baby Tee",
+        "category": "卫衣T恤",
+        "value": "cream cotton baby tee, cropped above the waist, regular set-in shoulders, short sleeves, snug fit",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "cropped",
+          "material": "cotton",
+          "hasStrap": false
+        },
+        "peek": "cream cropped baby-tee hem"
+      },
+      {
+        "id": "top_light_grey_double_zip_crop_hoodie",
+        "label": "浅灰色修身双头拉链短款连帽卫衣",
+        "category": "卫衣T恤",
+        "value": "light-grey fitted hoodie, double two-way front zipper, cropped hem, slim cut, drawstring hood",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "cropped",
+          "material": "fleece",
+          "hasStrap": false
+        },
+        "peek": "double-zip hood collar"
+      },
+      {
+        "id": "top_plain_crew_cotton_tee",
+        "label": "素色圆领纯棉打底T",
+        "category": "卫衣T恤",
+        "value": "heavyweight boxy cotton-jersey t-shirt, slightly dropped shoulder, wide ribbed crew neck, raw-edge hem, relaxed boxy fit",
+        "meta": {
+          "fit": "loose",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "regular",
+          "material": "cotton",
+          "hasStrap": false
+        },
+        "peek": "raw-edge heavyweight cotton crew neckline"
+      },
+      {
+        "id": "top_obsidian_u_neck_strappy_sports_bra",
+        "label": "曜石黑极简U领细肩带美背瑜伽Bra",
+        "category": "运动内衣",
+        "value": "obsidian-black sports bra, U-neckline, thin crossed back straps, low-support yoga fit, wide underbust band",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "cropped",
+          "material": "stretch",
+          "hasStrap": true
+        },
+        "peek": "obsidian thin crossed back straps"
+      },
+      {
+        "id": "top_cream_front_zip_high_support_bra",
+        "label": "奶白色前拉链高强度防震运动内衣",
+        "category": "运动内衣",
+        "value": "cream high-impact sports bra, front zipper closure, racerback, molded cups, wide elastic underband",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "cropped",
+          "material": "stretch",
+          "hasStrap": true
+        },
+        "peek": "cream front zipper pull"
+      },
+      {
+        "id": "top_oatmeal_cross_strap_ballet_bra",
+        "label": "燕麦灰胸前交叉绑带芭蕾风运动裹胸",
+        "category": "运动内衣",
+        "value": "oatmeal-grey ballet-style wrap sports bra, cross-front strap detail, bandeau silhouette, soft stretch",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "cropped",
+          "material": "stretch",
+          "hasStrap": true
+        },
+        "peek": "oatmeal cross-front strap wrap"
+      },
+      {
+        "id": "top_charcoal_racerback_longline_bra",
+        "label": "炭灰色工字背加长包裹运动背心Bra",
+        "category": "运动内衣",
+        "value": "charcoal longline sports bra, racerback, extended underbust coverage, scoop neckline, medium support",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": true
+        },
+        "peek": "charcoal racerback longline edge"
+      },
+      {
+        "id": "top_dusty_blue_halter_sports_vest",
+        "label": "雾霾蓝挂脖露肩一体式运动背心",
+        "category": "运动内衣",
+        "value": "dusty-blue one-piece athletic vest, halter neck, open shoulders, built-in shelf bra, fitted",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": true
+        },
+        "peek": "dusty-blue halter neck tie"
+      },
+      {
+        "id": "top_black_white_trim_tennis_bra",
+        "label": "经典黑底白边撞色复古网球运动Bra",
+        "category": "运动内衣",
+        "value": "black tennis sports bra, contrasting white piping trim, scoop neckline, racerback, medium support",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "cropped",
+          "material": "stretch",
+          "hasStrap": true
+        },
+        "peek": "black bra with white piping"
+      },
+      {
+        "id": "top_nude_pink_asymmetric_one_shoulder_bra",
+        "label": "裸粉色单肩斜领不对称剪裁瑜伽Bra",
+        "category": "运动内衣",
+        "value": "nude-pink yoga bra, asymmetric one-shoulder cut, diagonal neckline, single wide strap, low-support",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "cropped",
+          "material": "stretch",
+          "hasStrap": true
+        },
+        "peek": "nude single-shoulder diagonal strap"
+      },
+      {
+        "id": "sb_in_ballet_wrap_backless_bodysuit",
+        "label": "芭蕾风交叉绑带露背形体连体衣",
+        "category": "连体衣",
+        "value": "dusty-rose brushed nylon-spandex ballet wrap leotard with a deep scooped neckline and thin satin ribbon ties that crisscross snugly under the bust to cinch the ribcage, paired with a sheer chiffon wrap mini-skirt; accessorized with dainty pearl ear studs, a satin hair bow, and a delicate rose-gold collarbone chain",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "open",
+          "length": "regular",
+          "material": "silk",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "sb_in_half_zip_tennis_dress",
+        "label": "拉链半开修身网球连衣裙",
+        "category": "针织衫",
+        "value": "crisp ivory piqué-knit fitted athletic tennis mini dress with a front metal ring-zipper pulled halfway down to frame the upper chest contour, contoured princess seams hugging the bust and waist before flaring into a pleated micro-skirt; accessorized with a white visor cap, small gold hoop earrings, and a thin tennis bracelet",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "knit",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "sb_in_pilates_wrap_crop_top",
+        "label": "普拉提露腰交叉绑带长袖紧身衣配瑜伽短裤 · 连体衣",
+        "category": "连体衣",
+        "value": "a deep V-neck long-sleeve wrap crop top that cinches tightly beneath the underbust crease, ultra-soft matte fabric stretching tautly across the bust hemispheres",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "deep",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": false
+        }
+      }
+    ],
+    "outerwear": [
+      {
+        "id": "out_sage_gorpcore_shell",
+        "label": "浅灰绿都市山系防水冲锋衣外套",
+        "category": "风衣",
+        "value": "light-sage gorpcore shell jacket, water-resistant, taped seams, adjustable hood, zip front, chest pockets",
+        "meta": {
+          "thickness": "thin",
+          "length": "hip",
+          "closedNeckline": "collar",
+          "material": "nylon"
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "id": "bot_sage_yoga_leggings",
+        "label": "鼠尾草绿高腰提臀瑜伽裤",
+        "category": "瑜伽裤",
+        "value": "sage-green high-waisted seamless compression yoga leggings",
+        "meta": {
+          "kind": "leggings",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      },
+      {
+        "id": "bot_charcoal_ribbed_flare_leggings",
+        "label": "坑条微喇瑜伽裤",
+        "category": "瑜伽裤",
+        "value": "charcoal high-waisted ribbed-knit flared leggings, vertical rib texture, bootcut leg flaring from the knee, wide flat waistband",
+        "meta": {
+          "kind": "leggings",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      },
+      {
+        "id": "bot_black_seamless_cropped_leggings",
+        "label": "九分无缝无前缝瑜伽裤",
+        "category": "瑜伽裤",
+        "value": "black high-waisted seamless cropped leggings ending above the ankle, smooth continuous front with no front seam, four-way stretch",
+        "meta": {
+          "kind": "leggings",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      },
+      {
+        "id": "bot_black_straight_yoga_leggings",
+        "label": "高腰直筒瑜伽裤",
+        "category": "瑜伽裤",
+        "value": "black high-waisted straight-leg yoga leggings, matte four-way stretch, full-length straight cut, hidden side pocket",
+        "meta": {
+          "kind": "leggings",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      },
+      {
+        "id": "bot_cocoa_contour_lift_leggings",
+        "label": "包裹提臀高腰瑜伽裤",
+        "category": "瑜伽裤",
+        "value": "cocoa high-waisted contour leggings, wide tummy-control waistband, curved V-back yoke seam lifting the seat, matte stretch knit",
+        "meta": {
+          "kind": "leggings",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      },
+      {
+        "id": "bot_biker_shorts",
+        "label": "骑行短裤",
+        "category": "短裤",
+        "value": "high-waisted seamless biker shorts, matte four-way stretch, mid-thigh length, no front seam, wide flat waistband",
+        "meta": {
+          "kind": "shorts",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      },
+      {
+        "id": "bot_white_tennis_pleated_mini_skirt",
+        "label": "纯白网球风高腰迷你百褶短裙",
+        "value": "pure-white tennis-style high-waist pleated mini skirt, crisp knife pleats, built-in short lining",
+        "category": "百褶裙",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "cotton"
+        }
+      },
+      {
+        "id": "sb_bo_peach_compression_leggings",
+        "label": "交叉美背高支撑运动Bra与蜜桃瑜伽裤 · 瑜伽裤",
+        "category": "瑜伽裤",
+        "value": "high-waisted scrunch-bum yoga leggings, moisture-wicking matte-sheen fabric sculpting the waist-to-hip ratio",
+        "meta": {
+          "kind": "leggings",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      },
+      {
+        "id": "sb_bo_booty_shorts",
+        "label": "普拉提露腰交叉绑带长袖紧身衣配瑜伽短裤 · 短裤",
+        "category": "短裤",
+        "value": "high-waisted compression biker shorts, ultra-soft matte fabric framing a toned midriff",
+        "meta": {
+          "kind": "shorts",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      }
+    ],
+    "hosiery": [
+      {
+        "id": "hos_navy_crew_socks",
+        "label": "藏青色踝袜",
+        "category": "短袜",
+        "value": "navy blue opaque cotton blend crew socks, ribbed texture, ankle length",
+        "meta": {
+          "coverage": "ankle",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_no_show_liner_socks",
+        "label": "隐形船袜",
+        "category": "短袜",
+        "value": "low-cut no-show liner socks sitting below the ankle, smooth stretch cotton blend, seamless toe",
+        "meta": {
+          "coverage": "ankle",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_terry_sport_short_socks",
+        "label": "毛巾底运动短袜",
+        "category": "短袜",
+        "value": "grey combed-cotton athletic ankle socks with terry-loop cushioned sole and ribbed arch band",
+        "meta": {
+          "coverage": "ankle",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_striped_short_socks",
+        "label": "彩色横条纹短袜",
+        "category": "短袜",
+        "value": "cream cotton ankle socks with fine horizontal multicolor stripes and a plain ribbed cuff",
+        "meta": {
+          "coverage": "ankle",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_cotton_slouch_mid_calf",
+        "label": "棉质堆堆中筒袜",
+        "category": "及膝袜",
+        "value": "soft cotton-blend mid-calf socks with a slouchy scrunched shaft and loose ribbed cuff",
+        "meta": {
+          "coverage": "knee_high",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_striped_sport_crew",
+        "label": "条纹运动中筒袜",
+        "category": "及膝袜",
+        "value": "white athletic crew socks with three contrast stripes at the top cuff and cushioned footbed",
+        "meta": {
+          "coverage": "knee_high",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_terry_sport_otk",
+        "label": "毛圈运动过膝袜",
+        "category": "过膝袜",
+        "value": "heather-grey terry-loop cotton over-the-knee socks, sporty cushioned knit, ribbed top band",
+        "meta": {
+          "coverage": "thigh_high",
+          "denier": "opaque"
+        }
+      }
+    ],
+    "footwear": [
+      {
+        "id": "foot_aj1_low_bred_toe",
+        "label": "AJ1 Low 经典黑红脚趾",
+        "category": "运动鞋",
+        "value": "Air Jordan 1 Low sneakers in black, white, and crimson red leather Bred Toe color-blocking with white midsole",
+        "meta": {
+          "style": "sport"
+        }
+      },
+      {
+        "id": "foot_aj1_low_unc",
+        "label": "AJ1 Low 北卡蓝",
+        "category": "运动鞋",
+        "value": "Air Jordan 1 Low sneakers in crisp white and powder University Blue leather overlays with blue rubber outsole",
+        "meta": {
+          "style": "sport"
+        }
+      },
+      {
+        "id": "foot_white_chunky_sneakers",
+        "label": "白色厚底运动鞋",
+        "category": "运动鞋",
+        "value": "white leather chunky sneakers, thick platform sole, grey accents, lace-up",
+        "meta": {
+          "style": "sport"
+        }
+      },
+      {
+        "id": "foot_white_sneakers",
+        "label": "极简小白皮质板鞋",
+        "category": "运动鞋",
+        "value": "clean white low-top leather sneakers with faint everyday outsole wear",
+        "meta": {
+          "style": "sport"
+        }
+      },
+      {
+        "id": "foot_retro_runner_sneakers",
+        "label": "多色复古跑鞋",
+        "category": "运动鞋",
+        "value": "navy, cream and rust suede-and-mesh retro running sneakers, layered suede overlays, gum rubber outsole",
+        "meta": {
+          "style": "sport"
+        }
+      },
+      {
+        "id": "foot_salomon_xt6_trail",
+        "label": "户外越野跑鞋",
+        "category": "运动鞋",
+        "value": "Salomon XT-6 technical trail running shoes, mesh upper with welded TPU cage, quick-pull lacing, lugged rubber outsole",
+        "meta": {
+          "style": "sport"
+        }
+      }
+    ],
+    "accessories": [
+      {
+        "id": "acc_black_smart_sport_watch",
+        "label": "哑光黑智能运动表",
+        "category": "腕表",
+        "value": "matte black smart sport watch with resin case, silicone band and small rectangular screen",
+        "meta": {
+          "zone": "hand"
+        }
+      },
+      {
+        "id": "acc_washed_baseball_cap",
+        "label": "水洗软顶棒球帽",
+        "category": "头饰",
+        "value": "washed cotton soft-crown baseball cap with curved brim in faded navy twill, no logo",
+        "meta": {
+          "zone": "headwear"
+        }
+      },
+      {
+        "id": "acc_metal_claw_clip",
+        "label": "极简金属鲨鱼夹",
+        "category": "头饰",
+        "value": "minimalist matte metal claw hair clip with simple rounded jaw",
+        "meta": {
+          "zone": "headwear"
+        }
+      },
+      {
+        "id": "acc_black_silk_scrunchie_wrist",
+        "label": "手腕随手戴黑色真丝发圈",
+        "category": "手饰",
+        "value": "black glossy silk scrunchie worn on the wrist as gathered fabric",
+        "meta": {
+          "zone": "hand"
+        }
+      }
+    ]
+  },
+  "custom_outfits": [
+    {
+      "id": "outfit_preset_pilates_layered",
+      "label": "普拉提下课外穿",
+      "support_mode": "structured_lift",
+      "outerwear_state": "open",
+      "tuck_state": "auto",
+      "inner_top_id": "top_oatmeal_cross_strap_ballet_bra",
+      "outerwear_id": "out_sage_gorpcore_shell",
+      "bottom_id": "bot_black_seamless_cropped_leggings",
+      "hosiery_id": "hos_terry_sport_short_socks",
+      "footwear_id": "foot_white_chunky_sneakers",
+      "accessory_ids": [
+        "acc_black_smart_sport_watch",
+        "acc_metal_claw_clip"
+      ],
+      "created_at": "2026-12-08T00:00:00"
+    }
+  ]
+}

@@ -1,0 +1,803 @@
+{
+  "schema_version": "2.0.0",
+  "categories": {
+    "inner_top": [
+      "衬衫",
+      "针织衫",
+      "连体衣",
+      "束腰短衫",
+      "吊带背心",
+      "卫衣T恤",
+      "运动内衣"
+    ],
+    "outerwear": [
+      "针织开衫",
+      "西装外套",
+      "围裙",
+      "皮夹克",
+      "风衣",
+      "牛仔外套",
+      "大衣"
+    ],
+    "bottom": [
+      "百褶裙",
+      "短裙",
+      "长裤",
+      "短裤",
+      "包臀裙",
+      "瑜伽裤",
+      "长裙"
+    ],
+    "hosiery": [
+      "及膝袜",
+      "短袜",
+      "渔网袜",
+      "大腿袜",
+      "丝袜",
+      "过膝袜"
+    ],
+    "footwear": [
+      "乐福单鞋",
+      "靴履",
+      "运动鞋",
+      "高跟鞋",
+      "凉拖鞋"
+    ],
+    "accessories": [
+      "颈饰",
+      "腕表",
+      "耳饰",
+      "头饰",
+      "眼镜",
+      "手饰"
+    ]
+  },
+  "slots": {
+    "inner_top": [
+      {
+        "id": "top_champagne_bias_cut_silk_cami",
+        "label": "香槟金斜裁荡领醋酸真丝吊带",
+        "category": "吊带背心",
+        "value": "champagne silk-acetate camisole, bias-cut, draped cowl neckline, thin adjustable straps",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "deep",
+          "length": "regular",
+          "material": "silk",
+          "hasStrap": true
+        },
+        "peek": "champagne satin cowl drape"
+      },
+      {
+        "id": "hc_in_burgundy_velvet_mermaid_gown",
+        "label": "勃艮第酒红丝绒抹胸鱼尾礼服",
+        "category": "束腰短衫",
+        "value": "haute couture deep burgundy silk-velvet strapless mermaid evening gown with an architectural folded sweetheart bustier and internal corsetry, light-absorbing plush velvet creating deep midnight shadows in the underbust crease and soft rosy sheen along the bust curve, high thigh slit; accessorized with a cascading diamond rivière necklace, matching chandelier earrings, and sheer black opera-length mesh gloves",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "strapless",
+          "length": "regular",
+          "material": "silk_lace",
+          "hasStrap": true
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "hc_in_champagne_crystal_fringe_gown",
+        "label": "香槟金深V水钻流苏高定礼服",
+        "category": "连体衣",
+        "value": "glamorous champagne-gold silk-tulle evening gown encrusted with hand-sewn Swarovski crystal beads and delicate rhinestone fringe along a plunging V-neckline, structured illusion-mesh bodice supporting the bust while crystal strands catch warm specular highlights across the curves; accessorized with champagne diamond drop earrings and a delicate crystal bracelet",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "deep",
+          "length": "regular",
+          "material": "silk",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "hc_in_liquid_metallic_halter_gown",
+        "label": "挂脖露背垂坠感液态金属晚礼服",
+        "category": "连体衣",
+        "value": "molten silver-gold lamé silk halter-neck floor-length evening gown, deep draped neckline held by a braided metallic neck chain, ultra-fluid metallic fabric clinging to every contour of the bust and waist like liquid mercury; accessorized with sculptural gold statement earrings and a diamond cocktail ring",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "deep",
+          "length": "long",
+          "material": "silk",
+          "hasStrap": true
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "hc_in_black_velvet_boned_gown",
+        "label": "赫本风鱼骨抹胸黑丝绒礼服",
+        "category": "束腰短衫",
+        "value": "timeless jet-black heavy French velvet floor-length evening gown with a sculpted sweetheart corset bodice and a high side slit, stark visual contrast between the matte black velvet and luminous porcelain skin at the collarbone and upper chest; accessorized with a multi-strand Akoya pearl necklace with a diamond clasp and Sling Back Strass & Grosgrain heels",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "open",
+          "length": "long",
+          "material": "silk_lace",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "hc_in_sequined_bustier_slit_gown",
+        "label": "璀璨星河亮片抹胸开叉礼服",
+        "category": "束腰短衫",
+        "value": "midnight-navy micro-sequin fitted evening gown with a structured Bustier neckline and thigh-high side slit, thousands of tiny overlapping sequins reflecting ambient light to map the 3D curvature of the bust and hourglass waist; accessorized with sapphire-and-diamond drop earrings and a thin platinum bangle",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "hc_in_burgundy_draped_velvet_bodice",
+        "label": "酒红丝绒斜褶高开叉鸡尾酒裙配防水台T带高跟 · 连体衣",
+        "category": "连体衣",
+        "value": "burgundy stretch-velvet draped cocktail bodice with diagonal ruched folds wrapping the fitted bodycon silhouette, a dipped cowl neckline, soft light-absorbing velvet sheen along the bust",
+        "meta": {
+          "fit": "tight",
+          "thickness": "heavy",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "velvet",
+          "hasStrap": false
+        }
+      },
+      {
+        "id": "hc_in_black_jacquard_full_skirt_gown",
+        "label": "黑色暗纹提花赫本大摆茶歇礼服裙",
+        "category": "束腰短衫",
+        "value": "1950s couture black tonal-jacquard damask woven gown with a fitted off-shoulder internal-boned corset bodice cinched at the waist and flaring into an architectural full-circle umbrella skirt with deep pressed pleats, subtle tone-on-tone damask sheen shifting under light; accessorized with a single-strand freshwater pearl necklace and black patent French slingback stiletto heels",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "open",
+          "length": "regular",
+          "material": "silk_lace",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "hc_in_white_feather_lace_corset",
+        "label": "纯白蕾丝鱼骨胸衣",
+        "category": "束腰短衫",
+        "value": "a fitted lace corset and high-cut silk brief, fine boned structure and soft ivory ribbon ties",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "strapless",
+          "length": "cropped",
+          "material": "silk_lace",
+          "hasStrap": false
+        }
+      },
+      {
+        "id": "hc_in_black_gold_crystal_mesh_bustier",
+        "label": "黑金水钻网纱绑带高定秀场束胸 · 束腰短衫",
+        "category": "束腰短衫",
+        "value": "black sheer mesh bustier densely embroidered with gold crystals and fine beadwork, structured boning and thin satin straps, paired with matching high-waisted briefs, metallic gold trim and a small chain harness, dark mesh layering over warm skin tones",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "open",
+          "length": "regular",
+          "material": "silk",
+          "hasStrap": true
+        }
+      },
+      {
+        "id": "hc_in_rose_gold_satin_chain_train",
+        "label": "玫瑰金重磅丝缎链条拖尾天使装",
+        "category": "束腰短衫",
+        "value": "rose-gold heavy satin runway ensemble with a fitted corset bodice and long chain straps, draped cowl neckline and a sweeping train, fine crystal edging and metallic chain details, fabric falling in liquid folds with soft reflective highlights",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "silk",
+          "hasStrap": true
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "hc_in_glacier_crystal_fringe_corset",
+        "label": "冰川蓝水晶流苏透视鱼骨高定秀服",
+        "category": "束腰短衫",
+        "value": "glacier-blue corset with sheer mesh panels and cascading crystal fringe, fine boning and thin silver chains, high-cut brief and long trailing strands, cool blue beads catching light at every movement, layered translucent fabric creating depth",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "open",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "hc_in_crimson_velvet_high_cut_bodysuit",
+        "label": "绯红鸵鸟羽披肩与丝绒高叉秀场战袍 · 连体衣",
+        "category": "连体衣",
+        "value": "a black velvet high-cut bodysuit with fine boning, thin straps and a low back",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "heavy",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "velvet",
+          "hasStrap": true
+        }
+      },
+      {
+        "id": "hc_in_champagne_beaded_floral_runway",
+        "label": "香槟珠片透视刺绣花神维密秀服",
+        "category": "连体衣",
+        "value": "champagne sheer bodysuit with dense floral beadwork and sequin embroidery, fine boning and a high neckline, layered tulle and a small feathered headpiece, warm metallic beads catching soft backstage light, delicate fabric with visible stitch density",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "closed",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "hc_in_silver_wing_chainmail_cutout",
+        "label": "暗夜银翼金属链甲镂空高定秀场装",
+        "category": "连体衣",
+        "value": "silver chainmail cutout runway look with fine metal links and structured wire framing, layered over a matte black bodysuit, winged shoulder pieces and a narrow chain belt, cool metal surface with small hand-set crystals and articulated drape",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "hc_in_cannes_black_velvet_train",
+        "label": "戛纳深V重磅黑丝绒拖尾红毯礼服",
+        "category": "束腰短衫",
+        "value": "deep plunging black velvet gown with a fitted boned bodice and a long trailing skirt, soft silk lining and a low open back, thin crystal straps and a small diamond drop, heavy velvet folds absorbing warm event light",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "deep",
+          "length": "regular",
+          "material": "silk",
+          "hasStrap": true
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "hc_in_oscars_champagne_beaded_mermaid",
+        "label": "奥斯卡香槟金全手工钉珠鱼尾长裙",
+        "category": "连体衣",
+        "value": "champagne hand-beaded mermaid gown with dense crystal and pearl embroidery, fitted through the waist and hips before a flared hem, thin shoulder straps and a small satin clutch, warm metallic beadwork catching soft chandelier light",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "silk",
+          "hasStrap": true
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "hc_in_venice_emerald_bias_backless",
+        "label": "威尼斯翡翠绿斜裁重磅真丝露背礼服",
+        "category": "连体衣",
+        "value": "emerald-green bias-cut silk gown with a plunging open back and a long fluid train, fine rolled edges and thin crossing straps, heavy silk falling in a narrow column, small emerald drop earrings, fabric moving with a soft liquid weight",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "deep",
+          "length": "regular",
+          "material": "silk",
+          "hasStrap": true
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "hc_in_met_gala_liquid_gold_pleats",
+        "label": "Met Gala 雕塑感液态金褶皱高定礼服",
+        "category": "束腰短衫",
+        "value": "sculptural liquid-gold pleated gown with sharp architectural folds and a fitted internal corset, high metallic collar and a sweeping structured train, gold lamé with fine horizontal pleats, small sculpted ear cuffs, rigid fabric holding bold volume",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "hc_in_inkwash_organza_gala_gown",
+        "label": "新中式青墨渲染真丝欧根纱红毯大摆裙",
+        "category": "连体衣",
+        "value": "ink-wash silk organza gala gown in layered blue-black gradients, fitted inner bodice and a wide floating skirt, fine hand-painted brush texture and a narrow stand collar, small jade earrings, sheer organza moving in soft layered transparency",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "open",
+          "length": "regular",
+          "material": "silk",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "hc_in_scarlet_satin_bow_gown",
+        "label": "绯红缎面建筑感蝴蝶结抹胸红毯长裙",
+        "category": "连体衣",
+        "value": "scarlet duchesse satin gown with a fitted strapless bodice and a large architectural bow at the waist, full floor-length skirt with deep folds, hidden boning and a small train, satin surface holding crisp shape and soft sheen",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "strapless",
+          "length": "long",
+          "material": "silk",
+          "hasStrap": true
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "hc_in_midnight_starlight_high_slit",
+        "label": "暗夜星钻透视鱼骨高开叉颁奖礼服",
+        "category": "束腰短衫",
+        "value": "midnight sheer-boned gown with dense starlight crystals across the bodice and a high thigh slit, fine internal boning and thin straps, layered tulle and a small trailing hem, dark beadwork catching cool flash light",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "open",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": true
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      }
+    ],
+    "outerwear": [
+      {
+        "id": "out_black_white_boucle_gold_button_cardigan",
+        "label": "黑白小香风金扣短款粗花呢针织开衫",
+        "category": "针织开衫",
+        "value": "black-and-white boucle tweed knit cardigan, gold-tone buttons, cropped boxy fit, round neckline",
+        "meta": {
+          "thickness": "medium",
+          "length": "cropped",
+          "closedNeckline": "collar",
+          "material": "tweed"
+        }
+      },
+      {
+        "id": "out_cream_collarless_cinched_crop_blazer",
+        "label": "奶白色收腰短款无领小香风西装",
+        "category": "西装外套",
+        "value": "cream boucle tweed cropped blazer, collarless round neckline, cinched waist, hook-and-eye front",
+        "meta": {
+          "thickness": "medium",
+          "length": "cropped",
+          "closedNeckline": "high_closed",
+          "material": "tweed"
+        }
+      },
+      {
+        "id": "out_ivory_belted_flare_trench",
+        "label": "象牙白单排扣系带裙摆式修身风衣",
+        "category": "风衣",
+        "value": "ivory single-breasted trench coat, self-tie waist belt, flare skirt hem, notch lapels, mid-calf length",
+        "meta": {
+          "thickness": "medium",
+          "length": "long",
+          "closedNeckline": "v_lapel",
+          "material": "gabardine"
+        }
+      },
+      {
+        "id": "out_black_robe_cashmere_long_coat",
+        "label": "极简纯黑高领可立领系带浴袍式羊绒长大衣",
+        "category": "大衣",
+        "value": "jet-black cashmere robe coat, self-tie belt, stand collar that can fold up, long length, wrap front",
+        "meta": {
+          "thickness": "heavy",
+          "length": "long",
+          "closedNeckline": "high_closed",
+          "material": "cashmere"
+        }
+      },
+      {
+        "id": "hc_ou_crimson_ostrich_feather_cape",
+        "label": "绯红鸵鸟羽披肩与丝绒高叉秀场战袍 · 大衣",
+        "category": "大衣",
+        "value": "crimson ostrich-feather cape with dense layered plumes and soft barb texture, feather volume framing the shoulders and falling in a soft arc",
+        "meta": {
+          "thickness": "medium",
+          "length": "hip",
+          "closedNeckline": "collar",
+          "material": "stretch"
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "id": "bot_champagne_silk_midi",
+        "label": "香槟白高开叉斜裁真丝中长裙",
+        "category": "长裙",
+        "value": "high-waisted pearl-champagne bias-cut silk satin midi skirt with a thigh-high side slit",
+        "meta": {
+          "kind": "midi_skirt",
+          "waistRise": "high",
+          "hasSlit": true,
+          "material": "silk"
+        }
+      },
+      {
+        "id": "bot_black_slit_long",
+        "label": "纯黑高腰侧开叉垂感长裙",
+        "category": "长裙",
+        "value": "high-waisted jet-black fluid crepe maxi skirt with a high side slit",
+        "meta": {
+          "kind": "long_skirt",
+          "waistRise": "high",
+          "hasSlit": true,
+          "material": "crepe"
+        }
+      },
+      {
+        "id": "hc_bo_burgundy_velvet_slit_midi",
+        "label": "酒红丝绒斜褶高开叉鸡尾酒裙配防水台T带高跟 · 长裙",
+        "category": "长裙",
+        "value": "burgundy stretch-velvet draped cocktail midi skirt with a high front slit, diagonal ruched folds",
+        "meta": {
+          "kind": "midi_skirt",
+          "waistRise": "mid",
+          "hasSlit": true,
+          "material": "velvet"
+        }
+      }
+    ],
+    "hosiery": [
+      {
+        "id": "hos_no_show_liner_socks",
+        "label": "隐形船袜",
+        "category": "短袜",
+        "value": "low-cut no-show liner socks sitting below the ankle, smooth stretch cotton blend, seamless toe",
+        "meta": {
+          "coverage": "ankle",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_nude_sheer_pantyhose",
+        "label": "自然肤色肉丝",
+        "category": "丝袜",
+        "value": "sheer natural skin-tone pantyhose, warm beige, matte 15-denier, transparent bare-leg effect",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_polka_dot_sheer",
+        "label": "法式波点丝袜",
+        "category": "丝袜",
+        "value": "sheer black nylon tights scattered with small opaque polka dots, matte finish",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_back_seam_sheer",
+        "label": "背线竖缝丝袜",
+        "category": "丝袜",
+        "value": "sheer black tights with a single matte vertical back seam running down each leg",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
+      }
+    ],
+    "footwear": [
+      {
+        "id": "foot_pointed_pumps",
+        "label": "裸色尖头高跟鞋",
+        "category": "高跟鞋",
+        "value": "nude patent pointed-toe pumps, slim stiletto heel, low-cut vamp",
+        "meta": {
+          "style": "formal"
+        }
+      },
+      {
+        "id": "foot_black_stiletto",
+        "label": "黑色漆皮尖头细高跟",
+        "category": "高跟鞋",
+        "value": "glossy black patent-leather pointed-toe stiletto pumps",
+        "meta": {
+          "style": "formal"
+        }
+      },
+      {
+        "id": "foot_strappy_sandals",
+        "label": "极简细带高跟凉鞋",
+        "category": "凉拖鞋",
+        "value": "minimalist slim-strap heeled sandals",
+        "meta": {
+          "style": "casual_chic"
+        }
+      },
+      {
+        "id": "foot_slingback_pumps",
+        "label": "后空细跟单鞋",
+        "category": "高跟鞋",
+        "value": "cream smooth leather slingback pumps, almond toe, elastic slingback strap with small buckle, 6cm curved heel",
+        "meta": {
+          "style": "formal"
+        }
+      },
+      {
+        "id": "foot_block_mary_jane_heels",
+        "label": "粗跟玛丽珍高跟",
+        "category": "高跟鞋",
+        "value": "black matte leather Mary Jane pumps, rounded toe, single instep strap with side buckle, 6cm block heel",
+        "meta": {
+          "style": "preppy"
+        }
+      },
+      {
+        "id": "foot_silver_strappy_stiletto_pumps",
+        "label": "银色极简细带尖头细高跟",
+        "value": "fine metallic silver leather pointed-toe pumps, slim 9cm stiletto heel, slender ankle strap",
+        "category": "高跟鞋",
+        "meta": {
+          "style": "formal"
+        }
+      },
+      {
+        "id": "hc_fo_platform_t_strap_heel",
+        "label": "酒红丝绒斜褶高开叉鸡尾酒裙配防水台T带高跟 · 高跟鞋",
+        "category": "高跟鞋",
+        "value": "black platform stiletto T-strap evening sandals",
+        "meta": {
+          "style": "formal"
+        }
+      }
+    ],
+    "accessories": [
+      {
+        "id": "acc_gold_hoop_earrings",
+        "label": "金色耳环",
+        "category": "耳饰",
+        "value": "small gold tone hoop earrings with tiny pearl drop detail",
+        "meta": {
+          "zone": "ear"
+        }
+      },
+      {
+        "id": "acc_pearl_drops",
+        "label": "水滴珍珠耳坠",
+        "category": "耳饰",
+        "value": "delicate teardrop pearl drop earrings",
+        "meta": {
+          "zone": "ear"
+        }
+      },
+      {
+        "id": "acc_gold_collarbone_chain",
+        "label": "18K金微钻锁骨链",
+        "category": "颈饰",
+        "value": "dainty 18k gold collarbone chain with a tiny diamond pendant",
+        "meta": {
+          "zone": "neck"
+        }
+      },
+      {
+        "id": "acc_gold_bracelet_rings",
+        "label": "纤细金手链与叠戴细戒",
+        "category": "手饰",
+        "value": "delicate gold chain bracelet and stacked thin gold rings",
+        "meta": {
+          "zone": "hand"
+        }
+      },
+      {
+        "id": "acc_pearl_necklace",
+        "label": "珍珠颈链",
+        "category": "颈饰",
+        "value": "single strand of 4mm freshwater pearls with a matte gold-tone clasp at the nape",
+        "meta": {
+          "zone": "neck"
+        }
+      },
+      {
+        "id": "acc_silk_neck_scarf",
+        "label": "复古真丝系脖小方巾",
+        "category": "颈饰",
+        "value": "vintage silk neck scarf tied in a small knot in muted olive and cream foulard print, lightweight twill",
+        "meta": {
+          "zone": "neck"
+        }
+      },
+      {
+        "id": "acc_rosegold_milanese_watch",
+        "label": "玫瑰金米兰尼斯表",
+        "category": "腕表",
+        "value": "rose gold Milanese mesh loop watch with minimalist round dial and magnetic clasp",
+        "meta": {
+          "zone": "hand"
+        }
+      },
+      {
+        "id": "acc_twotone_datejust_watch",
+        "label": "间金大表盘日志风表",
+        "category": "腕表",
+        "value": "two-tone gold and silver bracelet watch with large round dial, date window and fluted bezel",
+        "meta": {
+          "zone": "hand"
+        }
+      },
+      {
+        "id": "acc_mop_chain_watch",
+        "label": "珍珠母贝细链腕表",
+        "category": "腕表",
+        "value": "mother-of-pearl round dial watch on a slim rose gold chain-link band with small gold dot markers",
+        "meta": {
+          "zone": "hand"
+        }
+      },
+      {
+        "id": "acc_gold_twist_knot_stud",
+        "label": "复古金扭结耳钉",
+        "category": "耳饰",
+        "value": "vintage gold-tone twisted knot stud earrings in a small sculptural shape",
+        "meta": {
+          "zone": "ear"
+        }
+      },
+      {
+        "id": "acc_pearl_round_stud",
+        "label": "单颗正圆珍珠耳钉",
+        "category": "耳饰",
+        "value": "single round freshwater pearl stud earrings on tiny gold posts",
+        "meta": {
+          "zone": "ear"
+        }
+      },
+      {
+        "id": "acc_brown_aviator_sunglasses",
+        "label": "茶色渐变飞行员墨镜",
+        "category": "眼镜",
+        "value": "brown gradient aviator sunglasses with thin gold metal double bridge",
+        "meta": {
+          "zone": "eyewear"
+        }
+      },
+      {
+        "id": "acc_seed_pearl_bracelet",
+        "label": "小米珠珍珠细手链",
+        "category": "手饰",
+        "value": "delicate seed pearl bracelet with tiny 3mm pearls on a fine wire chain",
+        "meta": {
+          "zone": "hand"
+        }
+      },
+      {
+        "id": "acc_gold_hammered_cuff",
+        "label": "复古金肌理宽手镯",
+        "category": "手饰",
+        "value": "vintage hammered-texture wide gold cuff bracelet with brushed matte surface",
+        "meta": {
+          "zone": "hand"
+        }
+      },
+      {
+        "id": "hc_ac_feather_angel_wings",
+        "label": "纯白真羽天使巨翼",
+        "category": "颈饰",
+        "value": "white real-feather angel wings with layered goose feathers and individually shaped barb texture, feather edges catching cool runway light",
+        "meta": {
+          "zone": "neck"
+        }
+      }
+    ]
+  },
+  "custom_outfits": []
+}

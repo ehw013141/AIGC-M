@@ -1,0 +1,40 @@
+{
+  "schema_version": "2.0.0",
+  "groups": [
+    {
+      "id": "scene_group_08",
+      "label": "🎾 现代艺术与运动美学空间 (Editorial Gallery & Athletic Spaces)",
+      "category": "运动形体"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "sport_ballet_studio",
+      "label": "阳光镜面芭蕾普拉提形体房 (Sunlit Mirrored Ballet & Pilates Studio)",
+      "value": "airy modern ballet and reformer pilates studio, pale maple sprung wood flooring, full-wall mirror and smooth wooden ballet barre, tall industrial loft windows flooding the room with soft diffused natural daylight",
+      "group_id": "scene_group_08",
+      "main": true
+    },
+    {
+      "id": "sport_tennis_court",
+      "label": "加州阳光复古绿网球场 (California Sunlit Green Tennis Court)",
+      "value": "classic emerald-green and terracotta outdoor tennis court with crisp white boundary lines, chain-link court fence and palm trees in soft background focus, bathed in warm California late-afternoon sunlight",
+      "group_id": "scene_group_08",
+      "main": true
+    },
+    {
+      "id": "sport_brutalist_gallery",
+      "label": "安藤忠雄风清水混凝土光影美术馆 (Brutalist Concrete Light-Slit Gallery)",
+      "value": "minimalist architectural art gallery with smooth fair-faced concrete walls (Tadao Ando style), a dramatic diagonal skylight slicing a crisp geometric beam of natural sunlight across the quiet space",
+      "group_id": "scene_group_08",
+      "main": true
+    },
+    {
+      "id": "sport_glass_conservatory",
+      "label": "迷雾维多利亚玻璃温室植物园 (Misty Victorian Glass Conservatory)",
+      "value": "historic wrought-iron Victorian glasshouse conservatory overgrown with lush giant tropical ferns and white orchids, humid mist diffusing afternoon sunlight into a soft, dreamy luminous haze",
+      "group_id": "scene_group_08",
+      "main": true
+    }
+  ]
+}
