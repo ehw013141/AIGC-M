@@ -8,6 +8,7 @@ import type {
   WardrobeSlotKey,
 } from "../prompt/builders/photography/wardrobe"
 import type { WardrobeColorOverrides } from "../prompt/builders/photography/colorDye"
+import { CAMERA_DIRECTION_OPTIONS } from "../config/studioOptions"
 
 /* ==========================================================================
  * 归档（.json / .png）复现辅助函数（纯 TS，接收依赖参数）
@@ -326,4 +327,28 @@ export const applyModularWardrobeReplay = (
   target.footwear = replay.footwear
   target.accessories = replay.accessories
   target.color_overrides = replay.color_overrides
+}
+
+const DEFAULT_CAMERA_DIRECTION = "Three-Quarter"
+const KNOWN_CAMERA_DIRECTIONS = new Set(CAMERA_DIRECTION_OPTIONS.map(o => o.value))
+
+/**
+ * 归档写入：合法五档原样写入；缺省/非法值回落安全默认 Three-Quarter，
+ * 保证旧档 schema 与还原路径继续可用。
+ */
+export const serializeCameraDirectionForArchive = (value: unknown): string => {
+  const raw = String(value ?? "").trim()
+  return KNOWN_CAMERA_DIRECTIONS.has(raw) ? raw : DEFAULT_CAMERA_DIRECTION
+}
+
+/**
+ * 归档还原：优先 state_snapshot.camera_direction，其次 metadata.camera_direction，
+ * 仅接受合法五档。旧档缺字段或值非法时返回 null，由调用方保留既有默认（不改变 v1 语义）。
+ */
+export const resolveArchiveCameraDirection = (
+  snapshot?: Record<string, any> | null,
+  metadata?: Record<string, any> | null
+): string | null => {
+  const raw = String(snapshot?.camera_direction || metadata?.camera_direction || "").trim()
+  return KNOWN_CAMERA_DIRECTIONS.has(raw) ? raw : null
 }

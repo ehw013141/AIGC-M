@@ -3,6 +3,7 @@ import type {
   WardrobeCatalog,
 } from "../prompt/builders/photography/wardrobe"
 import { EXPRESSION_OPTIONS } from "../config/studioOptions"
+import { resolveViewTier, isStrongFrontPoseText } from "../prompt/builders/photography/viewVisibility"
 
 /* ==========================================================================
  * 全域上下文感知智能随机灵感（纯 TS，依赖由调用方注入）
@@ -536,11 +537,21 @@ export const randomizeVisualCombo = (deps: SmartRandomizerDeps): void => {
   }
 
   if (
-    pLower.includes("45-degree") ||
-    pLower.includes("three-quarter") ||
     pLower.includes("over her shoulder") ||
-    pLower.includes("over-shoulder")
+    pLower.includes("over-shoulder") ||
+    pLower.includes("over one shoulder") ||
+    pLower.includes("glance back")
   ) {
+    // 回眸优先于纯背：避免「from behind + glancing back」被误判为完全背影
+    formState.camera_direction = "Over-Shoulder"
+  } else if (
+    pLower.includes("from behind") ||
+    pLower.includes("back-facing") ||
+    pLower.includes("back squared") ||
+    pLower.includes("back to the camera")
+  ) {
+    formState.camera_direction = "Back-Facing"
+  } else if (pLower.includes("45-degree") || pLower.includes("three-quarter")) {
     formState.camera_direction = "Three-Quarter"
   } else if (pLower.includes("90-degree") || pLower.includes("side-profile")) {
     formState.camera_direction = "Side-Profile"
@@ -551,21 +562,47 @@ export const randomizeVisualCombo = (deps: SmartRandomizerDeps): void => {
     formState.camera_direction = "Front-Facing"
   } else {
     formState.camera_direction = pickRandomDifferent(
-      ["Three-Quarter", "Front-Facing", "Side-Profile"],
+      ["Three-Quarter", "Front-Facing", "Side-Profile", "Over-Shoulder", "Back-Facing"],
       formState.camera_direction
     )
+  }
+
+  // 按当前/随机后的方向收敛：Back 过滤强正面手势姿态，Over 优先回眸/侧身/通用姿态
+  const chosenTier = resolveViewTier(formState.camera_direction)
+  const isStrongFrontPose = isStrongFrontPoseText
+  if (chosenTier === "pure_back" && isStrongFrontPose(formState.pose || "")) {
+    const backPoses = deps.allPoseOpts.filter(v => !isStrongFrontPose(v))
+    if (backPoses.length > 0) {
+      formState.pose = pickRandomDifferent(backPoses, formState.pose)
+    }
+  } else if (chosenTier === "over_shoulder" && !isStrongFrontPose(formState.pose || "")) {
+    const overPreferred = compatiblePoses.filter(v =>
+      /over\s+(?:one|her|the)\s+shoulder|over[-\s]shoulder|glance\s+back|side[-\s]profile|90-degree|three-quarter/i.test(
+        v
+      )
+    )
+    if (overPreferred.length > 0 && !overPreferred.includes(formState.pose)) {
+      formState.pose = pickRandomDifferent(overPreferred, formState.pose)
+    }
   }
 
   // Step 5.5: 按当前妆容与朝向智能联动自然微表情
   const isMoodyMakeup = /\b(tear-stained|crying|soft gothic)\b/i.test(formState.makeup || "")
   if (isMoodyMakeup) {
     formState.expression = ""
+  } else if (chosenTier === "pure_back") {
+    // 纯背影无面部可见，不叠加正面表情，避免无意义正脸情绪冲突
+    formState.expression = ""
   } else {
     const exprPool = EXPRESSION_OPTIONS.map(e => e.value).filter(Boolean)
-    const compatibleExprs =
-      formState.camera_direction === "Side-Profile"
-        ? exprPool.filter(v => /\b(off-camera|away from the lens|neutral|smile)\b/i.test(v))
-        : exprPool
+    let compatibleExprs = exprPool
+    if (formState.camera_direction === "Side-Profile") {
+      compatibleExprs = exprPool.filter(v => /\b(off-camera|away from the lens|neutral|smile)\b/i.test(v))
+    } else if (chosenTier === "over_shoulder") {
+      compatibleExprs = exprPool.filter(v =>
+        /\b(off-camera|away from the lens|glance|over the shoulder|neutral|smile)\b/i.test(v)
+      )
+    }
     formState.expression = pickRandomDifferent(
       compatibleExprs.length > 0 ? compatibleExprs : exprPool,
       formState.expression

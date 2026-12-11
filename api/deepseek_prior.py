@@ -51,6 +51,7 @@ class WardrobeArbitrateRequest(BaseModel):
     scene: str = ""
     lighting: str = ""
     expression: str = ""
+    camera_direction: Optional[str] = None
 
 
 SYSTEM_PROMPT = """You are a deterministic 3D Cloth-Simulation, Occlusion-Culling, and Photographic-Physics Arbitrator for an adult fashion & editorial portrait rendering pipeline.
@@ -100,6 +101,21 @@ Return ONLY a valid JSON object matching this exact structure:
   "pose_prose": "Concise English body-posture description only (do NOT repeat scene/location/time-of-day details, and do NOT inject exaggerated anatomical deformation phrases like 'deep hourglass waist indentation' or 'bust apex to hip tension'—describe natural limb placement and weight shift only; preserve specific handheld props and geometry verbatim such as 'iPhone 16 Pro smartphone inside a slim matte off-white protective case' or 'takeaway iced coffee cup'; if `expression` is non-empty, omit all facial expression and eye-gaze direction words so Paragraph 1 controls expression exclusively).",
   "physics_notes_zh": ["最多2条简短中文物理裁决说明"]
 }"""
+
+# 方向感知说明：仅当请求显式携带 camera_direction 时动态拼接进 system prompt，
+# 缺省时完全保持旧系统提示词不变（旧客户端行为零影响）。
+CAMERA_DIRECTION_PROMPT_SECTION = """### CAMERA DIRECTION AWARENESS (apply ONLY when `camera_direction` is present in the input)
+The input may include an optional `camera_direction` field describing how the camera views the subject. Use it to constrain which garment surfaces are physically visible and NEVER describe surfaces hidden by the body. When the field is absent, ignore this section entirely (legacy behavior unchanged).
+- **Back-Facing** (pure back view): Describe ONLY garment structure visible on the back and sides — back neckline / open-back cutouts, rear zippers, ties, laces, seams, skirt hem and rear drape, legs, and footwear heels. Treat the front chest, cleavage, face, and eye-gaze as fully hidden: NEVER invent frontal facial expressions, forward gaze, or front-bust detail. Apply the same rule to `pose_prose`.
+- **Over-Shoulder** (torso mostly turned to the camera's back side with an over-the-shoulder glimpse): Treat the torso's back side as dominant; include only rear/side garment occlusion, shoulder-blade and upper-back fabric behavior, and a partial side profile of the cheek/jaw. NEVER describe the full front chest or a full frontal expression."""
+
+
+def build_system_prompt(camera_direction: Optional[str] = None) -> str:
+    """按需拼接方向感知说明：无 camera_direction 时返回原 SYSTEM_PROMPT。"""
+    dir_text = (camera_direction or "").strip()
+    if not dir_text:
+        return SYSTEM_PROMPT
+    return f"{SYSTEM_PROMPT}\n\n{CAMERA_DIRECTION_PROMPT_SECTION}"
 
 # ==================== Python 后置防和谐与反 AI 套话审计门禁 ====================
 REFUSAL_PATTERNS = [
@@ -322,6 +338,7 @@ async def arbitrate_wardrobe_prior(
         }
 
     user_payload = req.model_dump(exclude_none=True)
+    # camera_direction 仅在请求显式携带时进入上下文（exclude_none 保证缺省不改变旧客户端行为）
     # 闭合外套前置裁切：不向模型暴露被遮挡内搭的完整 value，仅传 peek 领口提示，从源头杜绝扩散泄漏
     if req.outerwear and req.outerwear_state == "closed" and req.inner_top and "inner_top" in user_payload:
         out_neck = str((req.outerwear.meta or {}).get("closedNeckline") or "")
@@ -347,7 +364,7 @@ async def arbitrate_wardrobe_prior(
         "max_tokens": 900,
         "response_format": {"type": "json_object"},
         "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": build_system_prompt(req.camera_direction)},
             {
                 "role": "user",
                 "content": (

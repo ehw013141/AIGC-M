@@ -28,12 +28,15 @@ import {
   humanizePoseForFriendSnapshot,
   lintLightingForDiegeticSources,
   buildSeedreamEyeAndSkinCue,
+  buildSeedreamBackSkinCue,
   buildSeedreamMaterialCue,
   isClosedChestGarment,
   stripPoseExpressionClauses,
   type CaptureMode,
   type RealismMode,
 } from "./engine"
+
+import { resolveViewTier, detectPoseFacing, stripFrontFacingViewClauses } from "./viewVisibility"
 
 import {
   compileModularWardrobe,
@@ -44,6 +47,22 @@ import {
   compileEnvironmentalTraces,
   normalizeEnvironmentalTraces,
 } from "./traces"
+
+// 鞋履语境的「露背词 + 鞋型」不构成露背（真实目录项如 foot_pointed_mules 的 "backless closed toe"）
+const FOOTWEAR_BACK_CONTEXT_RE =
+  /\b(?:open[-\s]?back|backless|low[-\s]?back|bare[-\s]?back)\s+(?:loafer|loafers|mule|mules|heel|heels|heeled|flat|flats|slide|slides|clog|clogs|shoe|shoes|sneaker|sneakers|sandal|sandals|slingback|slingbacks|pump|pumps|boot|boots|stiletto|stilettos|closed[-\s]?toe|open[-\s]?toe|peep[-\s]?toe)\b/gi
+
+// 鞋履/丝袜/配饰/下装整句：modular attire_prose 的露背取源必须先剔除这些桶
+const NON_UPPER_ATTIRE_SENTENCE_RE =
+  /(^|[.!?]\s+)(?:Finished with|Her legs are styled in|Accessorized with|Paired with|Tucked casually into|Tucked cleanly into|Falling naturally over|Below the bare midriff, she wears|A narrow edge of her|The top meets the waistband of her)[^.!?]*[.!?]/gi
+
+/** 露背取源：剔除鞋履/下身句子 → 剥离鞋履语境露背词 → 小写。preset 与 prior 路径共用。 */
+function buildBackExposureText(text: string): string {
+  return String(text || "")
+    .replace(NON_UPPER_ATTIRE_SENTENCE_RE, "$1")
+    .replace(FOOTWEAR_BACK_CONTEXT_RE, " ")
+    .toLowerCase()
+}
 
 export const photographyBuilder = {
   id: "photography",
@@ -67,7 +86,7 @@ export const photographyBuilder = {
     const expression = f("expression", "")
     const isCryingMakeup = /\b(tear-stained|crying|heartbreaking)\b/i.test(rawMakeup)
     const isSmilingExpr = /\b(smile|laugh|amusement|playful|dimple)\b/i.test(expression)
-    const effectiveExpression = isCryingMakeup && isSmilingExpr ? "" : expression
+    let effectiveExpression = isCryingMakeup && isSmilingExpr ? "" : expression
     const unlockHairstyle = Boolean((ctx.form as any)?.unlock_hairstyle)
     let bodyType = f("body_type", "")
     let cupSize = f("cup_size", "")
@@ -139,6 +158,29 @@ export const photographyBuilder = {
       cameraHeight = "Low-Angle"
     }
 
+    // 方案 A：camera_direction 为最高硬约束，收敛为编译期视野层级；仅用于文本约束，绝不回写表单。
+    const viewTier = resolveViewTier(cameraDirection)
+    const isPureBack = viewTier === "pure_back"
+    const poseFacing = detectPoseFacing(pose)
+    if (isPureBack) {
+      // 纯背影：面部不可见，表情不参与编译
+      effectiveExpression = ""
+    } else if (viewTier === "side") {
+      // 侧脸视角：抑制正面双眼/眼神接触/直视镜头描述，保留侧脸轮廓与 smile
+      effectiveExpression = effectiveExpression
+        .replace(/\b(?:both|her)\s+eyes?\b/gi, "one eye")
+        .replace(/\beye[-\s]?contact\b/gi, "")
+        .replace(/\b(?:direct|directly|straight)\s+(?:gaze|looking)\b/gi, "a soft gaze")
+        .replace(
+          /\b(?:looking|gazing|glancing|staring)\s+(?:directly\s+|straight\s+)?(?:at|toward|into)\s+the\s+(?:camera|lens)\b/gi,
+          "gazing off to the side"
+        )
+        .replace(/\btoward\s+the\s+(?:camera|lens)\b/gi, "off to the side")
+        .replace(/\s{2,}/g, " ")
+        .replace(/\s+([,.])/g, "$1")
+        .trim()
+    }
+
     const identity = f("character_identity", "a young East Asian woman").replace(
       /^an\s+east asian female model$/i,
       "a young East Asian woman"
@@ -149,7 +191,8 @@ export const photographyBuilder = {
       captureMode,
       phoneSpec.shortName,
       shotType,
-      isNonEmpty(effectiveExpression)
+      isNonEmpty(effectiveExpression),
+      cameraDirection
     )
 
     const footwearMode = getFootwearMode(shotType)
@@ -313,9 +356,11 @@ export const photographyBuilder = {
       ? "Strictly preserve the exact facial identity and bone structure of the person in the reference image (allowing her hairstyle to adapt naturally to the scene, wind, or styling)"
       : "Strictly preserve the exact facial identity, features, and hairstyle of the person in the reference image"
     const refLockSentence = ctx.hasImages
-      ? isNonEmpty(effectiveExpression)
-        ? `${refBaseLock}, while freely animating her facial expression away from the reference photo's neutral face and reshaping the entire body below the neck to match the physique described below.`
-        : `${refBaseLock}, while reshaping the entire body below the neck to match the physique described below.`
+      ? isPureBack
+        ? `Strictly preserve the exact physique, body proportions, and build of the person in the reference image, as her back is squared to the camera and her face is naturally turned away.`
+        : isNonEmpty(effectiveExpression)
+          ? `${refBaseLock}, while freely animating her facial expression away from the reference photo's neutral face and reshaping the entire body below the neck to match the physique described below.`
+          : `${refBaseLock}, while reshaping the entire body below the neck to match the physique described below.`
       : ""
     const expressionSentence = isNonEmpty(effectiveExpression)
       ? `Facial Expression: ${effectiveExpression}.`
@@ -326,7 +371,7 @@ export const photographyBuilder = {
       realismMode === "raw"
         ? "unedited single-exposure camera-roll capture with mild shadow grain and restrained sharpening"
         : phoneSpec.computationalTrait
-    const cameraOpeningPrefix = getCameraAngleOpeningPrefix(cameraHeight, pose, captureMode)
+    const cameraOpeningPrefix = getCameraAngleOpeningPrefix(cameraHeight, pose, captureMode, cameraDirection)
     const para1Parts = [
       `${cameraOpeningPrefix} on ${phoneSpec.deviceLine}—${cameraTraitLine}, moderately deep depth of field preserving background detail.`,
       reflectiveProfile?.opticsLine || "",
@@ -384,17 +429,32 @@ export const photographyBuilder = {
     const modularAttireProse = modularCompiled
       ? String(priorOverride?.attire_prose || modularCompiled.attireProse || "").trim()
       : ""
+    // 纯背肤色提示：仅在服装/attire_prose 确实露背时才允许裸背表达（preset 与 modular 两条路径统一取源）
+    // modular：只从上身/连身槽位取原文，attire_prose 侧剔除鞋履/丝袜/配饰/下装句子，杜绝鞋履词误判
+    const modularUpperAttireText = modularSel
+      ? [modularSel.inner_top?.value, modularSel.outerwear?.value].filter(Boolean).join(" ")
+      : ""
+    const backExposureText = modularCompiled
+      ? buildBackExposureText(`${modularUpperAttireText} ${modularAttireProse}`)
+      : buildBackExposureText(safeClothing)
+    const backExposed =
+      /\b(?:open[-\s]?back|backless|low[-\s]?back|bare[-\s]?back|back\s+cutout|cutout\s+back|halter(?:[-\s]?neck)?|racerback|criss[-\s]?cross\s+back|keyhole\s+back)\b/.test(
+        backExposureText
+      )
     const materialCue = modularCompiled
       ? ""
-      : buildSeedreamMaterialCue(safeClothing, pose, cupSize, bodyType)
-    const eyeAndSkinCue = buildSeedreamEyeAndSkinCue(
-      scene,
-      lighting,
-      shotType,
-      realismMode,
-      effectiveExpression,
-      modularCompiled ? modularAttireProse : safeClothing
-    )
+      : buildSeedreamMaterialCue(safeClothing, pose, cupSize, bodyType, viewTier)
+    const eyeAndSkinCue = isPureBack
+      ? buildSeedreamBackSkinCue(scene, lighting, shotType, realismMode, backExposed)
+      : buildSeedreamEyeAndSkinCue(
+        scene,
+        lighting,
+        shotType,
+        realismMode,
+        effectiveExpression,
+        modularCompiled ? modularAttireProse : safeClothing,
+        viewTier
+      )
     let rawEffectivePose =
       modularCompiled && priorOverride?.pose_prose
         ? harmonizePoseWithCaptureMode(
@@ -421,9 +481,19 @@ export const photographyBuilder = {
           "forming a natural, unforced S-curve stance"
         )
     }
-    let effectivePose = humanizePoseForFriendSnapshot(rawEffectivePose, realismMode, captureMode)
-    if (isNonEmpty(effectiveExpression)) {
-      effectivePose = stripPoseExpressionClauses(effectivePose, effectiveExpression)
+    let effectivePose = humanizePoseForFriendSnapshot(
+      rawEffectivePose,
+      realismMode,
+      captureMode,
+      cameraDirection
+    )
+    if (isPureBack) {
+      // 纯背影：剥离姿态中残留的正脸/直视/回眸措辞（pose 与 prior pose_prose 均走此路径）
+      effectivePose = stripFrontFacingViewClauses(effectivePose)
+    }
+    if (isNonEmpty(effectiveExpression) || isPureBack) {
+      // 纯背影下 effectiveExpression 已清空，但仍需清理姿态/prior pose_prose 中残留的表情措辞
+      effectivePose = stripPoseExpressionClauses(effectivePose, effectiveExpression, isPureBack)
     }
     const establishingNote = guardSubjectVsEstablishing(
       effectiveEstablishing ? shotType : "",
@@ -436,7 +506,7 @@ export const photographyBuilder = {
       ? [
         modularAttireProse,
         tracesCompiled.garmentCue,
-        isNonEmpty(makeup) ? `Makeup: ${makeup}.` : "",
+        !isPureBack && isNonEmpty(makeup) ? `Makeup: ${makeup}.` : "",
         eyeAndSkinCue,
         tracesCompiled.skinHairCue,
         isNonEmpty(effectivePose) ? `Pose: ${effectivePose}.` : "",
@@ -447,7 +517,7 @@ export const photographyBuilder = {
         footwearLine,
         materialCue,
         tracesCompiled.garmentCue,
-        isNonEmpty(makeup) ? `Makeup: ${makeup}.` : "",
+        !isPureBack && isNonEmpty(makeup) ? `Makeup: ${makeup}.` : "",
         eyeAndSkinCue,
         tracesCompiled.skinHairCue,
         isNonEmpty(effectivePose) ? `Pose: ${effectivePose}.` : "",
@@ -551,6 +621,8 @@ export const photographyBuilder = {
           gravityPosture,
           cameraHeight,
           cameraDirection,
+          viewTier,
+          poseFacing,
           isSmartphonePipeline: true,
           hasReferenceImage: ctx.hasImages,
           bustImpactLevel: cupImpact,

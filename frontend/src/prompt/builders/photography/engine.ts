@@ -1,4 +1,6 @@
 // frontend/src/prompt/builders/photography/engine.ts
+import { resolveViewTier, type ViewTier } from "./viewVisibility"
+
 export function isNonEmpty(x: any) {
   return typeof x === "string" && x.trim().length > 0
 }
@@ -349,17 +351,36 @@ export function resolveReflectiveSurfaceProfile(
   captureMode: CaptureMode,
   phoneShortName: string,
   shotType: string,
-  hasCustomExpression: boolean = false
+  hasCustomExpression: boolean = false,
+  cameraDirection: string = ""
 ): ReflectiveSurfaceProfile | null {
   if (captureMode === "third_person") return null
 
   const sc = String(sceneText || "").toLowerCase()
   const isCloseOrWaist = isCloseUpShot(shotType) || isMediumWaistUpShot(shotType)
   const isNightScene = /\b(night|midnight|neon|after hours|dark street|evening street)\b/.test(sc)
-  const gazePart = hasCustomExpression ? "" : " and eyes glancing toward the screen"
+  const tier = resolveViewTier(cameraDirection)
+  const isBack = tier === "pure_back"
+  const gazePart = isBack ? "" : hasCustomExpression ? "" : " and eyes glancing toward the screen"
+  // 纯背影对镜：手机与持机手允许自然出现在镜中并轻遮该侧局部肩线/手臂，其余背部与另一侧肩颈保持清晰；
+  // 玻璃反拍保持第三人称环境反射语义，手机与手持自拍几何不得进入反射描述。
+  const mirrorPhoneClause = isBack
+    ? "phone and holding hand allowed to overlap one shoulder edge or upper arm only, never covering the centre back or nape line"
+    : "phone never blocking face"
+  const glassPhoneClause = isBack
+    ? "no phone, hand, or shooter intruding into the reflected frame"
+    : "phone never blocking face"
+  const glareClause = isBack
+    ? "keep bright sky glare off her back and nape"
+    : "keep bright sky glare off face"
 
   if (captureMode === "mirror_selfie") {
-    const holdCue = `She holds ${phoneShortName} slightly off-axis near chest or collarbone height with rear camera lenses facing the mirror${gazePart}, face completely unobstructed.`
+    const faceTail = isBack
+      ? ", her back squared to the mirror so only her rear silhouette and back appear in the reflection, face turned fully away from the mirror"
+      : ", face completely unobstructed"
+    const holdCue = isBack
+      ? `She shoots into the mirror with ${phoneShortName} held low at her hip beside one shoulder, the rear camera lenses facing the mirror while her back stays squared to it; the phone and the holding hand both appear naturally in the reflection and overlap only that one shoulder edge or upper arm, keeping the rest of her back, her nape, and the far shoulder line clearly visible.`
+      : `She holds ${phoneShortName} slightly off-axis near chest or collarbone height with rear camera lenses facing the mirror${gazePart}${faceTail}.`
 
     if (/\b(elevator|lift cabin|elevator interior)\b/.test(sc) || sc.includes("电梯")) {
       return {
@@ -367,7 +388,7 @@ export function resolveReflectiveSurfaceProfile(
           "Single reflection in an elevator's clear front wall mirror with a horizontal stainless handrail crossing the lower foreground (casting a tight parallel reflection behind it); side walls and closed elevator doors behind her are matte brushed hairline stainless steel with a dim floor indicator, reflecting only soft blurred streaks with zero infinite mirror tunnel.",
         holdCue,
         boundaryCue:
-          ", single accurate mirror reflection only, no infinite mirror recursion, no duplicated twin person, phone never blocking face",
+          `, single accurate mirror reflection only, no infinite mirror recursion, no duplicated twin person, ${mirrorPhoneClause}`,
         isSelfieCamera: true,
         convergeEstablishingToFullBody: true,
       }
@@ -379,7 +400,7 @@ export function resolveReflectiveSurfaceProfile(
           "Single reflection in a flat coplanar wall-to-wall studio mirror divided by clean vertical glass panel seams (no angled corner mirror); subtle glass wipe sheen and overhead ceiling-light reflections trace the mirror plane, revealing the opposite studio space behind her.",
         holdCue,
         boundaryCue:
-          ", single accurate mirror reflection only, no angled split twin reflection, no warped mirror, phone never blocking face",
+          `, single accurate mirror reflection only, no angled split twin reflection, no warped mirror, ${mirrorPhoneClause}`,
         isSelfieCamera: true,
         convergeEstablishingToFullBody: true,
       }
@@ -391,7 +412,7 @@ export function resolveReflectiveSurfaceProfile(
           "Single reflection in a clean bathroom vanity mirror with subtle glass edge sheen and natural ambient fixture glare, revealing the bathroom wall behind her.",
         holdCue,
         boundaryCue:
-          ", single accurate mirror reflection only, no duplicated twin person, phone never blocking face",
+          `, single accurate mirror reflection only, no duplicated twin person, ${mirrorPhoneClause}`,
         isSelfieCamera: true,
         convergeEstablishingToFullBody: true,
       }
@@ -402,14 +423,19 @@ export function resolveReflectiveSurfaceProfile(
         "Single reflection in a flat full-length mirror (no angled multi-panel mirror), faint glass sheen tracing the mirror plane with the surrounding room reflected cleanly behind her.",
       holdCue,
       boundaryCue:
-        ", single accurate mirror reflection only, no duplicated twin person, no warped mirror, phone never blocking face",
+        `, single accurate mirror reflection only, no duplicated twin person, no warped mirror, ${mirrorPhoneClause}`,
       isSelfieCamera: true,
       convergeEstablishingToFullBody: true,
     }
   }
 
   if (captureMode === "glass_reflection") {
-    const holdCue = `Inside the reflection, she stands a couple of steps back holding ${phoneShortName} slightly off-axis near chest height with rear lenses facing the glass${gazePart}, face unobstructed.`
+    const faceTail = isBack
+      ? ", her back squared to the glass so only her rear silhouette appears in the reflection, face turned fully away from the glass"
+      : ", face unobstructed"
+    const holdCue = isBack
+      ? `Inside the reflection, she stands a couple of steps back with her back squared to the glass and only her rear silhouette in view; the frame reads as a plain environmental reflection of the room behind her, her face turned fully away from the glass, with no phone or hand sitting inside the reflected image.`
+      : `Inside the reflection, she stands a couple of steps back holding ${phoneShortName} slightly off-axis near chest height with rear lenses facing the glass${gazePart}${faceTail}.`
     const isIndoorVenue =
       /\b(salon|dressing|boutique|bedroom|living room|hotel|bathroom|studio|gym|cafe|coffee|convenience store|lobby|interior|indoor|teahouse|noodle shop|kitchen|study|library|ballroom|speakeasy|elevator)\b/.test(
         sc
@@ -421,7 +447,7 @@ export function resolveReflectiveSurfaceProfile(
           "Photographed off a flat dark-framed reflective glass panel mounted within real non-reflective interior wall surfaces visible around the outer edges of the photo. Everything inside the frame border is a flat 2D reflection of the room behind her back, with her figure and the reflected room sharing the exact same slightly dimmed, lower-contrast glass-reflection tone and subtle surface sheen.",
         holdCue,
         boundaryCue:
-          ", unmistakably a flat 2D reflection inside a wall-mounted glass frame (never a transparent glass booth or cutout standing inside a room), single reflection only, no twin figure, phone never blocking face",
+          `, unmistakably a flat 2D reflection inside a wall-mounted glass frame (never a transparent glass booth or cutout standing inside a room), single reflection only, no twin figure, ${glassPhoneClause}`,
         isSelfieCamera: true,
         convergeEstablishingToFullBody: true,
       }
@@ -438,7 +464,7 @@ export function resolveReflectiveSurfaceProfile(
       opticsLine: `Photographed off ${borderCue}; ${reflectedWorld}. Her reflected figure shares the exact same muted brightness, subtle glass tint, and faint surface sheen as the reflected street around her.`,
       holdCue,
       boundaryCue:
-        ", unmistakably a flat 2D reflection on an exterior glass/mirror panel set into a solid wall (never a transparent glass box or person standing inside a booth), single reflection only, no twin figure, keep bright sky glare off face, phone never blocking face",
+        `, unmistakably a flat 2D reflection on an exterior glass/mirror panel set into a solid wall (never a transparent glass box or person standing inside a booth), single reflection only, no twin figure, ${glareClause}, ${glassPhoneClause}`,
       isSelfieCamera: true,
       convergeEstablishingToFullBody: true,
     }
@@ -464,12 +490,19 @@ export function resolveReflectiveSurfaceProfile(
     }
   }
 
+  const viewingPocket = isBack
+    ? "keeping a clear, low-glare viewing pocket over her back, nape, and shoulder line"
+    : "keeping a clear, low-glare viewing pocket directly over her face and eyes"
+  const sharpBody = isBack
+    ? "keep her entire figure cleanly behind the glass plane and her back, nape, and garment sharp and unobstructed"
+    : "keep her entire body cleanly behind the glass plane and her face sharp and unobstructed"
+
   return {
     opticsLine:
-      "Shot candidly by a friend from outside at an oblique 35-degree angle through a floor-to-ceiling architectural glass window (dark aluminum frame edge along one near foreground border): faint low-opacity translucent reflection of opposite buildings and sky glides across darker interior shadows while keeping a clear, low-glare viewing pocket directly over her face and eyes, with a subtle cool-green glass tint.",
+      `Shot candidly by a friend from outside at an oblique 35-degree angle through a floor-to-ceiling architectural glass window (dark aluminum frame edge along one near foreground border): faint low-opacity translucent reflection of opposite buildings and sky glides across darker interior shadows while ${viewingPocket}, with a subtle cool-green glass tint.`,
     holdCue: "",
     boundaryCue:
-      ", restrained low-opacity window reflection (never heavy artistic double-exposure), no photographer reflection, keep her entire body cleanly behind the glass plane and her face sharp and unobstructed",
+      `, restrained low-opacity window reflection (never heavy artistic double-exposure), no photographer reflection, ${sharpBody}`,
     isSelfieCamera: false,
     convergeEstablishingToFullBody: false,
   }
@@ -1013,7 +1046,8 @@ export function harmonizeCameraAngleWithPose(
 ): { height: string; direction: string } {
   const p = String(poseText || "").toLowerCase()
   let height = cameraHeight || "Eye-Level"
-  let direction = cameraDirection || "Three-Quarter"
+  // direction 为最高硬约束：进入函数即锁定，后续只消解高度，绝不回写方向
+  const direction = cameraDirection || "Three-Quarter"
 
   // 1. 机位高度冲突消解
   if (p.includes("from a high angle") || p.includes("overhead")) {
@@ -1026,27 +1060,8 @@ export function harmonizeCameraAngleWithPose(
     height = "Low-Angle"
   }
 
-  // 2. 人物朝向冲突消解（优先识别 three-quarter / 45-degree / 回眸，防止 "slightly into profile" 或随机 Side-Profile 造成正侧脸与双眼对焦冲突）
-  if (
-    p.includes("three-quarter") ||
-    p.includes("45-degree") ||
-    p.includes("over her shoulder") ||
-    p.includes("over one shoulder") ||
-    p.includes("over-shoulder") ||
-    p.includes("angled away") ||
-    p.includes("hip rotation") ||
-    p.includes("twisting the upper torso")
-  ) {
-    direction = "Three-Quarter"
-  } else if (
-    p.includes("strict 90-degree") ||
-    p.includes("90-degree") ||
-    p.includes("side-profile")
-  ) {
-    direction = "Side-Profile"
-  } else if (p.includes("facing the camera directly") || p.includes("facing forward")) {
-    direction = "Front-Facing"
-  }
+  // 2. 人物朝向：camera_direction 为最高硬约束，绝不被姿态改写（方案 A 解耦）。
+  //    机位高度仍按上方规则随姿态消解，但 direction 原样透传（含 Over-Shoulder / Back-Facing）。
 
   return { height, direction }
 }
@@ -1057,16 +1072,28 @@ export function harmonizeCameraAngleWithPose(
 export function getCameraAngleOpeningPrefix(
   cameraHeight: string,
   poseText: string,
-  captureMode: CaptureMode = "third_person"
+  captureMode: CaptureMode = "third_person",
+  cameraDirection: string = ""
 ): string {
   if (captureMode === "mirror_selfie" || isMirrorPOV(poseText)) {
     return "Candid handheld mirror selfie"
   }
   if (captureMode === "glass_reflection") {
-    return "Candid handheld glass-reflection selfie"
+    // 纯背影机位为第三人称环境反射，绝不使用自拍/手持语义
+    return resolveViewTier(cameraDirection) === "pure_back"
+      ? "Candid environmental glass-reflection photograph taken from behind"
+      : "Candid handheld glass-reflection selfie"
   }
   if (captureMode === "through_glass") {
     return "Candid handheld through-glass photograph"
+  }
+
+  const tier = resolveViewTier(cameraDirection)
+  if (tier === "pure_back") {
+    return "Candid handheld photograph taken from directly behind her by a friend, with her back squared to the camera"
+  }
+  if (tier === "over_shoulder") {
+    return "Candid handheld photograph captured from just behind and over her shoulder by a friend"
   }
 
   const isSeatedOrReclining = isGroundAction(poseText) || isRecliningOrSupinePose(poseText)
@@ -1096,22 +1123,43 @@ export function buildCameraPerspectiveNote(
   shotType: string,
   captureMode: CaptureMode = "third_person"
 ): string {
-  const dirLabel = cameraDirection.toLowerCase().replace(/-/g, " ")
+  const tier = resolveViewTier(cameraDirection)
+  const isPureBack = tier === "pure_back"
+  const dirLabel =
+    tier === "pure_back"
+      ? "directly behind her, back squared to the camera with her face naturally turned away"
+      : tier === "over_shoulder"
+        ? "from just behind and over her shoulder, body angled away with only a partial over-shoulder profile visible"
+        : cameraDirection.toLowerCase().replace(/-/g, " ")
+  // 纯背 / 越肩用自然从句收尾，避免拼出「at a ... body angle」「profile visible angle」病句
+  const dirTail = isPureBack
+    ? "shot from directly behind her with her back squared to the camera and face turned away"
+    : tier === "over_shoulder"
+      ? dirLabel
+      : `${dirLabel} angle`
 
   if (captureMode === "mirror_selfie" || captureMode === "glass_reflection" || isMirrorPOV(poseText)) {
-    const heightHint =
-      cameraHeight === "Low-Angle"
+    const heightHint = isPureBack
+      ? captureMode === "glass_reflection"
+        ? "camera kept clear of the reflection so no phone or hand appears inside it"
+        : "phone held low at her hip beside one shoulder with the rear lenses facing the surface"
+      : cameraHeight === "Low-Angle"
         ? "phone held slightly low near lower-chest height angling subtly upward"
         : cameraHeight === "Overhead"
           ? "phone held slightly above chest height angling subtly downward"
           : "natural chest-to-collarbone handheld angle"
+    if (isPureBack) return `${heightHint}, ${dirTail}`
+    // 越肩 + 镜面/反射：单独走自然从句，避开「at a from just behind ... body angle」拼接
+    if (tier === "over_shoulder") {
+      return `${heightHint}, with her body angled away and only a partial over-shoulder profile visible in the reflection`
+    }
     return `${heightHint} at a ${dirLabel} body angle`
   }
 
   const isSeatedOrReclining = isGroundAction(poseText) || isRecliningOrSupinePose(poseText)
 
   if (cameraHeight === "Low-Angle") {
-    return `camera held low at waist height angled gently upward (horizon low near her hips, background rising above her), ${shotDistancePhrase}, ${dirLabel} angle`
+    return `camera held low at waist height angled gently upward (horizon low near her hips, background rising above her), ${shotDistancePhrase}, ${dirTail}`
   }
 
   if (cameraHeight === "Overhead") {
@@ -1119,19 +1167,19 @@ export function buildCameraPerspectiveNote(
       const seatedSurfaceCue = isCloseUpShot(shotType)
         ? "camera angled gently downward from slightly above eye level toward her face and shoulders"
         : "camera angled gently downward from standing height toward her seated or reclining posture, showing the surface beneath her"
-      return `${seatedSurfaceCue}, ${shotDistancePhrase}, ${dirLabel} angle`
+      return `${seatedSurfaceCue}, ${shotDistancePhrase}, ${dirTail}`
     }
     const standingDesc = isFullBodyShot(shotType)
       ? "camera held slightly above eye level tilted softly downward (horizon slightly above shoulders, natural proportions)"
       : "camera held slightly above eye level tilted softly downward (horizon above shoulders, ground receding behind her)"
-    return `${standingDesc}, ${shotDistancePhrase}, ${dirLabel} angle`
+    return `${standingDesc}, ${shotDistancePhrase}, ${dirTail}`
   }
 
   if (cameraHeight === "Ground-Level") {
-    return `camera positioned low near knee height angled clearly upward (horizon low near her calves, background structures rising tall behind her), ${shotDistancePhrase}, ${dirLabel} angle`
+    return `camera positioned low near knee height angled clearly upward (horizon low near her calves, background structures rising tall behind her), ${shotDistancePhrase}, ${dirTail}`
   }
 
-  return `camera level at eye height with neutral horizon, ${shotDistancePhrase}, ${dirLabel} angle`
+  return `camera level at eye height with neutral horizon, ${shotDistancePhrase}, ${dirTail}`
 }
 
 export function lightingNeedsAdaptation(cameraHeight: string, lightingText: string) {
@@ -1235,7 +1283,8 @@ export function translateCompositionForSmartphone(
 export function humanizePoseForFriendSnapshot(
   poseText: string,
   realismMode: RealismMode = "candid",
-  captureMode: CaptureMode = "third_person"
+  captureMode: CaptureMode = "third_person",
+  cameraDirection: string = ""
 ): string {
   let p = String(poseText || "").trim()
   if (!p) return ""
@@ -1244,13 +1293,27 @@ export function humanizePoseForFriendSnapshot(
     return p
   }
 
+  const tier = resolveViewTier(cameraDirection)
+  // 背面视野下脊柱沟与肩胛骨恰是可见主体，最小豁免该去写真化改写
+  const preserveBackAnatomy = tier === "pure_back" || tier === "over_shoulder"
+
   const turnReplacement =
     captureMode === "mirror_selfie" || captureMode === "glass_reflection"
       ? "with her upper torso angled casually toward the reflection"
-      : "as she turns naturally toward a friend calling her name"
+      : tier === "pure_back"
+        ? "with her posture kept squared away from the camera"
+        : tier === "over_shoulder"
+          ? "as she only turns her head and shoulder slightly back toward the camera while her torso stays turned away"
+          : "as she turns naturally toward a friend calling her name"
+
+  if (!preserveBackAnatomy) {
+    p = p.replace(
+      /\bto showcase a deep spine groove and sculpted shoulder blades,\s*/gi,
+      "in a natural relaxed turn, "
+    )
+  }
 
   p = p
-    .replace(/\bto showcase a deep spine groove and sculpted shoulder blades,\s*/gi, "in a natural relaxed turn, ")
     .replace(/\bso the outer side-bust curvature is visibly silhouetted\b/gi, turnReplacement)
     .replace(
       /\bto accentuate the dramatic bust-to-waist-to-hip S-curve\b/gi,
@@ -1362,11 +1425,14 @@ export function buildSeedreamEyeAndSkinCue(
   framing: string,
   realismMode: RealismMode = "candid",
   expressionText: string = "",
-  clothingText: string = ""
+  clothingText: string = "",
+  viewTier: ViewTier | "" = ""
 ): string {
   const sc = String(sceneText || "").toLowerCase()
   const li = String(lightingText || "").toLowerCase()
   const hasCustomExpr = isNonEmpty(expressionText)
+  // 正侧轮廓只有朝向镜头的一只眼可见：抑制「双眼/直视镜头/眼神接触」，保留侧脸与表情
+  const isSideProfile = viewTier === "side"
 
   const isOutdoorDayOrSunset =
     /\b(avenue|streetlamp|streetlamps|street lamp|pole lamps?|open-air|rooftop|parking|dusk|twilight|embankment|footpath|walkway|overpass|bus shelter|golden hour|sunset|daylight|outdoor|beach|court|terrace|sidewalk)\b/.test(
@@ -1402,9 +1468,13 @@ export function buildSeedreamEyeAndSkinCue(
       realismMode === "raw"
         ? `${warmEnv}, slight natural tonal unevenness across limbs, loose stray hairs`
         : `${warmEnv}, subtle stray hairs`
-    const fullGaze = hasCustomExpr
-      ? `expressive eyes matching her mood with asymmetric ${catchlight}`
-      : `relaxed gaze toward the lens with asymmetric ${catchlight}`
+    const fullGaze = isSideProfile
+      ? hasCustomExpr
+        ? `expressive profile eye matching her mood with asymmetric ${catchlight}`
+        : `relaxed gaze following her profile line with asymmetric ${catchlight}`
+      : hasCustomExpr
+        ? `expressive eyes matching her mood with asymmetric ${catchlight}`
+        : `relaxed gaze toward the lens with asymmetric ${catchlight}`
     return `Natural unretouched skin across face and limbs (${bodySkinTrait}), ${fullGaze}.`
   }
 
@@ -1447,11 +1517,78 @@ export function buildSeedreamEyeAndSkinCue(
       ? ", faint natural under-eye creases, unstyled stray hairs"
       : ", stray flyaway hairs"
 
-  const eyeCue = hasCustomExpr
-    ? `living expressive eyes with asymmetric ${catchlight}, soft upper-eyelid shadow over the iris, and slight natural eyelid asymmetry`
-    : `natural gaze toward the lens with asymmetric ${catchlight}, soft upper-eyelid shadow over the iris, and slight natural eyelid asymmetry`
+  const eyeCue = isSideProfile
+    ? hasCustomExpr
+      ? `only the eye facing the camera is visible in profile, expressive with asymmetric ${catchlight}, soft upper-eyelid shadow, and slight natural eyelid asymmetry`
+      : `only the eye facing the camera is visible in profile, calm and directed along her profile line with asymmetric ${catchlight}, soft upper-eyelid shadow, and slight natural eyelid asymmetry`
+    : hasCustomExpr
+      ? `living expressive eyes with asymmetric ${catchlight}, soft upper-eyelid shadow over the iris, and slight natural eyelid asymmetry`
+      : `natural gaze toward the lens with asymmetric ${catchlight}, soft upper-eyelid shadow over the iris, and slight natural eyelid asymmetry`
 
   return `Unretouched natural skin across ${skinZones} (${warmEnv}, fine pores, ${organicSubsurfaceCue}, light T-zone sheen${rawExtra}); ${eyeCue}.`
+}
+
+/**
+ * 【Phase 1 背面视野】纯背影专用皮肤/头发提示。
+ * 严格只描述颈后、肩胛、脊柱、背部皮肤与发丝轮廓/光线，绝不出现
+ * face / eye / gaze / cheek / lip / eyelash 等正脸词，避免与背影机位互搏。
+ */
+export function buildSeedreamBackSkinCue(
+  sceneText: string,
+  lightingText: string,
+  framing: string,
+  realismMode: RealismMode = "candid",
+  backExposed: boolean = false
+): string {
+  const sc = String(sceneText || "").toLowerCase()
+  const li = String(lightingText || "").toLowerCase()
+
+  const isWarmIndoor =
+    /\b(fireplace|candle|speakeasy|hotel|bedroom)\b/.test(sc) ||
+    (/\blamps?\b/.test(sc) &&
+      !/\b(outdoor|street|daylight|sunset|golden hour|dusk|window)\b/.test(sc))
+  const isNeonNightStreet =
+    /\b(neon|cyberpunk)\b/.test(sc) ||
+    (/\b(street|alley)\b/.test(sc) && /\b(night|midnight|rainy|wet)\b/.test(sc))
+  const isBacklit = /\b(golden hour|sunset|backlit|backlight|rim light|sunlight|sun-drenched|window)\b/.test(
+    `${sc} ${li}`
+  )
+
+  // 仅在服装确实露背时才允许裸背表达，否则用服装覆盖下的中性背向描述
+  const warmEnv = backExposed
+    ? isWarmIndoor
+      ? "back skin organically tinted by ambient interior light"
+      : isNeonNightStreet
+        ? "back skin absorbing ambient street color bounce"
+        : "back skin naturally tinted by ambient light"
+    : isWarmIndoor
+      ? "fabric across the shoulder blades tinted by ambient interior light"
+      : isNeonNightStreet
+        ? "fabric across the shoulder blades absorbing ambient street color bounce"
+        : "fabric across the shoulder blades naturally tinted by ambient light"
+
+  const backZones = backExposed
+    ? isFullBodyShot(framing)
+      ? "nape, shoulder blades, spine, and exposed back"
+      : "nape, shoulder blades, and upper spine"
+    : isFullBodyShot(framing)
+      ? "nape above the collar, shoulder blades, and upper back"
+      : "nape above the collar and shoulder blades"
+
+  const rimCue = isBacklit
+    ? ", faint warm translucent rim brightness tracing the shoulder blades and nape"
+    : ""
+  const rawExtra =
+    realismMode === "raw"
+      ? backExposed
+        ? ", faint natural skin texture variation and unstyled flyaway strands"
+        : ", faint natural fabric texture variation and unstyled flyaway strands"
+      : ", loose flyaway strands"
+
+  const skinSubject = backExposed
+    ? `Natural unretouched back skin across ${backZones} (${warmEnv}, fine pores, subtle tonal variation, light sheen along the shoulder blades${rimCue})`
+    : `Back contours beneath the garment across ${backZones} (${warmEnv}, fine fabric weave and natural drape, subtle tonal variation along the shoulder blades${rimCue})`
+  return `${skinSubject}; natural hairline and nape silhouette${rawExtra}.`
 }
 
 /**
@@ -1459,7 +1596,8 @@ export function buildSeedreamEyeAndSkinCue(
  */
 export function stripPoseExpressionClauses(
   poseText: string,
-  expressionText: string = ""
+  expressionText: string = "",
+  pureBack: boolean = false
 ): string {
   const isOffCameraExpr = /\b(away from the lens|off-camera)\b/i.test(expressionText)
   let p = String(poseText || "")
@@ -1476,6 +1614,13 @@ export function stripPoseExpressionClauses(
     .replace(/,?\s*(?:(?:while|and)\s+)?looking\s+(?:casually\s+|down\s+|back\s+)?(?:toward|at)\s+the\s+(?:lens|camera)/gi, "")
     .replace(/,?\s*meeting\s+the\s+(?:lens|camera)(?:'s gaze)?/gi, "")
     .replace(/,?\s*(?:with\s+)?(?:direct\s+|soft\s+|relaxed\s+)?eye\s+contact(?:\s+with\s+the\s+(?:lens|camera))?/gi, "")
+
+  if (pureBack) {
+    // 纯背下无面部可见：无条件清除裸词唇部表情残留（parted lips / lips parted），不影响正面行为
+    p = p
+      .replace(/,?\s*(?:with\s+her\s+)?(?:softly\s+|slightly\s+)?lips\s+(?:softly\s+|slightly\s+)?parted\b/gi, "")
+      .replace(/,?\s*(?:softly\s+|slightly\s+)?parted\s+lips\b/gi, "")
+  }
 
   if (isOffCameraExpr) {
     p = p
@@ -1523,7 +1668,8 @@ export function buildSeedreamMaterialCue(
   clothingText: string,
   poseText: string,
   cupSizeDesc: string = "",
-  bodyTypeDesc: string = ""
+  bodyTypeDesc: string = "",
+  viewTier: ViewTier | "" = ""
 ): string {
   const raw = String(clothingText || "").trim()
   if (!raw) return ""
@@ -1534,6 +1680,24 @@ export function buildSeedreamMaterialCue(
     fullLower
   const poseLower = String(poseText || "").toLowerCase()
   const isClosedChest = isClosedChestGarment(raw)
+  const isPureBack = viewTier === "pure_back"
+
+  // 纯背影：把正胸/罩杯词改写为背部/肩胛/服装垂坠中性表达，材质、剪裁、透明度原样保留
+  const neutralizeForBack = (text: string): string =>
+    text
+      .replace(/\bcollarbone\s+and\s+upper\s+cleavage\s+shadow\b/gi, "nape and upper-back line")
+      .replace(/\b(?:soft|heavy)\s+soft\s+chest\s+tissue\b/gi, "soft fabric drape across the upper back")
+      .replace(/\bsoft\s+chest\s+contour\b/gi, "soft fabric drape across the upper back")
+      .replace(/\bupper[-\s]+chest\b/gi, "upper back")
+      .replace(/\b(?:natural|full|heavy)\s+bust(?:\s+contour)?\b/gi, "upper-back and shoulder-blade contour")
+      .replace(/\bchest(?:-\s*|\s+)?contour\b/gi, "upper-back contour")
+      .replace(/\bdeep\s+cleavage\s+shadow\b/gi, "deep back drape shadow")
+      .replace(/\bcleavage\s+shadow\b/gi, "back drape shadow")
+      .replace(/\bcleavage\b/gi, "upper back")
+      .replace(/\bunderbust\b/gi, "mid-back")
+      .replace(/\bcollarbone\b/gi, "nape")
+      .replace(/\bclings?\s+to\s+the\s+chest\b/gi, "drapes across the upper back")
+      .replace(/\bchest\b/gi, "upper back")
 
   const cupImpact = cupSizeDesc ? getBustImpactLevel(cupSizeDesc) : "broad"
   const isPetiteBust = cupImpact === "minimal" || cupImpact === "compact"
@@ -1631,8 +1795,12 @@ export function buildSeedreamMaterialCue(
   }
 
   if (cues.length === 0) {
-    return "Natural garment weight, authentic tension across curves, and crisp shadow depth at fabric folds."
+    const fallback =
+      "Natural garment weight, authentic tension across curves, and crisp shadow depth at fabric folds."
+    return isPureBack ? neutralizeForBack(fallback) : fallback
   }
   const merged = cues.join("; ")
-  return merged.charAt(0).toUpperCase() + merged.slice(1) + "."
+  const sentence = merged.charAt(0).toUpperCase() + merged.slice(1) + "."
+  // 纯背影：正胸/罩杯词统一改写为背向表达（材质/剪裁/透明度不变）
+  return isPureBack ? neutralizeForBack(sentence) : sentence
 }

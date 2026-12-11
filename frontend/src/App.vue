@@ -46,7 +46,6 @@ import {
   visualTabsMeta,
   DEFAULT_COMPOSITIONS,
   CAMERA_HEIGHT_OPTIONS,
-  CAMERA_DIRECTION_OPTIONS,
   EXPRESSION_OPTIONS,
   RESOLUTION_PIXEL_TABLE,
   PRIOR_SENSITIVE_KEYS,
@@ -64,8 +63,11 @@ import {
   replayModularWardrobeSnapshot,
   replayLegacyModularWardrobe,
   applyModularWardrobeReplay,
+  serializeCameraDirectionForArchive,
+  resolveArchiveCameraDirection,
 } from "./utils/archiveReplay"
 import { randomizeVisualCombo as runSmartRandomize } from "./utils/smartRandomizer"
+import { resolveViewBadge } from "./prompt/builders/photography/viewVisibility"
 import { useDerivativePipeline } from "./composables/useDerivativePipeline"
 import { NO_EFFECT_ID, findPromptEffect } from "./config/promptEffects"
 
@@ -749,6 +751,7 @@ const runDeepSeekPriorArbitration = async () => {
         scene: formState.scene,
         lighting: formState.lighting,
         expression: formState.expression,
+        camera_direction: formState.camera_direction,
       }),
     })
     const data = await res.json()
@@ -1161,8 +1164,8 @@ const applyArchiveRecord = (record: any) => {
     formState.camera_height = heightVal
   }
 
-  const dirVal = String(snap.camera_direction || meta.camera_direction || "").trim()
-  if (CAMERA_DIRECTION_OPTIONS.some(d => d.value === dirVal)) {
+  const dirVal = resolveArchiveCameraDirection(snap, meta)
+  if (dirVal !== null) {
     formState.camera_direction = dirVal
   }
 
@@ -1571,10 +1574,16 @@ const lintIssues = computed<LintIssue[]>(() => {
     realismMode: formState.realism_mode,
     hasImages: refImages.value.length > 0,
     captureMode: formState.capture_mode,
+    cameraHeight: formState.camera_height,
+    cameraDirection: formState.camera_direction,
     environmentalTraces: formState.environmental_traces,
     suppressedTraces: (buildResult.value.meta as any)?.debug?.suppressedTraces || [],
   })
 })
+
+const viewBadge = computed(() =>
+  resolveViewBadge(formState.camera_direction, formState.shot_type)
+)
 
 const blockingLintIssues = computed(() =>
   lintIssues.value.filter(i => i.level === "error" || i.level === "warn")
@@ -1662,7 +1671,7 @@ const buildRenderMetadata = () => ({
     getStaticDropdownLabel(globalConfig.value?.cup_sizes, formState.cup_size, "")
   ),
   camera_height: formState.camera_height,
-  camera_direction: formState.camera_direction,
+  camera_direction: serializeCameraDirectionForArchive(formState.camera_direction),
   expression_label: getStaticDropdownLabel(EXPRESSION_OPTIONS, formState.expression, "默认"),
   unlock_hairstyle: Boolean(formState.unlock_hairstyle),
   makeup_label: getSelectedShortLabel("makeup"),
@@ -1688,7 +1697,7 @@ const buildRenderMetadata = () => ({
     body_type: formState.body_type,
     cup_size: formState.cup_size,
     camera_height: formState.camera_height,
-    camera_direction: formState.camera_direction,
+    camera_direction: serializeCameraDirectionForArchive(formState.camera_direction),
     expression: formState.expression,
     unlock_hairstyle: Boolean(formState.unlock_hairstyle),
     makeup: formState.makeup,
@@ -2258,6 +2267,7 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
               :prompt-stats="promptStats"
               :blocking-lint-issues="blockingLintIssues"
               :info-lint-issues="infoLintIssues"
+              :view-badge="viewBadge"
               :is-manual-edited="isManualPromptEdited"
               :loading="loading || derivativeLoading"
               :elapsed-seconds="elapsedSeconds"

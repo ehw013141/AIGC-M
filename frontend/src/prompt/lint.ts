@@ -1,4 +1,6 @@
 // frontend/src/prompt/lint.ts
+import { resolveViewTier, detectPoseFacing, isStrongFrontPoseText } from "./builders/photography/viewVisibility"
+
 export type LintIssue = {
   id: string
   level: "error" | "warn" | "info"
@@ -27,6 +29,8 @@ export type LintContext = {
   realismMode?: string
   hasImages?: boolean
   captureMode?: string
+  cameraHeight?: string
+  cameraDirection?: string
   environmentalTraces?: { items?: string[]; intensity?: string } | null
   suppressedTraces?: string[]
 }
@@ -241,6 +245,78 @@ export function lintPrompt(prompt: string, ctx: LintContext): LintIssue[] {
       id: "smartphone-friend-pipeline",
       level: "info",
       message: modeLabel,
+    })
+  }
+
+  // ==================== 3. 相机方向 × 姿态一致性（Phase 1 背面视野） ====================
+  const cameraDirection = String(ctx.cameraDirection || "")
+  const viewTier = resolveViewTier(cameraDirection)
+  const dirLower = cameraDirection.toLowerCase()
+  const strongFrontPose = isStrongFrontPoseText(rawPose)
+  const poseFacing = detectPoseFacing(rawPose)
+
+  if (viewTier === "pure_back" && strongFrontPose) {
+    issues.push({
+      id: "back-view-front-pose-conflict",
+      level: "warn",
+      message: "纯背影机位与姿态中的正面直视/眼神接触描述冲突，可能把画面拉回正脸。",
+      suggestion: "建议将人物朝向切为「越肩回眸」/「正面直视」，或把姿态换成背身/侧身动作。",
+    })
+  }
+
+  // 纯背影 × 侧脸/头转：编译期已剥离 profile 措辞，此处仅做兜底回执
+  if (
+    viewTier === "pure_back" &&
+    /\b(?:in|into|to)\s+profile\b|\bside[-\s]profile\b|90[-\s]degree\s+profile\b/i.test(rawPose)
+  ) {
+    issues.push({
+      id: "back-view-profile-pose-cleaned",
+      level: "info",
+      message: "纯背影机位下姿态中的侧脸/头转（profile）描述已在编译期剥离，避免背身轮廓与侧脸互搏。",
+    })
+  }
+
+  if (viewTier === "over_shoulder" && strongFrontPose) {
+    issues.push({
+      id: "over-shoulder-front-pose-conflict",
+      level: "warn",
+      message: "越肩回眸机位与姿态中的强正面直视/眼神接触描述冲突，可能把画面拉成完整正脸转身。",
+      suggestion: "建议保留越肩回眸（仅头肩轻转），或把姿态中的正脸直视改成背身/侧身动作。",
+    })
+  }
+
+  if (
+    dirLower.includes("front") &&
+    !strongFrontPose &&
+    (poseFacing === "pure_back" || poseFacing === "over_shoulder")
+  ) {
+    issues.push({
+      id: "front-view-back-pose-conflict",
+      level: "warn",
+      message: "正面直视机位与背对/回眸姿态冲突，正脸与背影可能互搏。",
+      suggestion: "建议把人物朝向切为「越肩回眸」/「纯背影」，或换成正脸朝前的姿态。",
+    })
+  }
+
+  if (
+    String(ctx.cameraHeight || "").toLowerCase().includes("ground") &&
+    (isCloseUp || isWaistUp)
+  ) {
+    issues.push({
+      id: "ground-level-close-auto-downgraded",
+      level: "info",
+      message: "贴地仰拍在特写/半身景别下易显鼻孔，引擎已自动降级为腰腹微仰。",
+    })
+  }
+
+  if (
+    (ctx.captureMode === "mirror_selfie" || ctx.captureMode === "glass_reflection") &&
+    viewTier === "pure_back"
+  ) {
+    issues.push({
+      id: "back-view-reflection-info",
+      level: "info",
+      message: "对镜/玻璃反拍采用纯背影，镜中仅呈现背影，手机镜头朝向反射面，面部不进入画面。",
     })
   }
 

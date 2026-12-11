@@ -124,6 +124,8 @@ export const CAMERA_DIRECTION_OPTIONS = [
   { label: "3/4 侧身黄金角", value: "Three-Quarter" },
   { label: "正面直视 (Front)", value: "Front-Facing" },
   { label: "正侧面轮廓 (Profile)", value: "Side-Profile" },
+  { label: "越肩回眸 (Over-Shoulder)", value: "Over-Shoulder" },
+  { label: "纯背影 (Back-Facing)", value: "Back-Facing" },
 ]
 
 export const EXPRESSION_OPTIONS = [

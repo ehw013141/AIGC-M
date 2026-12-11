@@ -6,6 +6,12 @@ interface LintIssueLike {
   suggestion?: string
 }
 
+interface ViewBadgeLike {
+  tier: string
+  label: string
+  detail: string
+}
+
 const props = defineProps<{
   canArbitrate: boolean
   arbitratingPrior: boolean
@@ -14,6 +20,7 @@ const props = defineProps<{
   promptStats: { words: number; chars: number }
   blockingLintIssues: LintIssueLike[]
   infoLintIssues: LintIssueLike[]
+  viewBadge: ViewBadgeLike | null
   isManualEdited: boolean
   loading: boolean
   elapsedSeconds: number
@@ -152,6 +159,10 @@ onUnmounted(() => {
                 ? "🧠 已仲裁"
                 : "✓ 校验通过"
         }}</span>
+        <template v-if="viewBadge">
+          <span class="pi-sep">·</span>
+          <span class="pi-view" :title="viewBadge.detail">{{ viewBadge.label }}</span>
+        </template>
       </button>
     </div>
 
@@ -172,6 +183,9 @@ onUnmounted(() => {
               {{ infoLintIssues[0].message }}
             </span>
             <span v-else class="lint-ok-pill">✓ 物理校验通过</span>
+            <span v-if="viewBadge" class="view-badge-chip" :title="viewBadge.detail">
+              {{ viewBadge.label }} · {{ viewBadge.detail }}
+            </span>
           </div>
           <div class="pi-panel-actions">
             <button v-if="isManualEdited" type="button" class="pi-act-btn" @click="emit('reset-manual')"
@@ -262,6 +276,25 @@ onUnmounted(() => {
   padding: 2px 8px;
   border-radius: 999px;
   max-width: 260px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pi-view {
+  font-size: 0.7rem;
+  color: var(--accent-cyan);
+  white-space: nowrap;
+}
+
+.view-badge-chip {
+  font-size: 0.69rem;
+  color: var(--accent-cyan);
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  padding: 2px 8px;
+  border-radius: 999px;
+  max-width: 360px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
