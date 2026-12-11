@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, reactive, computed, watch, nextTick } from "vue"
+import { ref, onMounted, onUnmounted, reactive, computed, watch, watchEffect, nextTick } from "vue"
 import type { BuildContext } from "./prompt/builders/types"
 import { getBuilder } from "./prompt/builders/registry"
 import { lintPrompt as runPromptLint, type LintIssue } from "./prompt/lint"
@@ -78,7 +78,7 @@ import { parseArchivedPath } from "./utils/copywriting"
 import type { GalleryRef } from "./types/packs"
 import { resolveViewBadge } from "./prompt/builders/photography/viewVisibility"
 import { useDerivativePipeline } from "./composables/useDerivativePipeline"
-import { usePackSession } from "./composables/usePackSession"
+import { usePackSession, WARDROBE_SLOT_KEYS } from "./composables/usePackSession"
 import { useCoreState } from "./composables/useCoreState"
 import {
   applyPackSelectionToForm,
@@ -89,6 +89,12 @@ import {
   type AppView,
 } from "./utils/lobbyWiring"
 import { NO_EFFECT_ID, findPromptEffect } from "./config/promptEffects"
+import { getStyleManifest } from "./config/styleManifest"
+import { synthesizeCurrentSlots } from "./utils/slotSynthesis"
+import {
+  captureSelectionSnapshot,
+  planDeletionCleanup,
+} from "./utils/assetSelectionCleanup"
 
 // 兼容开发模式 (Vite 5173 -> 8000) 与生产单端口托管模式
 const API_BASE =
@@ -494,38 +500,6 @@ const handleSelectGroupedFromManager = (payload: { slotKey: GroupedAssetSlotKey;
 }
 const arbitratingPrior = ref(false)
 
-const fetchWardrobeCatalog = async (styleId: string) => {
-  try {
-    const res = await fetch(`${API_BASE}/api/wardrobe/${styleId}`)
-    if (!res.ok) return
-    const data = await res.json()
-    if (data?.slots) {
-      wardrobeCatalog.value = {
-        version: data.version || "1.2.0",
-        slots: data.slots,
-        categories: data.categories || {
-          inner_top: [],
-          outerwear: [],
-          bottom: [],
-          hosiery: [],
-          footwear: [],
-          accessories: [],
-        },
-        outfits: Array.isArray(data.outfits) ? data.outfits : [],
-      }
-      // 首次进入且衣柜为空选时，预装一套默认协调日常穿搭方便预览
-      const mw = formState.modular_wardrobe as ModularWardrobeSelection
-      if (!mw.inner_top && !mw.bottom && data.slots.inner_top?.length > 0) {
-        mw.inner_top = data.slots.inner_top[0]
-        mw.bottom = data.slots.bottom?.[0] || null
-        mw.hosiery = data.slots.hosiery?.[0] || null
-        mw.accessories = data.slots.accessories?.[1] ? [data.slots.accessories[1]] : []
-      }
-    }
-  } catch (e) {
-    console.error("Failed to fetch wardrobe catalog:", e)
-  }
-}
 
 const liveModularCompiled = computed(() =>
   compileModularWardrobe(
@@ -1381,6 +1355,50 @@ const getPreferredDefaultSlotValue = (key: string, slot: any): string => {
   return slot.options[0]?.value || ""
 }
 
+// Phase 3C：currentManifest / currentSlots 一律由数据真源合成（静态 manifest + Core + 当前包）。
+watchEffect(() => {
+  currentManifest.value = getStyleManifest(currentStyleId.value)
+  currentSlots.value = synthesizeCurrentSlots({
+    corePose: coreState.coreLibraries.pose,
+    coreMakeup: coreState.coreLibraries.makeup,
+    coreLighting: coreState.coreLibraries.lighting,
+    coreCamera: coreState.coreLibraries.camera,
+    sets: packSession.setsData.value,
+    scenes: packSession.scenesData.value,
+  })
+})
+
+// 自由纸娃娃目录改由当前包 wardrobe 合成（字段为 custom_outfits）
+watchEffect(() => {
+  const doc = packSession.wardrobeData.value
+  const emptyCategories: Record<string, string[]> = {
+    inner_top: [],
+    outerwear: [],
+    bottom: [],
+    hosiery: [],
+    footwear: [],
+    accessories: [],
+  }
+  const slots = {} as Record<string, any>
+  for (const key of WARDROBE_SLOT_KEYS) slots[key] = doc?.slots?.[key] || []
+  wardrobeCatalog.value = {
+    version: doc?.schema_version || "1.2.0",
+    slots: slots as WardrobeCatalog["slots"],
+    categories: (doc?.categories as Record<string, string[]>) || emptyCategories,
+    outfits: Array.isArray(doc?.custom_outfits) ? (doc?.custom_outfits as any[]) : [],
+  }
+})
+
+// 首次拿到 Core 词库 / 当前包时，仅补齐「从未赋过值」的表单槽，绝不覆盖用户清空后的空串。
+watchEffect(() => {
+  for (const [key, slot] of Object.entries(currentSlots.value)) {
+    if (formState[key] === undefined) {
+      const preferred = getPreferredDefaultSlotValue(key, slot)
+      if (preferred) formState[key] = preferred
+    }
+  }
+})
+
 const resetRegularSlots = () => {
   regularSlots.value.forEach(({ key, slot }) => {
     formState[key] = getPreferredDefaultSlotValue(key, slot)
@@ -1567,33 +1585,19 @@ const fetchGatewayOverview = async () => {
 }
 
 // --- 切换风格 ---
+// Phase 3C：manifest 与 currentSlots 由下方 watchEffect 从「静态 manifest + Core 底座 + 当前包」
+// 合成，不再保留旧风格/衣柜读取请求。
 const selectStyle = async (styleId: string) => {
   currentStyleId.value = styleId
   activeCategoryMap.clothing = "ALL"
   activeCategoryMap.pose = "ALL"
   activeCategoryMap.scene = "ALL"
   visualSearchQuery.value = ""
-  try {
-    const res = await fetch(`${API_BASE}/api/styles/${styleId}`)
-    const data = await res.json()
-    currentManifest.value = data.manifest
-    currentSlots.value = data.slots_data
 
-    Object.keys(currentSlots.value).forEach(key => {
-      const slot = currentSlots.value[key]
-      formState[key] = getPreferredDefaultSlotValue(key, slot)
-    })
-
-    isUsingCompiled.value = false
-    compiledBlueprint.value = ""
-    formState.deepseek_prior_override = null
-    activeStage.value = "draft"
-    if (styleId === "photography") {
-      await fetchWardrobeCatalog(styleId)
-    }
-  } catch (e) {
-    console.error("Failed to load style:", e)
-  }
+  isUsingCompiled.value = false
+  compiledBlueprint.value = ""
+  formState.deepseek_prior_override = null
+  activeStage.value = "draft"
 }
 
 // --- 实时计算基础 Prompt (Live Draft) ---
@@ -2209,22 +2213,35 @@ const handlePacksChanged = async () => {
   if (sceneValue) formState.scene = sceneValue
 }
 
-// Phase 3B 返工 P1-1：包内资产被级联删除后清理悬空选中态，再热刷新
+// Phase 3B 返工 P1-1 / Phase 3C：删除后先抓「生效中」快照，重载后按存活集合清理悬空选择
 const handleAssetDeleted = async (payload: {
   assetType: "item" | "scene" | "set"
   assetId: string
   slot?: string
   switchedDefaultSetId: string | null
 }) => {
+  const snapshot = captureSelectionSnapshot({
+    sceneValue: String(formState.scene || ""),
+    clothingValue: String(formState.clothing || ""),
+    modular: packSession.modular_wardrobe.value,
+  })
   await handlePacksChanged()
-  if (payload.assetType === "scene") {
-    const nowSceneId = String((packSession.selectedScene.value as any)?.id || "")
-    if (!nowSceneId || nowSceneId === payload.assetId) formState.scene = ""
-  } else if (payload.assetType === "item" && payload.slot) {
-    const mw: any = (packSession.modular_wardrobe.value as any) || {}
-    const cur = mw[payload.slot]
-    const ids = (Array.isArray(cur) ? cur : [cur]).map((x: any) => x?.id).filter(Boolean)
-    if (ids.includes(payload.assetId)) formState[payload.slot] = ""
+  const surviving = {
+    sceneValues: packSession.sceneList.value.map(scene => scene.value),
+    clothingValues: packSession.setList.value.map(set => set.value),
+    slotIds: Object.fromEntries(
+      WARDROBE_SLOT_KEYS.map(key => [
+        key,
+        (packSession.wardrobeSlots.value[key] || []).map(item => item.id),
+      ])
+    ),
+  }
+  const plan = planDeletionCleanup(snapshot, surviving)
+  if (plan.clearScene) formState.scene = ""
+  if (plan.clearClothing) formState.clothing = ""
+  const mw: any = formState.modular_wardrobe
+  for (const slot of plan.clearedSlots) {
+    mw[slot] = slot === "accessories" ? [] : null
   }
 }
 

@@ -1088,11 +1088,12 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
           @contrast-updated="emit('contrast-updated')" />
 
         <!-- 分支 1：全域分组资产（主题套装 / 姿态动作 / 环境场景） -->
-        <GroupedAssetView v-else-if="isGroupedDomain" :api-base="apiBase" :style-id="styleId"
+        <GroupedAssetView v-else-if="isGroupedDomain" :api-base="apiBase" :pack-id="activePackId || ''"
           :slot-key="activeGroupedSlot" :groups="groupedSlots[activeGroupedSlot] || []"
           :scene-groups="groupedSlots.scene || []"
           :selected-value="selectedGroupedValues[activeGroupedSlot] || ''" @groups-updated="emit('grouped-updated', $event)"
-          @select-item="emit('select-grouped-item', $event)" @open-ai-scene="emit('open-ai-scene')" />
+          @select-item="emit('select-grouped-item', $event)" @open-ai-scene="emit('open-ai-scene')"
+          @packs-changed="emit('packs-changed')" @asset-deleted="emit('asset-deleted', $event)" />
 
         <!-- 分支 2：原有纸娃娃衣柜与套装预设 -->
         <template v-else>

@@ -1,5 +1,15 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from "vue"
+import { createPacksApi } from "../api/packsApi"
+import {
+  buildScenePayload,
+  buildSetPayload,
+  findPackOption,
+  resolveGroupId,
+  type PackAssetGroup,
+  type PackAssetOption,
+} from "../utils/packSceneAssets"
+import CascadeDeleteModal from "./CascadeDeleteModal.vue"
 
 export type GroupedAssetSlotKey = "clothing" | "pose" | "scene"
 
@@ -8,16 +18,23 @@ export interface GroupedAssetOption {
   value: string
   disabled?: boolean
   recommended_scene?: string
+  /** Phase 3C：包内实体 id（scene_id / set_id） */
+  id?: string
+  /** Phase 3C：包内原始实体（编辑时保留 recipe / meta） */
+  raw?: any
 }
 
 export interface GroupedAssetGroup {
   label: string
   options: GroupedAssetOption[]
+  /** Phase 3C：包内分组 id（group_id） */
+  id?: string
 }
 
 const props = defineProps<{
   apiBase: string
-  styleId: string
+  /** 当前激活插件包 id；为空时只读并提示先进入风格包 */
+  packId?: string
   slotKey: GroupedAssetSlotKey
   groups: GroupedAssetGroup[]
   selectedValue: string
@@ -35,6 +52,19 @@ const emit = defineEmits<{
   ): void
   (e: "select-item", payload: { slotKey: GroupedAssetSlotKey; value: string }): void
   (e: "open-ai-scene"): void
+  (e: "packs-changed"): void
+  (
+    e: "asset-deleted",
+    payload: {
+      assetType: "item" | "scene" | "set"
+      assetId: string
+      slot?: string
+      cleanedSets: any[]
+      cleanedOutfits: any[]
+      removedThumbFile: string | null
+      switchedDefaultSetId: string | null
+    }
+  ): void
 }>()
 
 const SLOT_META: Record<GroupedAssetSlotKey, { name: string; unit: string; placeholderZh: string; placeholderEn: string }> = {
@@ -64,18 +94,24 @@ const statusMsg = ref("")
 const errorMsg = ref("")
 const busy = ref(false)
 
-// 分组内联管理
-const newGroupName = ref("")
-const renamingGroup = ref<string | null>(null)
-const renameGroupInput = ref("")
-const confirmDeleteGroup = ref<string | null>(null)
-
-// 批量操作
-const batchMode = ref(false)
-const selectedKeys = ref<string[]>([])
-const bulkTargetGroup = ref("")
-const confirmBulkDelete = ref(false)
-const confirmDeleteKey = ref<string | null>(null)
+// Phase 3C：包内资产模式（唯一写路径 = /api/packs/*），无包时只读
+const packMode = computed(() => !!String(props.packId || "").trim())
+const packAssetType = computed<"item" | "scene" | "set">(() =>
+  props.slotKey === "clothing" ? "set" : "scene"
+)
+/** pose 属 Core 底座词库，包内只读，不提供增删改 */
+const readOnly = computed(() => props.slotKey === "pose" || !packMode.value)
+const deleteTarget = ref<{
+  assetType: "item" | "scene" | "set"
+  assetId: string
+  label: string
+} | null>(null)
+const packApi = computed(() => createPacksApi(props.apiBase))
+const packHint = computed(() => {
+  if (!packMode.value) return "请先从大厅进入一个风格包，包内资产才可管理。"
+  if (props.slotKey === "pose") return "姿态动作为 Core 底座词库，包内只读；分组管理与批量操作暂未开放。"
+  return "包内资产暂不支持分组管理与批量操作（后端未提供端点），分组结构随包数据只读。"
+})
 
 // 右侧编辑/新建抽屉
 const drawerOpen = ref(false)
@@ -107,18 +143,9 @@ watch(
   () => {
     activeGroup.value = "ALL"
     searchQuery.value = ""
-    batchMode.value = false
-    selectedKeys.value = []
     drawerOpen.value = false
     errorMsg.value = ""
     statusMsg.value = ""
-    confirmDeleteKey.value = null
-    confirmBulkDelete.value = false
-    confirmDeleteGroup.value = null
-    renamingGroup.value = null
-    if (props.groups.length > 0) {
-      bulkTargetGroup.value = props.groups[0].label
-    }
   },
   { immediate: true }
 )
@@ -126,9 +153,6 @@ watch(
 watch(
   () => props.groups,
   list => {
-    if (list.length > 0 && !list.some(g => g.label === bulkTargetGroup.value)) {
-      bulkTargetGroup.value = list[0].label
-    }
     if (activeGroup.value !== "ALL" && !list.some(g => g.label === activeGroup.value)) {
       activeGroup.value = "ALL"
     }
@@ -175,23 +199,6 @@ const visibleItems = computed(() => {
   return out
 })
 
-const isChecked = (k: string) => selectedKeys.value.includes(k)
-
-const toggleCheck = (k: string) => {
-  const idx = selectedKeys.value.indexOf(k)
-  if (idx >= 0) selectedKeys.value.splice(idx, 1)
-  else selectedKeys.value.push(k)
-}
-
-const toggleSelectAllVisible = () => {
-  const keys = visibleItems.value.map(x => x.key)
-  if (keys.length > 0 && keys.every(k => selectedKeys.value.includes(k))) {
-    selectedKeys.value = []
-  } else {
-    selectedKeys.value = keys
-  }
-}
-
 const openCreateDrawer = () => {
   drawerMode.value = "create"
   editingOldGroup.value = ""
@@ -228,6 +235,14 @@ const openEditDrawer = (it: {
 
 const submitDrawer = async () => {
   if (busy.value) return
+  if (!packMode.value) {
+    errorMsg.value = "请先从大厅进入风格包，再管理包内资产。"
+    return
+  }
+  if (props.slotKey === "pose") {
+    errorMsg.value = "姿态动作为 Core 底座词库，包内只读。"
+    return
+  }
   const label = draft.label.trim()
   const value = draft.value.trim()
   const finalGroup =
@@ -240,191 +255,101 @@ const submitDrawer = async () => {
     return
   }
   if (!finalGroup) {
-    errorMsg.value = "请选择或输入所属分组。"
+    errorMsg.value = "请选择所属分组。"
+    return
+  }
+  const groupId = resolveGroupId(props.groups as PackAssetGroup[], finalGroup)
+  if (!groupId) {
+    errorMsg.value = "包内分组结构只读：请选择现有分组。"
     return
   }
 
   busy.value = true
   errorMsg.value = ""
   try {
-    const endpoint = `${props.apiBase}/api/assets/${props.styleId}/${props.slotKey}/items`
-    const res = await fetch(endpoint, {
-      method: drawerMode.value === "create" ? "POST" : "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(
-        drawerMode.value === "create"
-          ? { group_label: finalGroup, label, value, recommended_scene: draft.recommended_scene }
-          : {
-              old_group_label: editingOldGroup.value,
-              old_value: editingOldValue.value,
-              new_group_label: finalGroup,
-              label,
-              value,
-              recommended_scene: draft.recommended_scene,
-            }
-      ),
-    })
-    const data = await res.json()
-    if (!res.ok || data?.status !== "success") {
-      errorMsg.value = data?.detail || "保存失败"
+    const existing =
+      drawerMode.value === "edit"
+        ? findPackOption(props.groups as PackAssetGroup[], editingOldGroup.value, editingOldValue.value)
+        : null
+    if (drawerMode.value === "edit" && !existing?.id) {
+      errorMsg.value = "找不到待编辑的包内资产。"
       return
     }
-    emit("groups-updated", {
-      slotKey: props.slotKey,
-      groups: data.groups,
-      replacedValue:
-        drawerMode.value === "edit" && editingOldValue.value !== value
-          ? { oldValue: editingOldValue.value, newValue: value }
-          : undefined,
-    })
+    if (props.slotKey === "clothing") {
+      const recommendedSceneId = draft.recommended_scene
+        ? (props.sceneGroups || [])
+            .flatMap(group => group.options || [])
+            .find(option => sceneShortLabel(option.label) === draft.recommended_scene.trim())
+            ?.id || ""
+        : ""
+      const payload = buildSetPayload(existing as PackAssetOption | null, {
+        label,
+        value,
+        groupId,
+        recommendedSceneId,
+      })
+      if (drawerMode.value === "create") {
+        await packApi.value.createSet(props.packId as string, payload)
+      } else {
+        await packApi.value.updateSet(props.packId as string, String(existing?.id), payload)
+      }
+    } else {
+      const payload = buildScenePayload(existing as PackAssetOption | null, {
+        label,
+        value,
+        groupId,
+      })
+      if (drawerMode.value === "create") {
+        await packApi.value.createScene(props.packId as string, payload)
+      } else {
+        await packApi.value.updateScene(props.packId as string, String(existing?.id), payload)
+      }
+    }
+    emit("packs-changed")
     drawerOpen.value = false
     flashStatus(drawerMode.value === "create" ? "✅ 新条目已入库" : "✅ 条目已保存更新")
   } catch (e: any) {
-    errorMsg.value = `网络异常：${e?.message || e}`
+    errorMsg.value = `保存失败：${e?.message || e}`
   } finally {
     busy.value = false
   }
 }
 
-const deleteSingle = async (it: { groupLabel: string; label: string; value: string; key: string }) => {
-  if (confirmDeleteKey.value !== it.key) {
-    confirmDeleteKey.value = it.key
+const openDelete = (it: { groupLabel: string; label: string; value: string }) => {
+  if (!packMode.value) {
+    errorMsg.value = "请先从大厅进入风格包，再删除包内资产。"
     return
   }
-  if (busy.value) return
-  busy.value = true
-  try {
-    const res = await fetch(`${props.apiBase}/api/assets/${props.styleId}/${props.slotKey}/items/bulk`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "delete",
-        items: [{ group_label: it.groupLabel, value: it.value }],
-      }),
-    })
-    const data = await res.json()
-    if (!res.ok || data?.status !== "success") {
-      errorMsg.value = data?.detail || "删除失败"
-      return
-    }
-    confirmDeleteKey.value = null
-    if (drawerOpen.value && editingOldValue.value === it.value) drawerOpen.value = false
-    emit("groups-updated", { slotKey: props.slotKey, groups: data.groups })
-    flashStatus(`🗑️ 已删除「${it.label.split("(")[0].trim()}」`)
-  } finally {
-    busy.value = false
-  }
-}
-
-const runBulk = async (action: "delete" | "move_group") => {
-  if (selectedKeys.value.length === 0 || busy.value) return
-  if (action === "delete" && !confirmBulkDelete.value) {
-    confirmBulkDelete.value = true
+  if (props.slotKey === "pose") {
+    errorMsg.value = "姿态动作为 Core 底座词库，包内只读。"
     return
   }
-  const refs = visibleItems.value
-    .filter(x => selectedKeys.value.includes(x.key))
-    .map(x => ({ group_label: x.groupLabel, value: x.value }))
-  if (refs.length === 0) return
-
-  busy.value = true
-  errorMsg.value = ""
-  try {
-    const res = await fetch(`${props.apiBase}/api/assets/${props.styleId}/${props.slotKey}/items/bulk`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action,
-        items: refs,
-        target_group: action === "move_group" ? bulkTargetGroup.value : undefined,
-      }),
-    })
-    const data = await res.json()
-    if (!res.ok || data?.status !== "success") {
-      errorMsg.value = data?.detail || "批量操作失败"
-      return
-    }
-    emit("groups-updated", { slotKey: props.slotKey, groups: data.groups })
-    selectedKeys.value = []
-    confirmBulkDelete.value = false
-    flashStatus(
-      action === "delete"
-        ? `🗑️ 已批量删除 ${data.affected} 条`
-        : `✅ 已移动 ${data.affected} 条至目标分组`
-    )
-  } finally {
-    busy.value = false
-  }
-}
-
-// --- 分组 CRUD ---
-const addGroup = async () => {
-  const name = newGroupName.value.trim()
-  if (!name || busy.value) return
-  busy.value = true
-  try {
-    const res = await fetch(`${props.apiBase}/api/assets/${props.styleId}/${props.slotKey}/groups`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "add", name }),
-    })
-    const data = await res.json()
-    if (res.ok && data?.status === "success") {
-      newGroupName.value = ""
-      emit("groups-updated", { slotKey: props.slotKey, groups: data.groups })
-      activeGroup.value = name
-      flashStatus(`✅ 已新建分组「${name}」`)
-    }
-  } finally {
-    busy.value = false
-  }
-}
-
-const submitRenameGroup = async (oldName: string) => {
-  const next = renameGroupInput.value.trim()
-  renamingGroup.value = null
-  if (!next || next === oldName || busy.value) return
-  busy.value = true
-  try {
-    const res = await fetch(`${props.apiBase}/api/assets/${props.styleId}/${props.slotKey}/groups`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "rename", name: oldName, new_name: next }),
-    })
-    const data = await res.json()
-    if (res.ok && data?.status === "success") {
-      if (activeGroup.value === oldName) activeGroup.value = next
-      emit("groups-updated", { slotKey: props.slotKey, groups: data.groups })
-      flashStatus(`✅ 分组已重命名为「${next}」`)
-    }
-  } finally {
-    busy.value = false
-  }
-}
-
-const deleteGroup = async (name: string) => {
-  if (confirmDeleteGroup.value !== name) {
-    confirmDeleteGroup.value = name
+  const found = findPackOption(props.groups as PackAssetGroup[], it.groupLabel, it.value)
+  if (!found?.id) {
+    errorMsg.value = "找不到待删除的包内资产。"
     return
   }
-  if (busy.value) return
-  busy.value = true
-  try {
-    const res = await fetch(`${props.apiBase}/api/assets/${props.styleId}/${props.slotKey}/groups`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "delete", name }),
-    })
-    const data = await res.json()
-    if (res.ok && data?.status === "success") {
-      if (activeGroup.value === name) activeGroup.value = "ALL"
-      confirmDeleteGroup.value = null
-      emit("groups-updated", { slotKey: props.slotKey, groups: data.groups })
-      flashStatus(`已移除分组「${name}」（原条目已安全移入其他分组）`)
-    }
-  } finally {
-    busy.value = false
+  deleteTarget.value = {
+    assetType: packAssetType.value,
+    assetId: found.id,
+    label: found.label,
   }
+}
+
+const onPackDeleted = (payload: {
+  assetType: "item" | "scene" | "set"
+  assetId: string
+  slot?: string
+  cleanedSets: any[]
+  cleanedOutfits: any[]
+  removedThumbFile: string | null
+  switchedDefaultSetId: string | null
+}) => {
+  const label = deleteTarget.value?.label || payload.assetId
+  deleteTarget.value = null
+  flashStatus(`🗑️ 已删除「${label}」`)
+  emit("asset-deleted", payload)
+  emit("packs-changed")
 }
 </script>
 
@@ -434,14 +359,10 @@ const deleteGroup = async (name: string) => {
     <div class="ga-toolbar">
       <div class="ga-tb-left">
         <span class="ga-meta-pill">{{ SLOT_META[slotKey].name }} · 共 {{ totalCount }} {{ SLOT_META[slotKey].unit }}</span>
-        <button type="button" class="ga-btn ghost" :class="{ active: batchMode }"
-          @click="batchMode = !batchMode; selectedKeys = []; confirmBulkDelete = false">
-          ☑ {{ batchMode ? "退出批量" : "批量管理" }}
-        </button>
         <button v-if="slotKey === 'scene'" type="button" class="ga-btn accent" @click="emit('open-ai-scene')">
           ✨ DeepSeek 解析场景
         </button>
-        <button type="button" class="ga-btn primary" @click="openCreateDrawer">
+        <button v-if="!readOnly" type="button" class="ga-btn primary" @click="openCreateDrawer">
           ＋ 手动新建
         </button>
       </div>
@@ -460,30 +381,7 @@ const deleteGroup = async (name: string) => {
       {{ errorMsg ? `⚠️ ${errorMsg}` : statusMsg }}
     </div>
 
-    <!-- 批量操作栏 -->
-    <div v-if="batchMode" class="ga-bulk-bar">
-      <div class="ga-bulk-grp">
-        <button type="button" class="ga-mini-btn" @click="toggleSelectAllVisible">
-          {{ visibleItems.length > 0 && visibleItems.every(x => isChecked(x.key)) ? "取消全选" : "全选当前" }}
-        </button>
-        <span class="ga-bulk-cnt">已选 <strong>{{ selectedKeys.length }}</strong> 条</span>
-      </div>
-      <div class="ga-bulk-grp">
-        <select v-model="bulkTargetGroup" class="ga-mini-select">
-          <option v-for="g in groups" :key="g.label" :value="g.label">
-            移至：{{ g.label.split("(")[0].trim() }}
-          </option>
-        </select>
-        <button type="button" class="ga-mini-btn" :disabled="selectedKeys.length === 0 || busy"
-          @click="runBulk('move_group')">
-          应用分组
-        </button>
-        <button type="button" class="ga-mini-btn danger" :disabled="selectedKeys.length === 0 || busy"
-          @click="runBulk('delete')">
-          {{ confirmBulkDelete ? "确认删除所选？" : "🗑️ 批量删除" }}
-        </button>
-      </div>
-    </div>
+    <p class="ga-pack-hint">{{ packHint }}</p>
 
     <!-- 主体：左侧分组树 + 中间卡片网格 + 右侧抽屉 -->
     <div class="ga-body">
@@ -498,33 +396,10 @@ const deleteGroup = async (name: string) => {
         <div class="ga-grp-list">
           <div v-for="g in groups" :key="g.label"
             :class="['ga-grp-row', { active: activeGroup === g.label }]"
-            @click="renamingGroup !== g.label && (activeGroup = g.label)">
-            <template v-if="renamingGroup === g.label">
-              <input v-model="renameGroupInput" type="text" class="ga-inline-input" @click.stop
-                @keydown.enter="submitRenameGroup(g.label)" @keydown.esc="renamingGroup = null" />
-              <button type="button" class="ga-ic-btn ok" @click.stop="submitRenameGroup(g.label)">✓</button>
-              <button type="button" class="ga-ic-btn" @click.stop="renamingGroup = null">×</button>
-            </template>
-            <template v-else>
-              <span class="ga-grp-name" :title="g.label">{{ g.label.split("(")[0].trim() }}</span>
-              <span class="ga-grp-cnt">{{ g.options.length }}</span>
-              <div class="ga-grp-ops" @click.stop>
-                <button type="button" class="ga-ic-btn"
-                  @click="renamingGroup = g.label; renameGroupInput = g.label; confirmDeleteGroup = null"
-                  title="重命名">✏️</button>
-                <button type="button" class="ga-ic-btn danger" @click="deleteGroup(g.label)"
-                  :title="confirmDeleteGroup === g.label ? '再次点击确认移除分组（不删条目）' : '移除分组'">
-                  {{ confirmDeleteGroup === g.label ? "✓" : "×" }}
-                </button>
-              </div>
-            </template>
+            @click="activeGroup = g.label">
+            <span class="ga-grp-name" :title="g.label">{{ g.label.split("(")[0].trim() }}</span>
+            <span class="ga-grp-cnt">{{ g.options.length }}</span>
           </div>
-        </div>
-
-        <div class="ga-add-grp">
-          <input v-model="newGroupName" type="text" class="ga-add-input" placeholder="新建分组名…"
-            @keydown.enter="addGroup" />
-          <button type="button" class="ga-add-btn" :disabled="!newGroupName.trim() || busy" @click="addGroup">＋</button>
         </div>
       </aside>
 
@@ -534,11 +409,9 @@ const deleteGroup = async (name: string) => {
         </div>
         <div v-else class="ga-card-grid">
           <div v-for="it in visibleItems" :key="it.key"
-            :class="['ga-card', { selected: selectedValue === it.value, checked: batchMode && isChecked(it.key) }]"
-            @click="batchMode ? toggleCheck(it.key) : openEditDrawer(it)">
+            :class="['ga-card', { selected: selectedValue === it.value }]"
+            @click="!readOnly && openEditDrawer(it)">
             <div class="ga-card-top">
-              <input v-if="batchMode" type="checkbox" :checked="isChecked(it.key)" class="ga-chk"
-                @click.stop="toggleCheck(it.key)" />
               <span class="ga-card-title" :title="it.label">{{ it.label.split("(")[0].trim() }}</span>
               <span v-if="selectedValue === it.value" class="ga-active-pill">使用中</span>
             </div>
@@ -552,9 +425,9 @@ const deleteGroup = async (name: string) => {
                   @click="emit('select-item', { slotKey, value: it.value })">
                   {{ selectedValue === it.value ? "取消" : "选用" }}
                 </button>
-                <button type="button" class="ga-act" @click="openEditDrawer(it)">编辑</button>
-                <button type="button" class="ga-act danger" @click="deleteSingle(it)">
-                  {{ confirmDeleteKey === it.key ? "确认删?" : "删除" }}
+                <button v-if="!readOnly" type="button" class="ga-act" @click="openEditDrawer(it)">编辑</button>
+                <button v-if="!readOnly" type="button" class="ga-act danger" @click="openDelete(it)">
+                  删除
                 </button>
               </div>
             </div>
@@ -573,7 +446,7 @@ const deleteGroup = async (name: string) => {
             <label>所属分组（可跨组迁移）</label>
             <select v-model="draft.group_label" class="ga-input">
               <option v-for="g in groups" :key="g.label" :value="g.label">{{ g.label }}</option>
-              <option value="__NEW__">＋ 直接输入新分组…</option>
+              <option v-if="!packMode" value="__NEW__">＋ 直接输入新分组…</option>
             </select>
           </div>
           <div v-if="draft.group_label === '__NEW__'" class="ga-field">
@@ -606,12 +479,16 @@ const deleteGroup = async (name: string) => {
         </div>
         <div class="ga-drawer-ft">
           <button type="button" class="ga-btn ghost" @click="drawerOpen = false">取消</button>
-          <button type="button" class="ga-btn primary" :disabled="busy" @click="submitDrawer">
+          <button type="button" class="ga-btn primary" :disabled="busy || readOnly" @click="submitDrawer">
             {{ busy ? "保存中…" : "💾 保存更改" }}
           </button>
         </div>
       </aside>
     </div>
+
+    <CascadeDeleteModal v-if="deleteTarget" :open="true" :api-base="apiBase" :pack-id="packId || ''"
+      :asset-type="deleteTarget.assetType" :asset-id="deleteTarget.assetId" :asset-label="deleteTarget.label"
+      @deleted="onPackDeleted" @close="deleteTarget = null" />
   </div>
 </template>
 
@@ -728,6 +605,16 @@ const deleteGroup = async (name: string) => {
   background: rgba(244, 63, 94, 0.18);
   border-bottom-color: rgba(244, 63, 94, 0.4);
   color: #fecdd3;
+}
+
+.ga-pack-hint {
+  margin: 0;
+  padding: 6px 18px;
+  background: rgba(99, 102, 241, 0.1);
+  border-bottom: 1px solid rgba(129, 140, 248, 0.22);
+  color: #c7d2fe;
+  font-size: 0.7rem;
+  flex-shrink: 0;
 }
 
 .ga-bulk-bar {
