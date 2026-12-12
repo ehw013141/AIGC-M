@@ -562,6 +562,56 @@ def test_hd2d_system_prompt_turnaround_strict_orthographic():
     assert "strict 180-degree straight back view" in prompt
 
 
+def test_hd2d_system_prompt_ground_material_fidelity():
+    """箱庭地面材质须按原图忠实提取，并条件性隔离瓦顶 / 地面 tile 撞词（非全局禁瓷砖）。"""
+    from api.hd2d_prompts import HD2D_EXTRACT_SYSTEM_PROMPT
+
+    prompt = HD2D_EXTRACT_SYSTEM_PROMPT
+    # 规则 1：按原图实提地面材质，禁泛写 tile floor / ground
+    assert (
+        "Faithfully extract the ground surface genuinely under the subject's feet "
+        "from the source photo"
+    ) in prompt
+    assert 'Never lazily collapse it into a generic "tile floor" or "ground"' in prompt
+    assert "never borrow roof or wall textures for the ground" in prompt
+    # 规则 2a：仅有瓦顶+地面并存时，屋顶用瓦片词、地面换无重叠平面词
+    assert "CONDITIONAL WORD-ROOT ISOLATION" in prompt
+    assert "never a global ban" in prompt
+    assert "curved clay roof tiles / tiled eaves" in prompt
+    assert "flat square stone flagstones / pavers" in prompt
+    assert "flat wooden floorboards" in prompt
+    # 规则 2b：无瓦顶的现代瓷砖地面须忠实保留观感，证明并非全局禁瓷砖
+    assert "modern indoor ceramic-tile floor WITHOUT a tiled roof" in prompt
+    assert "faithfully retain the ceramic-tile look" in prompt
+    assert "flat smooth square glazed ceramic flooring / floor slabs" in prompt
+    assert "never render a 3D corrugated or ridged tile surface" in prompt
+    # 规则 3：落脚区连续沿用原图同款平面材质
+    assert (
+        "continuous with the source photo's actual flat ground surface, level and unobstructed"
+        in prompt
+    )
+    assert "foreground and background never split into two different ground surfaces" in prompt
+    # 既有 diorama 红线字面连续性未被破坏
+    assert "NO humans" in prompt
+    assert "the center-bottom must stay flat and unobstructed for the sprite" in prompt
+    assert "Strictly forbid tilt-shift blur" in prompt
+
+
+def test_hd2d_ground_rules_inherited_by_both_pose_modes():
+    """地面材质约束位于系统基座，standing / preserve 两种姿态均须继承。"""
+    from api.hd2d_prompts import build_hd2d_system_prompt
+
+    for pose_mode in ("standing", "preserve"):
+        prompt = build_hd2d_system_prompt(pose_mode)
+        assert "GROUND MATERIAL FIDELITY" in prompt, pose_mode
+        assert "CONDITIONAL WORD-ROOT ISOLATION" in prompt, pose_mode
+        assert (
+            "continuous with the source photo's actual flat ground surface, level and unobstructed"
+            in prompt
+        ), pose_mode
+        assert "flat smooth square glazed ceramic flooring / floor slabs" in prompt, pose_mode
+
+
 def test_hd2d_sprite_shell_enforced_when_extractor_omits_style(tmp_env, monkeypatch):
     """DeepSeek 漏画风词时后端外壳强兜底：sprite / turnaround 必含 32-bit 比例锁与禁底座后缀。"""
     from api.hd2d_prompts import (
