@@ -324,11 +324,13 @@ def verify_and_sanitize_prior_output(
 async def arbitrate_wardrobe_prior(
     req: WardrobeArbitrateRequest,
     http_client: Any = None,
+    api_key_override: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     调用 DeepSeek 执行纸娃娃物理遮挡仲裁，并经过 Python 后置防和谐门禁校验。
     """
     target_url, api_key, model_name = _get_deepseek_credentials()
+    api_key = (api_key_override or "").strip() or api_key
     if not api_key:
         return {
             "status": "fallback",
@@ -492,12 +494,14 @@ def _sanitize_slug(raw_id: str, slot: str) -> str:
 async def deconstruct_wardrobe_item(
     req: DeconstructItemRequest,
     http_client: Any = None,
+    api_key_override: Optional[str] = None,
 ) -> Dict[str, Any]:
     desc = (req.description_zh or "").strip()
     if not desc:
         return {"status": "error", "message": "请输入中文单品描述。"}
 
     target_url, api_key, model_name = _get_deepseek_credentials()
+    api_key = (api_key_override or "").strip() or api_key
     if not api_key:
         return {"status": "error", "message": "未配置 DEEPSEEK_API_KEY，请在 .env 中配置后重试。"}
 
@@ -643,6 +647,7 @@ def _validate_image_data_url(data_url: str) -> Optional[str]:
 async def deconstruct_wardrobe_image(
     req: DeconstructImageRequest,
     http_client: Any = None,
+    api_key_override: Optional[str] = None,
 ) -> Dict[str, Any]:
     valid_url = _validate_image_data_url(req.image_data_url)
     if not valid_url:
@@ -652,6 +657,7 @@ async def deconstruct_wardrobe_image(
         }
 
     target_url, api_key, _ = _get_deepseek_credentials()
+    api_key = (api_key_override or "").strip() or api_key
     vision_model = (
         os.getenv("DEEPSEEK_VISION_MODEL") or DEFAULT_DEEPSEEK_VISION_MODEL
     ).strip()
@@ -823,8 +829,10 @@ Return ONLY a valid JSON object:
 async def deconstruct_scene_asset(
     req: DeconstructSceneRequest,
     http_client: Any = None,
+    api_key_override: Optional[str] = None,
 ) -> Dict[str, Any]:
     target_url, api_key, text_model = _get_deepseek_credentials()
+    api_key = (api_key_override or "").strip() or api_key
     if not api_key:
         return {"status": "error", "message": "未配置 DEEPSEEK_API_KEY，请在 .env 中配置后重试。"}
 
@@ -1105,15 +1113,6 @@ class CompileContrastBRequest(BaseModel):
     wardrobe: str = ""
 
 
-class XhsCopyRequest(BaseModel):
-    a_prompt: str = ""
-    b_prompt: str = ""
-    preset_label: str = ""
-    scene_label: str = ""
-    clothing_label: str = ""
-    pose_label: str = ""
-
-
 def _scan_contrast_b_forbidden(text: str) -> List[str]:
     corpus = text or ""
     hits: List[str] = []
@@ -1355,6 +1354,7 @@ def _shape_xhs_tags(raw_tags: Any) -> List[str]:
 async def compile_contrast_b_prompt(
     req: CompileContrastBRequest,
     http_client: Any = None,
+    api_key_override: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     将 A 面提示词 + B 面母版/自定义一句话，编译成锁脸锁衣锁发型的真实生活 B 面提示词。
@@ -1372,6 +1372,7 @@ async def compile_contrast_b_prompt(
         }
 
     target_url, api_key, model_name = _get_deepseek_credentials()
+    api_key = (api_key_override or "").strip() or api_key
     if not api_key:
         return {"status": "fallback", "reason": "未配置 DEEPSEEK_API_KEY"}
 
@@ -1521,40 +1522,137 @@ def _build_xhs_system_prompt(voice: str) -> str:
     )
 
 
-async def generate_xhs_copy(
-    req: XhsCopyRequest,
+# ==================== 全局「看图说话」：5 档语气预设 ====================
+
+IMAGE_STORY_TONES: Dict[str, Dict[str, str]] = {
+    "xhs_lifestyle": {
+        "label": "小红书生活方式",
+        "summary": "第一人称生活化笔记，轻快口语，不堆 emoji，落点在当下的生活片段。",
+        "guide": (
+            "写法：第一人称小红书生活笔记。像真人随手记录一个当下的片段，"
+            "可以写拍这张图时的小状况、身体的真实体感，但严禁逐条翻译画面、"
+            "严禁罗列服装剪裁细节，结尾不要上价值或写对称金句。"
+        ),
+    },
+    "moments_casual": {
+        "label": "朋友圈随手记",
+        "summary": "短句、熟人语气，两三句就收，不解释、不铺垫。",
+        "guide": (
+            "写法：微信朋友圈随手记。2-3 句短句，熟人语气，允许一点自嘲或碎碎念；"
+            "不写标题党、不写 hashtag 硬广，不解释为什么发这张图。"
+        ),
+    },
+    "sharp_contrarian": {
+        "label": "犀利逆向观点",
+        "summary": "从画面里挑一个反常识的观察，直接说破，不讨好、不说教。",
+        "guide": (
+            "写法：犀利但不刻薄的逆向观察。从画面挑一个常被忽略的细节或反差，"
+            "给出自己的判断，句式干脆，不用「其实」「说白了」这类口头铺垫，"
+            "不骂人、不说教、不喊口号。"
+        ),
+    },
+    "cinematic_story": {
+        "label": "电影感叙事",
+        "summary": "给画面补一个可核对的时空与动作前因，像电影的某个镜头切片。",
+        "guide": (
+            "写法：电影感微叙事。为画面补一个具体的时空与前因（在等谁、刚做完什么），"
+            "用可感的动作与光线细节推进，不写旁白式的情绪总结，不编造品牌、地点与价格。"
+        ),
+    },
+    "outfit_notes": {
+        "label": "穿搭笔记",
+        "summary": "只讲穿着逻辑与版型取舍，讲清为什么这么配，不写感受文学。",
+        "guide": (
+            "写法：穿搭笔记。围绕版型、比例、材质与配色讲清这套搭配的逻辑和取舍，"
+            "只写画面里真实存在的单品，不虚构品牌、价格与购买渠道，不写情绪化抒情句。"
+        ),
+    },
+}
+
+IMAGE_STORY_SYSTEM_PROMPT = """你是 AIGC-M 的「看图说话」文案作者：读者会看到一张工作室出片，你要按照指定语气写一段配文。
+
+只返回一个 JSON 对象，不要任何多余文字：
+{"title": "标题", "content": "正文", "tags": ["#标签", ...]}
+
+硬性规则：
+- 描述必须能被画面证据支撑：看不清的单品、颜色、文字一律不写，不做品牌/价格/地点推断。
+- 严禁翻译或复述生图提示词，也不要把服装细节写成参数清单。
+- 严禁使用这些词：在这个快节奏的时代、让我们一起、姐妹们冲、宝子们、yyds、绝绝子、氛围感拉满、治愈系、高级感拉满、干货满满。
+- 标题不超过 20 个汉字，不要书名号；正文 60-160 个汉字，自然分段；标签 0-5 个，每个以 # 开头且贴合画面。
+"""
+
+
+def image_story_tone_options() -> List[Dict[str, str]]:
+    """供 GET /api/core 暴露的 5 档语气定义（不含写作指令正文）。"""
+    return [
+        {"id": key, "label": value["label"], "description": value["summary"]}
+        for key, value in IMAGE_STORY_TONES.items()
+    ]
+
+
+def _build_image_story_system_prompt(tone_preset: str) -> str:
+    tone = IMAGE_STORY_TONES.get(tone_preset) or IMAGE_STORY_TONES["xhs_lifestyle"]
+    return (
+        IMAGE_STORY_SYSTEM_PROMPT
+        + "\n本次必须使用的语气：【"
+        + tone["label"]
+        + "】\n"
+        + tone["guide"]
+        + "\n整篇只保持这一种语气，不要混入其他档位的腔调。"
+    )
+
+
+def _shape_story_tags(raw: Any) -> List[str]:
+    tags: List[str] = []
+    if isinstance(raw, list):
+        for entry in raw:
+            text = str(entry or "").strip().lstrip("#").strip()
+            if not text:
+                continue
+            tag = f"#{text[:16]}"
+            if tag not in tags:
+                tags.append(tag)
+    return tags[:5]
+
+
+async def generate_image_story(
+    image_data_uri: str,
+    tone_preset: str = "xhs_lifestyle",
+    metadata_context: Optional[Dict[str, Any]] = None,
+    custom_instruction: str = "",
     http_client: Any = None,
+    api_key_override: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """
-    基于 A/B 双面提示词生成小红书文案，并对标题/正文/标签做确定性后置整形。
-    """
+    """基于作品库内部图片生成配文；与 xhs-copy 共用 DeepSeek 凭据与调用方式。"""
     target_url, api_key, model_name = _get_deepseek_credentials()
+    api_key = (api_key_override or "").strip() or api_key
     if not api_key:
         return {"status": "fallback", "reason": "未配置 DEEPSEEK_API_KEY"}
 
-    voice = _draw_xhs_voice()
+    tone = tone_preset if tone_preset in IMAGE_STORY_TONES else "xhs_lifestyle"
+    context = metadata_context if isinstance(metadata_context, dict) else {}
+    instruction = (custom_instruction or "").strip()[:400]
 
-    user_payload = {
-        "a_prompt": (req.a_prompt or "").strip(),
-        "b_prompt": (req.b_prompt or "").strip(),
-        "preset_label": req.preset_label,
-        "scene_label": req.scene_label,
-        "clothing_label": req.clothing_label,
-        "pose_label": req.pose_label,
-    }
+    user_lines = ["Write the caption for this image strictly following the JSON schema."]
+    if context:
+        user_lines.append("Image context (may be partial): " + json.dumps(context, ensure_ascii=False))
+    if instruction:
+        user_lines.append("Extra instruction from the user: " + instruction)
+    user_text = "\n".join(user_lines)
+
     request_body = {
         "model": model_name,
-        "temperature": 0.8,
-        "max_tokens": 800,
+        "temperature": 0.9,
+        "max_tokens": 700,
         "response_format": {"type": "json_object"},
         "messages": [
-            {"role": "system", "content": _build_xhs_system_prompt(voice)},
+            {"role": "system", "content": _build_image_story_system_prompt(tone)},
             {
                 "role": "user",
-                "content": (
-                    "Write the note strictly following the JSON schema for this A/B pair:\n"
-                    + json.dumps(user_payload, ensure_ascii=False)
-                ),
+                "content": [
+                    {"type": "text", "text": user_text},
+                    {"type": "image_url", "image_url": {"url": image_data_uri}},
+                ],
             },
         ],
     }
@@ -1565,13 +1663,13 @@ async def generate_xhs_copy(
 
     try:
         if http_client is not None:
-            resp = await http_client.post(target_url, json=request_body, headers=headers, timeout=45.0)
+            resp = await http_client.post(target_url, json=request_body, headers=headers, timeout=60.0)
         elif httpx is not None:
-            async with httpx.AsyncClient(timeout=httpx.Timeout(45.0, connect=15.0)) as client:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=15.0)) as client:
                 resp = await client.post(target_url, json=request_body, headers=headers)
         else:
             resp = await asyncio.to_thread(
-                requests.post, target_url, json=request_body, headers=headers, timeout=45
+                requests.post, target_url, json=request_body, headers=headers, timeout=60
             )
 
         if resp.status_code != 200:
@@ -1585,20 +1683,13 @@ async def generate_xhs_copy(
         content = ((raw_json.get("choices") or [{}])[0].get("message") or {}).get("content", "")
         parsed = _extract_json_object(content)
 
-        titles = _shape_xhs_titles(parsed.get("titles"), req.preset_label)
-        body = _strip_xhs_banned(str(parsed.get("body") or ""))
-        tags = _shape_xhs_tags(parsed.get("tags"))
-
-        # 正文长度兜底：过长按句末标点截断到 130 字内；50-95 字原样保留，不再追加句子
-        if body and len(body) > 130:
-            clipped = body[:130]
-            cut = max(clipped.rfind("。"), clipped.rfind("！"), clipped.rfind("？"))
-            body = (clipped[: cut + 1] if cut >= 0 else clipped).strip()
-
-        if len(titles) < 3 or not body or len(body) < 20:
+        title = str(parsed.get("title") or "").strip()[:40]
+        body = str(parsed.get("content") or "").strip()[:600]
+        tags = _shape_story_tags(parsed.get("tags"))
+        if not title or len(body) < 20:
             return {
                 "status": "fallback",
-                "reason": "模型返回的小红书文案不完整，请重试",
+                "reason": "模型返回的配文不完整，请重试",
                 "usage": raw_json.get("usage"),
             }
 
@@ -1606,10 +1697,10 @@ async def generate_xhs_copy(
             "status": "success",
             "model": model_name,
             "usage": raw_json.get("usage"),
-            "voice": voice,
-            "copy": {"titles": titles, "body": body, "tags": tags},
+            "tone_preset": tone,
+            "story": {"title": title, "content": body, "tags": tags},
         }
 
     except Exception as exc:
-        logger.warning("DeepSeek xhs copy failed: %s", exc)
-        return {"status": "fallback", "reason": f"小红书文案调用异常：{exc}"}
+        logger.warning("DeepSeek image story failed: %s", exc)
+        return {"status": "fallback", "reason": f"看图说话调用异常：{exc}"}

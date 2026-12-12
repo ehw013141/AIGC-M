@@ -14,9 +14,18 @@ import {
   downloadImageUri,
   getDownloadFilename as buildDownloadFilename,
 } from "../utils/imageUtils"
+import { gatewayHeaders } from "./useGatewayConfig"
+import { resolveGalleryMediaDataUrl } from "../utils/galleryMedia"
 
 export type DerivativeType = "contrast_b" | "pixel_bead" | ""
-export type DerivativeSource = "canvas" | "upload"
+export type DerivativeSource = "canvas" | "upload" | "history"
+
+/** 历史图源（作品库内部坐标；dataUrl 可选，缺省时运行期按坐标回源解析） */
+export interface DerivativeHistorySource {
+  date_folder: string
+  filename: string
+  dataUrl?: string
+}
 
 export type DerivativePresetOption = {
   id: string
@@ -104,6 +113,33 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
   /** -1 表示「当前成片」，>=0 表示左栏第 N 张上传图 */
   const uploadSourceIndex = ref<number>(-1)
 
+  // ==================== 历史图源覆盖（作品库历史图） ====================
+  /** 设置后 AB 反差 / 2D 拼豆 / 看图说话优先以该历史作品图为源；null 回落当前画布 */
+  const historySource = ref<DerivativeHistorySource | null>(null)
+
+  /** 设置 / 清除历史图源；非法坐标一律回落 null，不保留脏状态 */
+  const setHistorySource = (source: DerivativeHistorySource | null): void => {
+    if (!source) {
+      historySource.value = null
+      return
+    }
+    const dateFolder = String(source.date_folder || "").trim()
+    const filename = String(source.filename || "").trim()
+    if (!dateFolder || !filename) {
+      historySource.value = null
+      return
+    }
+    const dataUrl = String(source.dataUrl || "").trim()
+    historySource.value = { date_folder: dateFolder, filename, ...(dataUrl ? { dataUrl } : {}) }
+  }
+
+  /** 供看图说话（CopywritingPanel）使用的内部坐标 */
+  const historyGalleryRef = computed<{ date_folder: string; filename: string } | null>(() =>
+    historySource.value
+      ? { date_folder: historySource.value.date_folder, filename: historySource.value.filename }
+      : null
+  )
+
   // ==================== AB 母版预设 ====================
   const contrastPresetTabs = ref<DerivativePresetTab[]>([])
   const contrastPresetTab = ref<string>("eat")
@@ -116,18 +152,7 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
     return options.find((o: DerivativePresetOption) => o.id === contrastSelectedId.value) || null
   })
 
-  // ==================== 小红书文案状态 ====================
-  const xhsTitles = ref<string[]>([])
-  const xhsActiveTitleIndex = ref(0)
-  const xhsBody = ref("")
-  const xhsTags = ref<string[]>([])
-  const xhsLoading = ref(false)
-  const xhsError = ref("")
-  const xhsCopyOk = ref(false)
-  let xhsCopyTimer: ReturnType<typeof setTimeout> | null = null
-  let xhsAbortController: AbortController | null = null
-  let xhsRequestSeq = 0
-
+  // ==================== 看图说话就绪态（AB 反差双拍归档完成） ====================
   const xhsReady = computed(
     () =>
       derivativeType.value === "contrast_b" &&
@@ -165,6 +190,27 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
     return true
   }
 
+  /** 解析衍生源图：历史图（已缓存 dataUrl / 坐标回源）优先，否则回落当前画布 */
+  const resolveSourceImage = async (
+    history: DerivativeHistorySource | null,
+    signal?: AbortSignal
+  ): Promise<{ image: string; filename: string; archivedPath: string }> => {
+    if (history) {
+      const image =
+        history.dataUrl || (await resolveGalleryMediaDataUrl(history, deps.apiBase, { signal }))
+      return {
+        image,
+        filename: history.filename,
+        archivedPath: `output/${history.date_folder}/${history.filename}`,
+      }
+    }
+    return {
+      image: deps.generatedImage() || "",
+      filename: deps.lastArchivedFilename(),
+      archivedPath: deps.lastArchivedPath(),
+    }
+  }
+
   // ==================== AB 母版预设拉取 ====================
   const fetchContrastBPresets = async () => {
     try {
@@ -184,31 +230,14 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
   // ==================== AB 反差双拍（两段式静默链路） ====================
   const runContrastB = async (master: DerivativePresetOption | null, customZh: string) => {
     if (!canStartDerivative()) return
-    const lockedAImage = deps.generatedImage()
-    if (!lockedAImage) {
-      derivativeError.value = "请先生成 A 面图片"
-      return
-    }
+    const history = historySource.value
     const custom = String(customZh || "").trim()
     if (!master && !custom) {
       derivativeError.value = "请先选择一个母版，或输入一句话描述"
       return
     }
 
-    const lockedAFilename = deps.lastArchivedFilename()
     const lockedAPrompt = deps.resolvePrompt()
-
-    // 开跑前锁存源图（跑完不得再读实时 generatedImage）
-    sourceImage.value = lockedAImage
-    sourceFilename.value = lockedAFilename
-    sourceArchivedPath.value = deps.lastArchivedPath()
-    sourcePrompt.value = lockedAPrompt
-    sourceSceneLabel.value = deps.getShortLabel("scene")
-    sourceClothingLabel.value = deps.getShortLabel("clothing")
-    sourcePoseLabel.value = deps.getShortLabel("pose")
-
-    // 新一轮衍生开跑前清空上一轮小红书文案（并中断在途请求，避免脏写）
-    resetXhsState()
 
     derivativeType.value = "contrast_b"
     derivativeLoading.value = true
@@ -218,7 +247,7 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
     derivativeArchivedPath.value = ""
     derivativeLabel.value = master?.label || custom || "B 面"
     derivativePrompt.value = ""
-    derivativeStage.value = "编译 B 面提示词"
+    derivativeStage.value = history ? "读取历史图源" : "编译 B 面提示词"
     startDerivativeTimer()
 
     const controller = new AbortController()
@@ -226,9 +255,29 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
     const seq = ++requestSeq
 
     try {
+      // 源图解析：历史图优先（坐标 → data URL），否则回落当前画布
+      const resolved = await resolveSourceImage(history, controller.signal)
+      if (seq !== requestSeq) return
+      if (!resolved.image) {
+        derivativeError.value = history ? "历史图源读取失败，请重新选择" : "请先生成 A 面图片"
+        return
+      }
+      const lockedAImage = resolved.image
+      const lockedAFilename = resolved.filename
+
+      // 开跑前锁存源图（跑完不得再读实时 generatedImage）
+      sourceImage.value = lockedAImage
+      sourceFilename.value = lockedAFilename
+      sourceArchivedPath.value = resolved.archivedPath
+      sourcePrompt.value = lockedAPrompt
+      sourceSceneLabel.value = deps.getShortLabel("scene")
+      sourceClothingLabel.value = deps.getShortLabel("clothing")
+      sourcePoseLabel.value = deps.getShortLabel("pose")
+      derivativeStage.value = "编译 B 面提示词"
+
       const compileRes = await fetch(`${deps.apiBase}/api/prior/compile-contrast-b`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...gatewayHeaders() },
         signal: controller.signal,
         body: JSON.stringify({
           a_prompt: lockedAPrompt,
@@ -254,7 +303,7 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
 
       const genRes = await fetch(`${deps.apiBase}/api/generate`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...gatewayHeaders() },
         signal: controller.signal,
         body: JSON.stringify({
           // 正向链路已取消特效拼装，B 面同样直传编译结果
@@ -323,39 +372,11 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
       derivativeError.value = "拼豆预设缺失，无法生成"
       return
     }
-
-    let lockedSource = ""
-    let lockedFilename = ""
-    let lockedPath = ""
-    if (source === "canvas") {
-      lockedSource = deps.generatedImage() || ""
-      lockedFilename = deps.lastArchivedFilename()
-      lockedPath = deps.lastArchivedPath()
-      if (!lockedSource) {
-        derivativeError.value = "请先生成画布成片，或选择一张上传图"
-        return
-      }
-    } else {
-      const pool = deps.refImages()
-      const idx = uploadSourceIndex.value
-      lockedSource = pool[idx] || ""
-      if (!lockedSource) {
-        derivativeError.value = "请先选择一张上传图"
-        return
-      }
+    const history = source === "history" ? historySource.value : null
+    if (source === "history" && !history) {
+      derivativeError.value = "请先选择一张历史图"
+      return
     }
-
-    // 锁存源图，供对比态左图使用
-    sourceImage.value = lockedSource
-    sourceFilename.value = lockedFilename
-    sourceArchivedPath.value = lockedPath
-    sourcePrompt.value = deps.resolvePrompt()
-    sourceSceneLabel.value = deps.getShortLabel("scene")
-    sourceClothingLabel.value = deps.getShortLabel("clothing")
-    sourcePoseLabel.value = deps.getShortLabel("pose")
-
-    // 新一轮衍生开跑前清空上一轮小红书文案（并中断在途请求，避免脏写）
-    resetXhsState()
 
     derivativeType.value = "pixel_bead"
     derivativeLoading.value = true
@@ -365,7 +386,7 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
     derivativeArchivedPath.value = ""
     derivativeLabel.value = "2D 拼豆"
     derivativePrompt.value = fx.promptBlock
-    derivativeStage.value = "生成 2D 拼豆图像"
+    derivativeStage.value = source === "history" ? "读取历史图源" : "生成 2D 拼豆图像"
     startDerivativeTimer()
 
     const controller = new AbortController()
@@ -377,9 +398,47 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
       deps.formState.image_size === "2K" ? fx.preferredImageSize : deps.formState.image_size
 
     try {
+      let lockedSource = ""
+      let lockedFilename = ""
+      let lockedPath = ""
+      if (source === "history" && history) {
+        lockedSource =
+          history.dataUrl ||
+          (await resolveGalleryMediaDataUrl(history, deps.apiBase, { signal: controller.signal }))
+        lockedFilename = history.filename
+        lockedPath = `output/${history.date_folder}/${history.filename}`
+      } else if (source === "canvas") {
+        lockedSource = deps.generatedImage() || ""
+        lockedFilename = deps.lastArchivedFilename()
+        lockedPath = deps.lastArchivedPath()
+        if (!lockedSource) {
+          derivativeError.value = "请先生成画布成片，或选择一张上传图"
+          return
+        }
+      } else {
+        const pool = deps.refImages()
+        const idx = uploadSourceIndex.value
+        lockedSource = pool[idx] || ""
+        if (!lockedSource) {
+          derivativeError.value = "请先选择一张上传图"
+          return
+        }
+      }
+      if (seq !== requestSeq) return
+
+      // 锁存源图，供对比态左图使用
+      sourceImage.value = lockedSource
+      sourceFilename.value = lockedFilename
+      sourceArchivedPath.value = lockedPath
+      sourcePrompt.value = deps.resolvePrompt()
+      sourceSceneLabel.value = deps.getShortLabel("scene")
+      sourceClothingLabel.value = deps.getShortLabel("clothing")
+      sourcePoseLabel.value = deps.getShortLabel("pose")
+      derivativeStage.value = "生成 2D 拼豆图像"
+
       const res = await fetch(`${deps.apiBase}/api/generate`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...gatewayHeaders() },
         signal: controller.signal,
         body: JSON.stringify({
           prompt: fx.promptBlock,
@@ -393,7 +452,7 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
             ...deps.buildRenderMetadata(),
             derivative_type: "pixel_bead",
             // 与 AB 一致的锁存语义：用开跑前锁存的文件名，不读实时归档字段
-            parent_filename: source === "canvas" ? lockedFilename : "",
+            parent_filename: source === "upload" ? "" : lockedFilename,
           },
         }),
       })
@@ -446,25 +505,6 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
   }
 
   // ==================== 回退单图 / 通用导出 ====================
-  const resetXhsState = () => {
-    if (xhsAbortController) {
-      xhsAbortController.abort()
-      xhsAbortController = null
-    }
-    xhsRequestSeq += 1
-    xhsTitles.value = []
-    xhsActiveTitleIndex.value = 0
-    xhsBody.value = ""
-    xhsTags.value = []
-    xhsError.value = ""
-    xhsLoading.value = false
-    xhsCopyOk.value = false
-    if (xhsCopyTimer) {
-      clearTimeout(xhsCopyTimer)
-      xhsCopyTimer = null
-    }
-  }
-
   const backToSingle = () => {
     derivativeType.value = ""
     derivativeImage.value = null
@@ -482,7 +522,6 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
     sourceSceneLabel.value = ""
     sourceClothingLabel.value = ""
     sourcePoseLabel.value = ""
-    resetXhsState()
   }
 
   /** 拼图导出（左右并排合成为一张）后缀 */
@@ -547,61 +586,9 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
     }
   }
 
-  // ==================== 小红书文案 ====================
-  const generateXhsCopy = async () => {
-    if (!sourceArchivedPath.value || !derivativeArchivedPath.value) {
-      xhsError.value = "双面归档完成后可用"
-      return
-    }
-    if (xhsAbortController) xhsAbortController.abort()
-    const seq = ++xhsRequestSeq
-    const controller = new AbortController()
-    xhsAbortController = controller
-    xhsLoading.value = true
-    xhsError.value = ""
-    try {
-      const res = await fetch(`${deps.apiBase}/api/prior/xhs-copy`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify({
-          a_prompt: sourcePrompt.value,
-          b_prompt: derivativePrompt.value,
-          preset_label: derivativeLabel.value,
-          scene_label: sourceSceneLabel.value,
-          clothing_label: sourceClothingLabel.value,
-          pose_label: sourcePoseLabel.value,
-        }),
-      })
-      const data = await res.json().catch(() => null)
-      if (seq !== xhsRequestSeq) return
-      if (data?.status !== "success" || !data?.copy) {
-        xhsError.value = data?.reason || data?.message || "小红书文案生成失败，请重试"
-        return
-      }
-      xhsTitles.value = Array.isArray(data.copy.titles) ? data.copy.titles : []
-      xhsBody.value = String(data.copy.body || "")
-      xhsTags.value = Array.isArray(data.copy.tags) ? data.copy.tags : []
-      xhsActiveTitleIndex.value = 0
-    } catch (e: any) {
-      if (e?.name === "AbortError" || seq !== xhsRequestSeq) return
-      xhsError.value = e?.message ? String(e.message) : String(e)
-    } finally {
-      if (seq === xhsRequestSeq) {
-        xhsLoading.value = false
-        if (xhsAbortController === controller) xhsAbortController = null
-      }
-    }
-  }
-
-  const copyXhs = () => {
-    xhsCopyOk.value = true
-    if (xhsCopyTimer) clearTimeout(xhsCopyTimer)
-    xhsCopyTimer = setTimeout(() => {
-      xhsCopyOk.value = false
-      xhsCopyTimer = null
-    }, 2000)
-  }
+  // ==================== 看图说话 ====================
+  // 文案生成已整体迁至 CopywritingPanel（/api/prior/image-story），
+  // 此处仅保留 xhsReady 供画布底栏入口可用性判断，不再发起 xhs-copy 请求。
 
   onUnmounted(() => {
     requestSeq += 1
@@ -610,7 +597,6 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
       derivativeAbortController = null
     }
     stopDerivativeTimer()
-    resetXhsState()
   })
 
   return {
@@ -636,20 +622,17 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
     // 浮层配方与源图选择
     activeRecipe,
     uploadSourceIndex,
+    // 历史图源（作品库历史图）
+    historySource,
+    setHistorySource,
+    historyGalleryRef,
     // AB 母版预设
     contrastPresetTabs,
     contrastPresetTab,
     contrastSelectedId,
     contrastCustomText,
     selectedContrastMaster,
-    // 小红书
-    xhsTitles,
-    xhsActiveTitleIndex,
-    xhsBody,
-    xhsTags,
-    xhsLoading,
-    xhsError,
-    xhsCopyOk,
+    // 看图说话就绪态
     xhsReady,
     // 方法
     fetchContrastBPresets,
@@ -659,8 +642,5 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
     backToSingle,
     downloadBoth,
     exportCollage,
-    generateXhsCopy,
-    resetXhsState,
-    copyXhs,
   }
 }

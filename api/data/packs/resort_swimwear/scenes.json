@@ -1,0 +1,47 @@
+{
+  "schema_version": "2.0.0",
+  "groups": [
+    {
+      "id": "scene_group_06",
+      "label": "🌊 阳光海岛与无边泳池度假 (Tropical Resort & Infinity Pool)",
+      "category": "度假泳装"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "resort_cliff_infinity_pool",
+      "label": "悬崖海景无边际泳池畔 (Cliffside Ocean Infinity Pool)",
+      "value": "luxury cliffside infinity pool edge with wet travertine stone coping merging into a deep azure ocean horizon, sparkling turquoise water caustics bouncing soft upward fill light onto the skin under bright resort sunlight",
+      "group_id": "scene_group_06",
+      "main": true
+    },
+    {
+      "id": "resort_mirror_beach",
+      "label": "黄金时刻橘子海湿润镜面沙滩 (Golden Hour Wet Mirror Beach)",
+      "value": "secluded tropical beach cove at golden hour sunset, wet dark sand acting as a warm mirror reflecting the glowing tangerine and violet sky, gentle foaming waves lapping at the shoreline",
+      "group_id": "scene_group_06",
+      "main": true
+    },
+    {
+      "id": "resort_maldives_deck",
+      "label": "马尔代夫碧海白纱木栈道水屋 (Maldives Overwater Cabana Deck)",
+      "value": "Maldives luxury overwater bungalow sun deck, sun-bleached teak walkway over crystal-clear turquoise lagoon water, billowing sheer white cabana drapes, bright tropical sunlight with natural aqua water bounce light",
+      "group_id": "scene_group_06",
+      "main": true
+    },
+    {
+      "id": "resort_santorini_terrace",
+      "label": "爱琴海圣托里尼纯白拱门露台 (Santorini Whitewashed Cliff Terrace)",
+      "value": "Santorini cliffside terrace with sculpted whitewashed plaster walls and iconic cobalt-blue domes overlooking the sparkling Aegean Sea, crisp Mediterranean sunshine with soft natural white-wall bounce illumination",
+      "group_id": "scene_group_06",
+      "main": true
+    },
+    {
+      "id": "resort_onsen_pool",
+      "label": "热带棕榈半露天私密火山石温泉 (Tropical Palm Private Onsen Pool)",
+      "value": "secluded Balinese private villa plunge pool carved from dark volcanic stone, surrounded by lush glistening monstera and palm fronds, rising warm water mist pierced by golden shafts of tropical sunlight",
+      "group_id": "scene_group_06",
+      "main": true
+    }
+  ]
+}

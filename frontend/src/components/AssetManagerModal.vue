@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from "vue"
+import { createPacksApi } from "../api/packsApi"
 import type {
   WardrobeCatalog,
   WardrobeItem,
@@ -12,8 +13,13 @@ import GroupedAssetView, {
 } from "./GroupedAssetView.vue"
 import FaceVaultView, { type FacePersona } from "./FaceVaultView.vue"
 import ContrastPresetView from "./ContrastPresetView.vue"
+import DlcManagerView from "./DlcManagerView.vue"
+import VaultRepoView from "./VaultRepoView.vue"
+import CascadeDeleteModal from "./CascadeDeleteModal.vue"
 
 export type AssetManagerDomain = "wardrobe" | GroupedAssetSlotKey | "face" | "contrast"
+/** Phase 3B 四作用域：DLC 管理 / 全局仓库 / Core 底座 / 当前风格包资产 */
+export type AssetManagerScope = "dlc" | "vault" | "core" | "pack"
 
 const props = withDefaults(defineProps<{
   open: boolean
@@ -33,6 +39,12 @@ const props = withDefaults(defineProps<{
   activeFaceId?: string
   /** 脸模人设载入失败/繁忙拦截提示（App.vue → LibraryView → 此处 → FaceVaultView） */
   faceActionError?: string
+  /** 当前激活风格包 id（DLC 停用当前包 → 安全退回大厅） */
+  activePackId?: string
+  /** 当前激活风格包显示名 */
+  activePackName?: string
+  /** 初始作用域；默认进入「当前风格包资产」第 4 项 */
+  initialScope?: AssetManagerScope
 }>(), {
   faces: () => [],
   faceActionError: "",
@@ -66,6 +78,23 @@ const emit = defineEmits<{
   (e: "contrast-updated"): void
   (e: "load-face", face: FacePersona): void
   (e: "clear-face-action-error"): void
+  /** DLC：停用了当前激活包 → 上层退回 XMB 大厅并刷新启用包列表 */
+  (e: "request-return-lobby", packId: string): void
+  /** 包列表 / 包内资产变更 → 上层刷新大厅与工作台 */
+  (e: "packs-changed"): void
+  /** 级联删除完成 → 上层清空被删资产的当前选中态（绝不悬空白屏） */
+  (
+    e: "asset-deleted",
+    payload: {
+      assetType: "item" | "scene" | "set"
+      assetId: string
+      slot?: string
+      cleanedSets: any[]
+      cleanedOutfits: any[]
+      removedThumbFile: string | null
+      switchedDefaultSetId: string | null
+    }
+  ): void
 }>()
 
 // 全屏视图下没有遮罩层，点击空白不关闭（关闭入口只有右上 ×）
@@ -84,6 +113,29 @@ const DOMAIN_TABS: Array<{ key: AssetManagerDomain; label: string }> = [
 ]
 
 const activeDomain = ref<AssetManagerDomain>("wardrobe")
+
+/* ------------------------------ Phase 3B 作用域 ------------------------------ */
+
+const SCOPE_TABS: Array<{ key: AssetManagerScope; label: string }> = [
+  { key: "dlc", label: "🧩 DLC 管理" },
+  { key: "vault", label: "🗄️ 全局仓库" },
+  { key: "core", label: "🧱 Core 底座" },
+  { key: "pack", label: "📦 当前风格包资产" },
+]
+
+/** 进包态默认高亮第 4 项；显式 initialScope 优先 */
+const activeScope = ref<AssetManagerScope>(props.initialScope || "pack")
+/** Core 底座子页：人脸人设 / 反差母版（均为全局资产，不随包切换） */
+const coreTab = ref<"face" | "contrast">("face")
+
+watch(
+  () => props.initialScope,
+  value => {
+    if (value) activeScope.value = value
+  }
+)
+
+const onDlcReturnLobby = (packId: string) => emit("request-return-lobby", packId)
 
 /** 只有 wardrobe 之外的分组槽位才渲染 GroupedAssetView */
 const isGroupedDomain = computed(
@@ -466,6 +518,8 @@ const onDraftSlotChange = () => {
 }
 
 // --- API 操作封装 ---
+const packsApi = createPacksApi(props.apiBase)
+
 const syncCatalogResponse = (data: any) => {
   if (data?.slots || data?.outfits) {
     emit("catalog-updated", {
@@ -481,6 +535,41 @@ const syncCatalogResponse = (data: any) => {
       outfits: Array.isArray(data.outfits) ? data.outfits : props.catalog.outfits || [],
     })
   }
+}
+
+/** 统一从 ApiError / 原始 detail 提取可读中文错误 */
+const errText = (e: any, fallback: string): string => {
+  const d = e?.detail
+  if (typeof d === "string" && d) return d
+  if (d && typeof d === "object" && typeof d.message === "string" && d.message) return d.message
+  if (typeof e?.message === "string" && e.message) return e.message
+  return fallback
+}
+
+/** 包内纸娃娃写操作必须有激活包作为数据容器 */
+const requirePackId = (): string | null => {
+  const pid = (props.activePackId || "").trim()
+  if (!pid) {
+    errorMsg.value = "请先进入一个风格包后再编辑纸娃娃资产"
+    return null
+  }
+  return pid
+}
+
+/**
+ * 写成功后重取 pack payload 回填目录（瘦契约：写响应不回完整衣柜）。
+ * 加载层 custom_outfits → outfits 已对齐，此处同样只读 payload.wardrobe.custom_outfits。
+ */
+const refreshPackCatalog = async () => {
+  const pid = (props.activePackId || "").trim()
+  if (!pid) return
+  const payload = await packsApi.getPack(pid)
+  const doc: any = payload?.wardrobe || {}
+  syncCatalogResponse({
+    slots: doc.slots,
+    categories: doc.categories,
+    outfits: Array.isArray(doc.custom_outfits) ? doc.custom_outfits : [],
+  })
 }
 
 const submitDrawer = async () => {
@@ -518,40 +607,25 @@ const submitDrawer = async () => {
   busy.value = true
   errorMsg.value = ""
   try {
-    let res: Response
+    const pid = requirePackId()
+    if (!pid) return
     if (drawerMode.value === "create") {
-      res = await fetch(`${props.apiBase}/api/wardrobe/${props.styleId}/items`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          slot: draft.target_slot,
-          item: itemPayload,
-        }),
-      })
+      await packsApi.createItem(pid, draft.target_slot, itemPayload)
     } else {
-      res = await fetch(
-        `${props.apiBase}/api/wardrobe/${props.styleId}/items/${editingOriginalSlot.value}/${encodeURIComponent(editingOriginalId.value)}`,
-        {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            item: itemPayload,
-            target_slot: draft.target_slot,
-          }),
-        }
+      await packsApi.updateItem(
+        pid,
+        editingOriginalSlot.value,
+        editingOriginalId.value,
+        itemPayload,
+        draft.target_slot
       )
     }
-    const data = await res.json()
-    if (!res.ok || data?.status !== "success") {
-      errorMsg.value = data?.detail || data?.message || "保存失败"
-      return
-    }
-    syncCatalogResponse(data)
+    await refreshPackCatalog()
     activeSlot.value = draft.target_slot
     drawerOpen.value = false
     flashStatus(drawerMode.value === "create" ? "✅ 新单品已入库" : "✅ 单品已保存更新")
   } catch (e: any) {
-    errorMsg.value = `网络异常：${e?.message || e}`
+    errorMsg.value = errText(e, "保存失败")
   } finally {
     busy.value = false
   }
@@ -559,55 +633,63 @@ const submitDrawer = async () => {
 
 const toggleFavoriteQuick = async (item: WardrobeItem) => {
   if (busy.value) return
+  const pid = requirePackId()
+  if (!pid) return
   busy.value = true
   try {
-    const res = await fetch(
-      `${props.apiBase}/api/wardrobe/${props.styleId}/items/${activeSlot.value}/${encodeURIComponent(item.id)}`,
-      {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          item: { ...item, favorite: !item.favorite },
-          target_slot: activeSlot.value,
-        }),
-      }
-    )
-    const data = await res.json()
-    if (res.ok && data?.status === "success") {
-      syncCatalogResponse(data)
-    }
+    await packsApi.updateItem(pid, activeSlot.value, item.id, {
+      ...item,
+      favorite: !item.favorite,
+    })
+    await refreshPackCatalog()
+  } catch (e: any) {
+    errorMsg.value = errText(e, "收藏操作失败")
   } finally {
     busy.value = false
   }
 }
 
+/** Phase 3B 返工 P1-1：级联删除统一入口（包内单品 / 套组 / 场景） */
+const deleteTarget = ref<{ assetType: "item" | "scene" | "set"; assetId: string; label: string; slot?: string } | null>(
+  null
+)
+
+const onCascadeDeleted = (payload: {
+  assetType: "item" | "scene" | "set"
+  assetId: string
+  slot?: string
+  cleanedSets: any[]
+  cleanedOutfits: any[]
+  removedThumbFile: string | null
+  switchedDefaultSetId: string | null
+}) => {
+  const label = deleteTarget.value?.label || payload.assetId
+  deleteTarget.value = null
+  // 被删单品正是抽屉编辑对象时，关闭抽屉避免悬空编辑
+  if (payload.assetType === "item" && drawerOpen.value && editingOriginalId.value === payload.assetId) {
+    drawerOpen.value = false
+  }
+  const bits: string[] = []
+  if (payload.cleanedSets.length) bits.push(`清理套组引用 ${payload.cleanedSets.length} 处`)
+  if (payload.cleanedOutfits.length) bits.push(`清理穿搭引用 ${payload.cleanedOutfits.length} 处`)
+  if (payload.removedThumbFile) bits.push("缩略图已同步清理")
+  if (payload.switchedDefaultSetId) bits.push(`默认套组已切到 ${payload.switchedDefaultSetId}`)
+  flashStatus(`🗑️ 已删除「${label}」${bits.length ? `（${bits.join("、")}）` : ""}`)
+  emit("packs-changed")
+  emit("asset-deleted", payload)
+}
+
 const deleteSingleItem = async (item: WardrobeItem) => {
-  if (confirmDeleteItemId.value !== item.id) {
-    confirmDeleteItemId.value = item.id
+  // 包内单品删除统一走 packsApi 两阶段级联删除（409 → force → 摘要）
+  if (!props.activePackId) {
+    errorMsg.value = "请先进入一个风格包后再删除纸娃娃单品"
     return
   }
-  if (busy.value) return
-  busy.value = true
-  try {
-    const res = await fetch(
-      `${props.apiBase}/api/wardrobe/${props.styleId}/items/${activeSlot.value}/${encodeURIComponent(item.id)}`,
-      { method: "DELETE" }
-    )
-    const data = await res.json()
-    if (!res.ok || data?.status !== "success") {
-      errorMsg.value = data?.detail || "删除失败"
-      return
-    }
-    confirmDeleteItemId.value = null
-    if (drawerOpen.value && editingOriginalId.value === item.id) {
-      drawerOpen.value = false
-    }
-    syncCatalogResponse(data)
-    flashStatus(`🗑️ 已删除「${item.label}」`)
-  } catch (e: any) {
-    errorMsg.value = `删除异常：${e?.message || e}`
-  } finally {
-    busy.value = false
+  deleteTarget.value = {
+    assetType: "item",
+    assetId: item.id,
+    label: item.label,
+    slot: activeSlot.value,
   }
 }
 
@@ -615,20 +697,17 @@ const deleteSingleItem = async (item: WardrobeItem) => {
 const addCategory = async () => {
   const name = newCatName.value.trim()
   if (!name || busy.value) return
+  const pid = requirePackId()
+  if (!pid) return
   busy.value = true
   try {
-    const res = await fetch(`${props.apiBase}/api/wardrobe/${props.styleId}/categories`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ slot: activeSlot.value, action: "add", name }),
-    })
-    const data = await res.json()
-    if (res.ok && data?.status === "success") {
-      newCatName.value = ""
-      syncCatalogResponse(data)
-      activeCategory.value = name
-      flashStatus(`✅ 已新建分类「${name}」`)
-    }
+    await packsApi.manageCategories(pid, { slot: activeSlot.value, action: "add", name })
+    await refreshPackCatalog()
+    newCatName.value = ""
+    activeCategory.value = name
+    flashStatus(`✅ 已新建分类「${name}」`)
+  } catch (e: any) {
+    errorMsg.value = errText(e, "新建分类失败")
   } finally {
     busy.value = false
   }
@@ -646,25 +725,22 @@ const submitRenameCat = async (oldName: string) => {
     renamingCat.value = null
     return
   }
+  const pid = requirePackId()
+  if (!pid) return
   busy.value = true
   try {
-    const res = await fetch(`${props.apiBase}/api/wardrobe/${props.styleId}/categories`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        slot: activeSlot.value,
-        action: "rename",
-        name: oldName,
-        new_name: nextName,
-      }),
+    await packsApi.manageCategories(pid, {
+      slot: activeSlot.value,
+      action: "rename",
+      name: oldName,
+      new_name: nextName,
     })
-    const data = await res.json()
-    if (res.ok && data?.status === "success") {
-      if (activeCategory.value === oldName) activeCategory.value = nextName
-      renamingCat.value = null
-      syncCatalogResponse(data)
-      flashStatus(`✅ 已重命名为「${nextName}」`)
-    }
+    await refreshPackCatalog()
+    if (activeCategory.value === oldName) activeCategory.value = nextName
+    renamingCat.value = null
+    flashStatus(`✅ 已重命名为「${nextName}」`)
+  } catch (e: any) {
+    errorMsg.value = errText(e, "重命名失败")
   } finally {
     busy.value = false
   }
@@ -676,20 +752,17 @@ const deleteCategory = async (cat: string) => {
     return
   }
   if (busy.value) return
+  const pid = requirePackId()
+  if (!pid) return
   busy.value = true
   try {
-    const res = await fetch(`${props.apiBase}/api/wardrobe/${props.styleId}/categories`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ slot: activeSlot.value, action: "delete", name: cat }),
-    })
-    const data = await res.json()
-    if (res.ok && data?.status === "success") {
-      if (activeCategory.value === cat) activeCategory.value = "ALL"
-      confirmDeleteCat.value = null
-      syncCatalogResponse(data)
-      flashStatus(`已移除分类「${cat}」（原单品保留在未分类中）`)
-    }
+    await packsApi.manageCategories(pid, { slot: activeSlot.value, action: "delete", name: cat })
+    await refreshPackCatalog()
+    if (activeCategory.value === cat) activeCategory.value = "ALL"
+    confirmDeleteCat.value = null
+    flashStatus(`已移除分类「${cat}」（原单品保留在未分类中）`)
+  } catch (e: any) {
+    errorMsg.value = errText(e, "删除分类失败")
   } finally {
     busy.value = false
   }
@@ -707,45 +780,40 @@ const runBulkAction = async (
   }
   busy.value = true
   errorMsg.value = ""
+  const pid = requirePackId()
+  if (!pid) {
+    busy.value = false
+    return
+  }
   try {
-    const res = await fetch(`${props.apiBase}/api/wardrobe/${props.styleId}/items/bulk`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        slot: activeSlot.value,
-        item_ids: selectedIds.value,
-        action,
-        category: action === "set_category" ? bulkCategoryTarget.value : undefined,
-        target_slot: action === "move_slot" ? bulkMoveSlotTarget.value : undefined,
-        favorite: action === "set_favorite" ? Boolean(favVal) : undefined,
-      }),
+    const res = await packsApi.bulkItems(pid, {
+      slot: activeSlot.value,
+      item_ids: selectedIds.value,
+      action,
+      category: action === "set_category" ? bulkCategoryTarget.value : undefined,
+      target_slot: action === "move_slot" ? bulkMoveSlotTarget.value : undefined,
+      favorite: action === "set_favorite" ? Boolean(favVal) : undefined,
     })
-    const data = await res.json()
-    if (!res.ok || data?.status !== "success") {
-      errorMsg.value = data?.detail || "批量操作失败"
-      return
-    }
-    syncCatalogResponse(data)
+    const affected = Number(res?.affected || 0)
+    await refreshPackCatalog()
     selectedIds.value = []
     confirmBulkDelete.value = false
     const msgMap = {
-      set_category: `✅ 已批量归类 ${data.affected} 件单品`,
-      move_slot: `✅ 已迁移 ${data.affected} 件单品至目标槽位`,
-      set_favorite: favVal ? `⭐ 已批量星标 ${data.affected} 件` : `☆ 已取消星标 ${data.affected} 件`,
-      delete: `🗑️ 已批量删除 ${data.affected} 件单品`,
+      set_category: `✅ 已批量归类 ${affected} 件单品`,
+      move_slot: `✅ 已迁移 ${affected} 件单品至目标槽位`,
+      set_favorite: favVal ? `⭐ 已批量星标 ${affected} 件` : `☆ 已取消星标 ${affected} 件`,
+      delete: `🗑️ 已批量删除 ${affected} 件单品`,
     }
     flashStatus(msgMap[action])
   } catch (e: any) {
-    errorMsg.value = `批量操作异常：${e?.message || e}`
+    errorMsg.value = errText(e, "批量操作失败")
   } finally {
     busy.value = false
   }
 }
 // --- 缩略图压缩、上传与 URL 解析 ---
 const getThumbUrl = (thumb?: string) =>
-  thumb
-    ? `${props.apiBase}/api/wardrobe/${props.styleId}/thumbs/${encodeURIComponent(thumb)}`
-    : ""
+  thumb ? packsApi.thumbUrl((props.activePackId || "").trim(), thumb) : ""
 
 const compressFileToThumb = (file: File, maxEdge = 360): Promise<string> =>
   new Promise((resolve, reject) => {
@@ -783,23 +851,20 @@ const uploadThumbFile = async (file: File): Promise<string | null> => {
     errorMsg.value = "请选择 JPG / PNG / WebP 图片文件"
     return null
   }
+  const pid = requirePackId()
+  if (!pid) return null
   uploadingThumb.value = true
   errorMsg.value = ""
   try {
     const dataUrl = await compressFileToThumb(file, 360)
-    const res = await fetch(`${props.apiBase}/api/wardrobe/${props.styleId}/thumbs`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ image_data_url: dataUrl }),
-    })
-    const data = await res.json()
-    if (!res.ok || data?.status !== "success" || !data?.thumb) {
-      errorMsg.value = data?.detail || "缩略图上传失败"
+    const data = await packsApi.uploadThumb(pid, dataUrl)
+    if (!data?.thumb) {
+      errorMsg.value = "缩略图上传失败"
       return null
     }
     return String(data.thumb)
   } catch (e: any) {
-    errorMsg.value = `上传失败：${e?.message || e}`
+    errorMsg.value = errText(e, "缩略图上传失败")
     return null
   } finally {
     uploadingThumb.value = false
@@ -851,21 +916,15 @@ const resolveOutfitItemLabels = (outfit: WardrobeOutfitPreset): string[] => {
 
 const updateOutfitField = async (outfitId: string, payload: Record<string, any>, toastText?: string) => {
   if (busy.value) return
+  const pid = requirePackId()
+  if (!pid) return
   busy.value = true
   try {
-    const res = await fetch(
-      `${props.apiBase}/api/wardrobe/${props.styleId}/outfits/${encodeURIComponent(outfitId)}`,
-      {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      }
-    )
-    const data = await res.json()
-    if (res.ok && data?.status === "success") {
-      syncCatalogResponse(data)
-      if (toastText) flashStatus(toastText)
-    }
+    await packsApi.updateOutfit(pid, outfitId, payload)
+    await refreshPackCatalog()
+    if (toastText) flashStatus(toastText)
+  } catch (e: any) {
+    errorMsg.value = errText(e, "套装更新失败")
   } finally {
     busy.value = false
   }
@@ -900,18 +959,16 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
     return
   }
   if (busy.value) return
+  const pid = requirePackId()
+  if (!pid) return
   busy.value = true
   try {
-    const res = await fetch(
-      `${props.apiBase}/api/wardrobe/${props.styleId}/outfits/${encodeURIComponent(outfit.id)}`,
-      { method: "DELETE" }
-    )
-    const data = await res.json()
-    if (res.ok && data?.status === "success") {
-      confirmDeleteOutfitId.value = null
-      syncCatalogResponse(data)
-      flashStatus(`🗑️ 已删除套装「${outfit.label}」`)
-    }
+    await packsApi.deleteOutfit(pid, outfit.id)
+    confirmDeleteOutfitId.value = null
+    await refreshPackCatalog()
+    flashStatus(`🗑️ 已删除套装「${outfit.label}」`)
+  } catch (e: any) {
+    errorMsg.value = errText(e, "删除套装失败")
   } finally {
     busy.value = false
   }
@@ -923,11 +980,18 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
     <div v-if="open" :class="displayMode === 'workspace' ? 'am-workspace' : 'am-backdrop'"
       @click.self="onBackdropClick">
       <div class="am-modal" :class="{ 'is-workspace': displayMode === 'workspace' }" @click.stop>
-        <!-- 顶部栏（全域 6 域切换） -->
+        <!-- 顶部栏（四作用域 + 包内 6 域切换） -->
         <header class="am-header">
           <div class="am-title-group">
             <span class="am-title">📁 全域视觉资产库</span>
-            <div class="am-domain-pills">
+            <span v-if="activePackName" class="am-scope-pack" :title="activePackName">📦 {{ activePackName }}</span>
+            <div class="am-scope-pills">
+              <button v-for="s in SCOPE_TABS" :key="s.key" type="button"
+                :class="['am-scope-pill', { active: activeScope === s.key }]" @click="activeScope = s.key">
+                {{ s.label }}
+              </button>
+            </div>
+            <div v-if="activeScope === 'pack'" class="am-domain-pills">
               <button v-for="d in DOMAIN_TABS" :key="d.key" type="button"
                 :class="['am-domain-pill', { active: activeDomain === d.key }]" @click="activeDomain = d.key">
                 {{ d.label }}
@@ -935,7 +999,7 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
             </div>
           </div>
           <div class="am-hd-actions">
-            <template v-if="activeDomain === 'wardrobe'">
+            <template v-if="activeScope === 'pack' && activeDomain === 'wardrobe'">
               <button v-if="viewMode === 'slot'" type="button" class="am-btn ghost" :class="{ active: batchMode }"
                 @click="batchMode = !batchMode; selectedIds = []; confirmBulkDelete = false">
                 ☑ {{ batchMode ? "退出批量" : "批量管理" }}
@@ -957,6 +1021,33 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
           </div>
         </header>
 
+        <!-- 作用域 1：DLC 风格包管理 -->
+        <DlcManagerView v-if="activeScope === 'dlc'" :api-base="apiBase" :active-pack-id="activePackId"
+          @request-return-lobby="onDlcReturnLobby" @packs-changed="emit('packs-changed')" />
+
+        <!-- 作用域 2：全局 Vault 仓库 -->
+        <VaultRepoView v-else-if="activeScope === 'vault'" :api-base="apiBase" :active-pack-id="activePackId"
+          @packs-changed="emit('packs-changed')"
+          @open-deconstruct="emit('open-ai-deconstruct', { slot: activeSlot })" />
+
+        <!-- 作用域 3：Core 底座（全局面人设 + 反差母版，不随包切换） -->
+        <template v-else-if="activeScope === 'core'">
+          <div class="am-core-tabs">
+            <button type="button" :class="['am-slot-tab', { active: coreTab === 'face' }]"
+              @click="coreTab = 'face'">👤 脸模人设</button>
+            <button type="button" :class="['am-slot-tab', { active: coreTab === 'contrast' }]"
+              @click="coreTab = 'contrast'">⚡️ 反差母版</button>
+          </div>
+          <FaceVaultView v-if="coreTab === 'face'" :api-base="apiBase" :faces="faces"
+            :active-face-id="activeFaceId" :face-action-error="faceActionError"
+            @faces-updated="emit('faces-updated', $event)" @load-face="emit('load-face', $event)"
+            @clear-face-action-error="emit('clear-face-action-error')" />
+          <ContrastPresetView v-else :api-base="apiBase" @contrast-updated="emit('contrast-updated')" />
+        </template>
+
+        <!-- 作用域 4：当前风格包资产（沿用既有 6 域分派） -->
+        <template v-else>
+
         <!-- 分支 0：脸模人设库（自带抽屉与 CRUD） -->
         <FaceVaultView v-if="activeDomain === 'face'" :api-base="apiBase" :faces="faces"
           :active-face-id="activeFaceId" :face-action-error="faceActionError"
@@ -968,11 +1059,12 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
           @contrast-updated="emit('contrast-updated')" />
 
         <!-- 分支 1：全域分组资产（主题套装 / 姿态动作 / 环境场景） -->
-        <GroupedAssetView v-else-if="isGroupedDomain" :api-base="apiBase" :style-id="styleId"
+        <GroupedAssetView v-else-if="isGroupedDomain" :api-base="apiBase" :pack-id="activePackId || ''"
           :slot-key="activeGroupedSlot" :groups="groupedSlots[activeGroupedSlot] || []"
           :scene-groups="groupedSlots.scene || []"
           :selected-value="selectedGroupedValues[activeGroupedSlot] || ''" @groups-updated="emit('grouped-updated', $event)"
-          @select-item="emit('select-grouped-item', $event)" @open-ai-scene="emit('open-ai-scene')" />
+          @select-item="emit('select-grouped-item', $event)" @open-ai-scene="emit('open-ai-scene')"
+          @packs-changed="emit('packs-changed')" @asset-deleted="emit('asset-deleted', $event)" />
 
         <!-- 分支 2：原有纸娃娃衣柜与套装预设 -->
         <template v-else>
@@ -1443,7 +1535,13 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
             </aside>
           </div>
         </template>
+        </template>
       </div>
+
+      <!-- Phase 3B 返工 P1-1：包内资产级联删除（409 → force → 摘要） -->
+      <CascadeDeleteModal v-if="deleteTarget" :open="true" :api-base="apiBase" :pack-id="activePackId || ''"
+        :asset-type="deleteTarget.assetType" :asset-id="deleteTarget.assetId" :asset-label="deleteTarget.label"
+        :slot="deleteTarget.slot" @deleted="onCascadeDeleted" @close="deleteTarget = null" />
     </div>
   </Transition>
 </template>
@@ -1521,6 +1619,67 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
   font-size: 0.95rem;
   font-weight: 800;
   color: #ffffff;
+}
+
+/* Phase 3B 四作用域胶囊 */
+.am-scope-pack {
+  max-width: 160px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #c7d2fe;
+  background: rgba(99, 102, 241, 0.18);
+  border: 1px solid rgba(129, 140, 248, 0.4);
+  border-radius: 6px;
+  padding: 2px 7px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.am-scope-pills {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.am-scope-pill {
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(226, 232, 240, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-sec);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
+}
+
+.am-scope-pill:hover {
+  background: rgba(99, 102, 241, 0.18);
+  color: #fff;
+}
+
+.am-scope-pill.active {
+  background: rgba(99, 102, 241, 0.32);
+  border-color: rgba(129, 140, 248, 0.72);
+  color: #fff;
+}
+
+.am-scope-pill:focus-visible {
+  outline: 2px solid rgba(129, 140, 248, 0.9);
+  outline-offset: 2px;
+}
+
+.am-core-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 10px 18px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .am-scope-pill {
+    transition-duration: 0.01ms;
+  }
 }
 
 .am-sub {

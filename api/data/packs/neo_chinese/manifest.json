@@ -1,0 +1,19 @@
+{
+  "schema_version": "2.0.0",
+  "id": "neo_chinese",
+  "name": "旗袍与新中式高定",
+  "subtitle": "Neo-Chinese · Qipao Couture",
+  "description": "旗袍、新中式礼裙与传统东方场景，覆盖老上海到江南茶室。",
+  "enabled": true,
+  "order": 40,
+  "cover": "cover.webp",
+  "default_set_id": "nc_set_crimson_gold_brocade_qipao",
+  "tags": [
+    "新中式",
+    "旗袍",
+    "东方",
+    "高定",
+    "江南"
+  ],
+  "updated_at": "2026-12-11T22:00:16"
+}

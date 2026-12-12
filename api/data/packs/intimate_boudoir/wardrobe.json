@@ -1,0 +1,1047 @@
+{
+  "schema_version": "2.0.0",
+  "categories": {
+    "inner_top": [
+      "衬衫",
+      "针织衫",
+      "连体衣",
+      "束腰短衫",
+      "吊带背心",
+      "卫衣T恤",
+      "运动内衣"
+    ],
+    "outerwear": [
+      "针织开衫",
+      "西装外套",
+      "围裙",
+      "皮夹克",
+      "风衣",
+      "牛仔外套",
+      "大衣"
+    ],
+    "bottom": [
+      "百褶裙",
+      "短裙",
+      "长裤",
+      "短裤",
+      "包臀裙",
+      "瑜伽裤",
+      "长裙"
+    ],
+    "hosiery": [
+      "及膝袜",
+      "短袜",
+      "渔网袜",
+      "大腿袜",
+      "丝袜",
+      "过膝袜"
+    ],
+    "footwear": [
+      "乐福单鞋",
+      "靴履",
+      "运动鞋",
+      "高跟鞋",
+      "凉拖鞋"
+    ],
+    "accessories": [
+      "颈饰",
+      "腕表",
+      "耳饰",
+      "头饰",
+      "眼镜",
+      "手饰"
+    ]
+  },
+  "slots": {
+    "inner_top": [
+      {
+        "id": "top_cream_knit_turtleneck",
+        "label": "米白高领针织衫",
+        "category": "针织衫",
+        "value": "Cream ribbed knit turtleneck sweater, loose fit, long sleeves, thick cozy texture.",
+        "meta": {
+          "fit": "loose",
+          "thickness": "heavy",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "regular",
+          "material": "knit",
+          "hasStrap": false
+        },
+        "peek": "cream ribbed knit collar",
+        "thumb": "th_261127_142110_3e0d19.jpg"
+      },
+      {
+        "id": "top_pink_mock_neck_sweater",
+        "label": "粉色半高领毛衣",
+        "category": "针织衫",
+        "value": "dusty pink fine knit sweater, mock neck, long sleeves, ribbed cuffs and hem",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "regular",
+          "material": "knit",
+          "hasStrap": false
+        },
+        "peek": "ribbed mock neckline"
+      },
+      {
+        "id": "top_leopard_print_bodysuit",
+        "label": "豹纹连体衣",
+        "category": "连体衣",
+        "value": "leopard print stretch bodysuit, deep plunging neckline, long sleeves, fitted silhouette",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "deep",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": false
+        },
+        "peek": "deep open chest"
+      },
+      {
+        "id": "top_ivory_rib_crop",
+        "label": "象牙白薄罗纹露腰背心",
+        "category": "吊带背心",
+        "value": "thin fitted ivory micro-ribbed cotton-modal cropped tank top",
+        "peek": "ivory ribbed scoop neckline",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "cropped",
+          "material": "knit",
+          "hasStrap": true
+        }
+      },
+      {
+        "id": "top_black_lace_cami",
+        "label": "黑蕾丝细吊带真丝内衬",
+        "category": "吊带背心",
+        "value": "fitted black mulberry silk camisole trimmed with sheer Chantilly lace along a deep V-neckline",
+        "peek": "hint of black Chantilly lace V-neckline",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "deep",
+          "length": "regular",
+          "material": "silk_lace",
+          "hasStrap": true
+        }
+      },
+      {
+        "id": "top_ivory_silk_shirt",
+        "label": "微透白真丝解扣衬衫",
+        "category": "衬衫",
+        "value": "semi-sheer ivory silk button-down shirt with the top three buttons undone into a deep V",
+        "peek": "open ivory silk shirt collar",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "open",
+          "length": "regular",
+          "material": "silk",
+          "hasStrap": false
+        }
+      },
+      {
+        "id": "top_taupe_sweetheart_knit",
+        "label": "浅咖低桃心领修身针织",
+        "category": "针织衫",
+        "value": "form-fitting charcoal-taupe fine-ribbed cashmere-blend knit top with a deep sweetheart neckline",
+        "peek": "charcoal-taupe sweetheart knit neckline",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "deep",
+          "length": "regular",
+          "material": "knit",
+          "hasStrap": false
+        }
+      },
+      {
+        "id": "top_oatmeal_off_shoulder_cable_knit",
+        "label": "燕麦色一字露肩粗棒针麻花毛衣",
+        "category": "针织衫",
+        "value": "oatmeal chunky cable-knit sweater, wide off-shoulder neckline, dropped sleeves, ribbed cuffs",
+        "meta": {
+          "fit": "loose",
+          "thickness": "heavy",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "knit",
+          "hasStrap": false
+        },
+        "peek": "wide off-shoulder cable knit edge"
+      },
+      {
+        "id": "top_charcoal_one_shoulder_rib_knit",
+        "label": "炭灰色斜肩不对称露肩修身坑条针织",
+        "category": "针织衫",
+        "value": "charcoal fine-ribbed knit top, asymmetric single-shoulder cut, long sleeve on one side, fitted through the torso",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "knit",
+          "hasStrap": false
+        },
+        "peek": "asymmetric one-shoulder rib edge"
+      },
+      {
+        "id": "top_black_square_neck_modal_bodysuit",
+        "label": "纯黑极简方领长袖紧身莫代尔连体衣",
+        "category": "连体衣",
+        "value": "jet-black modal bodysuit, square neckline, long sleeves, snap gusset, tight second-skin fit",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "modal",
+          "hasStrap": false
+        },
+        "peek": "black square neckline edge"
+      },
+      {
+        "id": "top_cream_halter_rib_bodysuit",
+        "label": "奶白色细吊带削肩挂脖露背罗纹连体衣",
+        "category": "连体衣",
+        "value": "cream fine-ribbed bodysuit, halter neck, open back, sleeveless, high-cut leg",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "knit",
+          "hasStrap": true
+        },
+        "peek": "cream halter strap over open back"
+      },
+      {
+        "id": "top_black_turtleneck_sleeveless_bodysuit",
+        "label": "黑色高领无袖削肩修身针织连体衣",
+        "category": "连体衣",
+        "value": "black fine-ribbed knit bodysuit, turtleneck, sleeveless, cut-in shoulder, fitted",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "regular",
+          "material": "knit",
+          "hasStrap": false
+        },
+        "peek": "black ribbed turtleneck collar"
+      },
+      {
+        "id": "top_caramel_one_shoulder_ruched_bodysuit",
+        "label": "焦糖色单肩斜领褶皱弹力连体衣",
+        "category": "连体衣",
+        "value": "caramel stretch bodysuit, one-shoulder diagonal neckline, ruched side gathers, fitted",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": false
+        },
+        "peek": "caramel diagonal one-shoulder edge"
+      },
+      {
+        "id": "top_cream_lace_up_corset_top",
+        "label": "奶白色法式蕾丝系带鱼骨束腰短上衣",
+        "category": "束腰短衫",
+        "value": "cream boned corset top, French floral lace overlay bodice, front lace-up closure, sweetheart neckline, cropped hem",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "cropped",
+          "material": "stretch",
+          "hasStrap": false
+        },
+        "peek": "French floral lace corset front"
+      },
+      {
+        "id": "top_caramel_halter_tie_backless_tank",
+        "label": "焦糖色系带挂脖露背细针织肚兜吊带",
+        "category": "吊带背心",
+        "value": "caramel fine-knit halter camisole, tie-back neck strap, open back, cropped length, fitted",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "cropped",
+          "material": "knit",
+          "hasStrap": true
+        },
+        "peek": "caramel halter tie at nape"
+      },
+      {
+        "id": "top_champagne_bias_cut_silk_cami",
+        "label": "香槟金斜裁荡领醋酸真丝吊带",
+        "category": "吊带背心",
+        "value": "champagne silk-acetate camisole, bias-cut, draped cowl neckline, thin adjustable straps",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "deep",
+          "length": "regular",
+          "material": "silk",
+          "hasStrap": true
+        },
+        "peek": "champagne satin cowl drape"
+      },
+      {
+        "id": "top_cream_drawstring_square_crop_tank",
+        "label": "奶白色胸前抽绳褶皱方领短款背心",
+        "category": "吊带背心",
+        "value": "cream jersey cropped tank, square neckline, front drawstring ruching, sleeveless",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "cropped",
+          "material": "cotton",
+          "hasStrap": true
+        },
+        "peek": "cream square neck with drawstring"
+      },
+      {
+        "id": "top_matte_black_boned_bustier",
+        "label": "哑光黑复古鱼骨收腰无肩带抹胸上衣",
+        "category": "吊带背心",
+        "value": "matte-black boned bustier top, strapless, cinched waist, structured panels, cropped",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "strapless",
+          "length": "cropped",
+          "material": "stretch",
+          "hasStrap": false
+        },
+        "peek": "matte-black strapless bustier line"
+      },
+      {
+        "id": "top_cream_off_shoulder_cowl_hoodie",
+        "label": "奶白色露肩大斜领慵懒薄款套头卫衣",
+        "category": "卫衣T恤",
+        "value": "cream thin french-terry pullover, wide off-shoulder cowl neckline, relaxed slouchy fit, long sleeves",
+        "meta": {
+          "fit": "loose",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "fleece",
+          "hasStrap": false
+        },
+        "peek": "wide off-shoulder cowl drape"
+      },
+      {
+        "id": "top_sheer_mesh_panel_long_sleeve_bodysuit",
+        "label": "黑色半透网纱拼接长袖紧身连体衣",
+        "value": "black long-sleeve bodysuit, sheer black mesh panels across the bodice and sleeves, tight stretch fit, snap gusset",
+        "category": "连体衣",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "open",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": false
+        },
+        "peek": "sheer mesh panel neckline"
+      },
+      {
+        "id": "top_nude_chantilly_lace_shaping_bodysuit",
+        "label": "裸杏色法式蕾丝拼接无袖塑身连体衣",
+        "value": "nude-almond sleeveless shaping bodysuit, sheer Chantilly lace paneling across the front, tight stretch fit, scoop neck",
+        "category": "连体衣",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "open",
+          "length": "regular",
+          "material": "silk_lace",
+          "hasStrap": true
+        },
+        "peek": "sheer Chantilly lace neckline"
+      },
+      {
+        "id": "ib_in_sweetheart_rib_knit_dress",
+        "label": "低桃心领细吊带罗纹针织裙",
+        "category": "针织衫",
+        "value": "form-fitting charcoal-taupe fine-ribbed cashmere-blend knit midi dress with a deep sweetheart neckline and delicate thin spaghetti straps, high-elasticity vertical rib knit fabric stretching tautly across the bust hemispheres and tapering sharply into a cinched waist, pronounced vertical knit tension lines and deep underbust shadow fold; accessorized with a dainty 18k rose-gold collarbone chain featuring a tiny teardrop diamond pendant resting at the upper cleavage shadow, and minimalist pearl stud earrings",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "knit",
+          "hasStrap": true
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "ib_in_square_neck_cashmere_dress",
+        "label": "法式方领修身羊绒短袖裙",
+        "category": "针织衫",
+        "value": "tailored heather-grey ultra-fine merino wool and cashmere short-sleeve knit dress with a wide architectural French square neckline framing the collarbones and upper bust fullness, 2x2 micro-ribbed weave hugging the ribcage and waist with crisp horizontal stretch gradients across the chest; accessorized with a layered gold choker necklace, a small solitaire diamond drop resting on the sternum, and a vintage gold dress watch with a slim brown leather strap",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "open",
+          "length": "regular",
+          "material": "silk_lace",
+          "hasStrap": true
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "ib_in_chantilly_lace_silk_slip_dress",
+        "label": "法式蕾丝拼接真丝吊带睡裙",
+        "category": "吊带背心",
+        "value": "champagne-blush 22-momme liquid mulberry silk bias-cut camisole slip dress, plunging V-neckline bordered with intricate sheer black French Chantilly floral eyelash lace, liquid satin fabric clinging closely to the bust curvature and waist indentation with specular highlights along the apex; accessorized with a thin gold chain anklet, a delicate ruby collarbone pendant, and a silk hair ribbon",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "deep",
+          "length": "regular",
+          "material": "silk_lace",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "ib_in_angora_asym_wrap_knit",
+        "label": "安哥拉兔毛斜肩绑带毛衣 · 针织衫",
+        "category": "针织衫",
+        "value": "cloud-soft ivory angora and mohair blend asymmetric off-one-shoulder knit sweater top with a wrap-around waist ribbon that cinches tightly below the ribcage, paired with a matching high-waisted soft ivory rib-knit mini skirt, fluffy halo fibers catching soft rim light while the wrap panels drape naturally across the bust volume; accessorized with long baroque pearl drop earrings grazing the exposed shoulder and a stack of thin gold rings",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "knit",
+          "hasStrap": false
+        }
+      },
+      {
+        "id": "ib_in_blush_halter_ruffle_top",
+        "label": "淡粉挂脖荷叶边与多层蕾丝蛋糕裙 · 连体衣",
+        "category": "连体衣",
+        "value": "blush-pink ruffled halter-neck cropped top with thin neck ties and a low open back framed by soft gathering",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "deep",
+          "length": "cropped",
+          "material": "stretch",
+          "hasStrap": true
+        }
+      },
+      {
+        "id": "ib_in_ivory_bias_silk_slip",
+        "label": "奶黄镂空钩花薄针织罩衫配真丝吊带 · 吊带背心",
+        "category": "吊带背心",
+        "value": "an ivory slim bias-cut 19-momme mulberry silk thin-strap slip top and matching high-waisted silk shorts",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "silk",
+          "hasStrap": true
+        }
+      },
+      {
+        "id": "ib_in_halter_oring_knit_bodycon",
+        "label": "深V挂脖金属环扣针织包臀裙",
+        "category": "针织衫",
+        "value": "sculpted espresso-brown high-density stretch-knit bodycon dress featuring a plunging halter neckline connected at the center bust by a brushed-brass O-ring clasp, radial tension pleats fanning outward from the central metal ring across the full bust hemispheres, open back and contoured waist seam; accessorized with hammered gold statement cuff bracelets and geometric gold ear cuffs",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "deep",
+          "length": "regular",
+          "material": "knit",
+          "hasStrap": true
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "ib_in_gothic_lace_boned_bustier_dress",
+        "label": "哥特蕾丝鱼骨束腰胸衣裙",
+        "category": "束腰短衫",
+        "value": "structured midnight-black satin and sheer floral-mesh corset bustier mini dress, anatomical underwire demi-cups lifting and supporting the bust with visible vertical whalebone corset channels cinching the waist into an extreme hourglass ratio, ruched stretch-satin skirt hugging the hips; accessorized with a black velvet cameo choker necklace and antique silver filigree drop earrings",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "open",
+          "length": "regular",
+          "material": "silk_lace",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "ib_in_organza_puff_sleeve_bustier",
+        "label": "欧根纱透视泡泡袖鱼骨束胸衣 · 束腰短衫",
+        "category": "束腰短衫",
+        "value": "romantic ivory silk-organza corset top with sheer voluminous puff sleeves and a structured sweetheart bustier bodice, visible satin boning channels and delicate hook-and-eye front closures straining subtly against the chest curve, paired with a high-waisted fitted satin pencil skirt; accessorized with a vintage freshwater pearl choker and teardrop pearl earrings",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "open",
+          "length": "regular",
+          "material": "silk",
+          "hasStrap": false
+        }
+      },
+      {
+        "id": "ib_in_liquid_silk_bias_backless_slip",
+        "label": "流光重磅真丝斜裁露背吊带裙",
+        "category": "吊带背心",
+        "value": "emerald-green 25-momme heavy silk charmeuse bias-cut evening slip dress with ultra-thin crossed spaghetti straps and a cowl neckline that drapes fluidly over the bust hemispheres, liquid-like specular sheen and sharp underbust shadow transition; accessorized with a serpentine gold upper-arm cuff and long emerald-cut crystal ear drops",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "silk",
+          "hasStrap": true
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "ib_in_ruched_strapless_micro_bodycon",
+        "label": "极简抹胸褶皱微短包臀裙",
+        "category": "吊带背心",
+        "value": "second-skin wine-red micro-modal stretch jersey strapless bodycon mini dress, non-slip contoured bust band gripping the upper chest curve while dense side-seam ruching creates crisp horizontal tension folds across the bust, waist, and hips; accessorized with a sparkling tennis necklace and stiletto heel straps",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "strapless",
+          "length": "regular",
+          "material": "silk_lace",
+          "hasStrap": true
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      },
+      {
+        "id": "ib_in_keyhole_turtleneck_ribbed_top",
+        "label": "开胸水滴镂空高领长袖紧身衣 · 针织衫",
+        "category": "针织衫",
+        "value": "jet-black fine-gauge ribbed knit long-sleeve bodysuit with a high mock-turtleneck collar and a wide teardrop keyhole cutout centered over the upper chest, taut knit ribs expanding visibly over the bust apex before narrowing sharply at the waist; accessorized with minimal platinum geometric studs and a sleek metallic waist chain",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "regular",
+          "material": "knit",
+          "hasStrap": false
+        }
+      },
+      {
+        "id": "ib_in_liquid_latex_high_cut_bodysuit",
+        "label": "镜面液态乳胶高叉连体衣",
+        "category": "连体衣",
+        "value": "vacuum-fitted crimson-black high-gloss molded latex bodysuit with a deep sweetheart neckline and high-cut French leg line, mirror-like specular highlights tracing the exact 3D hemisphere of the bust and narrow waist indentation; accessorized with a polished chrome collar choker and matching metallic wrist cuffs",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom",
+          "outerwear"
+        ]
+      }
+    ],
+    "outerwear": [
+      {
+        "id": "out_cream_cape_knit",
+        "label": "米白披肩针织外搭",
+        "category": "针织开衫",
+        "value": "Cream knit cape overlay with wide draped collar and two front buttons, ribbed hem.",
+        "meta": {
+          "thickness": "medium",
+          "length": "hip",
+          "closedNeckline": "collar",
+          "material": "knit"
+        },
+        "thumb": "th_261127_142110_3e0d19.jpg"
+      },
+      {
+        "id": "out_wrap_cardigan",
+        "label": "米色交叉开衫",
+        "category": "针织开衫",
+        "value": "light beige knit wrap cardigan, deep crossover front, three-quarter sleeves, fitted",
+        "meta": {
+          "thickness": "thin",
+          "length": "hip",
+          "closedNeckline": "v_lapel",
+          "material": "knit"
+        }
+      },
+      {
+        "id": "out_cream_cardigan",
+        "label": "奶白软糯羊绒针织开衫",
+        "category": "针织开衫",
+        "value": "soft cream-ivory brushed cashmere V-neck button cardigan",
+        "meta": {
+          "thickness": "medium",
+          "length": "hip",
+          "closedNeckline": "v_lapel",
+          "material": "knit"
+        }
+      },
+      {
+        "id": "ib_ou_butter_openwork_crochet_knit",
+        "label": "奶黄镂空钩花薄针织罩衫配真丝吊带 · 针织开衫",
+        "category": "针织开衫",
+        "value": "butter-yellow hand-crocheted openwork knit cover-up with relaxed dropped shoulders and geometric openwork stitches, warm morning light filtering through the crochet gaps and translucent silk layers",
+        "meta": {
+          "thickness": "thin",
+          "length": "hip",
+          "closedNeckline": "collar",
+          "material": "silk"
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "id": "bot_cream_knit_mini_skirt",
+        "label": "米白针织短裙",
+        "category": "短裙",
+        "value": "Cream ribbed knit mini skirt, high waist, straight cut, matching sweater set.",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "knit"
+        },
+        "thumb": "th_261127_142110_3e0d19.jpg"
+      },
+      {
+        "id": "bot_black_lace_shorts",
+        "label": "黑色蕾丝短裤",
+        "category": "短裤",
+        "value": "Black mini shorts with white lace trim at hem, fitted waist",
+        "meta": {
+          "kind": "shorts",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      },
+      {
+        "id": "bot_lace_pencil_skirt",
+        "label": "蕾丝铅笔裙",
+        "category": "包臀裙",
+        "value": "dusty pink floral lace pencil skirt, high waist, midi length, sheer overlay",
+        "meta": {
+          "kind": "midi_skirt",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "silk"
+        }
+      },
+      {
+        "id": "bot_black_leather_pencil",
+        "label": "哑光黑高腰包臀皮裙",
+        "category": "包臀裙",
+        "value": "high-waisted matte-black lambskin leather fitted mini pencil skirt with a short side slit",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "high",
+          "hasSlit": true,
+          "material": "leather"
+        }
+      },
+      {
+        "id": "bot_champagne_silk_midi",
+        "label": "香槟白高开叉斜裁真丝中长裙",
+        "category": "长裙",
+        "value": "high-waisted pearl-champagne bias-cut silk satin midi skirt with a thigh-high side slit",
+        "meta": {
+          "kind": "midi_skirt",
+          "waistRise": "high",
+          "hasSlit": true,
+          "material": "silk"
+        }
+      },
+      {
+        "id": "bot_sunray_satin_midi_skirt",
+        "label": "太阳褶缎面中长裙",
+        "category": "百褶裙",
+        "value": "fine sunray accordion-pleated satin midi skirt, liquid high-sheen triacetate, high elastic waist, continuous narrow radial pleats all around",
+        "meta": {
+          "kind": "midi_skirt",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "satin"
+        }
+      },
+      {
+        "id": "bot_satin_slip_mini",
+        "label": "缎面斜裁短裙",
+        "category": "短裙",
+        "value": "bias-cut satin slip mini skirt, mid-rise elastic waistband, liquid drape, no front closure",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "satin"
+        }
+      },
+      {
+        "id": "bot_knit_tube_midi_skirt",
+        "label": "针织一步裙",
+        "category": "包臀裙",
+        "value": "fine-knit tube midi skirt, high elastic waistband, soft body-skimming straight drape, small back hem slit",
+        "meta": {
+          "kind": "midi_skirt",
+          "waistRise": "high",
+          "hasSlit": true,
+          "material": "knit"
+        }
+      },
+      {
+        "id": "bot_satin_bias_pencil_skirt",
+        "label": "缎面斜裁铅笔裙",
+        "category": "包臀裙",
+        "value": "bias-cut satin midi pencil skirt, mid-rise, liquid sheen, molded body-hugging drape, clean side seam",
+        "meta": {
+          "kind": "midi_skirt",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "satin"
+        }
+      },
+      {
+        "id": "bot_ribbed_knit_maxi_skirt",
+        "label": "罗纹针织长裙",
+        "category": "长裙",
+        "value": "fine-ribbed knit maxi skirt, high elastic waist, soft body-skimming drape, side hem slit, floor-grazing length",
+        "meta": {
+          "kind": "long_skirt",
+          "waistRise": "high",
+          "hasSlit": true,
+          "material": "knit"
+        }
+      },
+      {
+        "id": "bot_cream_side_drawstring_ruched_mini_skirt",
+        "label": "奶白色侧抽绳褶皱包臀迷你短裙",
+        "value": "cream ruched mini skirt, side drawstring gathering, bodycon fitted cut, high waist, soft stretch knit",
+        "category": "包臀裙",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      },
+      {
+        "id": "bot_matte_black_leather_shorts",
+        "label": "哑光黑高腰柔软小羊皮短裤",
+        "value": "matte-black soft lambskin leather shorts, high waist, tailored straight cut, mid-thigh length, smooth matte finish",
+        "category": "短裤",
+        "meta": {
+          "kind": "shorts",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "leather"
+        }
+      },
+      {
+        "id": "ib_bo_tiered_lace_cake_mini",
+        "label": "淡粉挂脖荷叶边与多层蕾丝蛋糕裙 · 短裙",
+        "category": "短裙",
+        "value": "a cream-white tiered lace cake mini skirt in layered gauzy tulle",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "silk_lace"
+        }
+      }
+    ],
+    "hosiery": [
+      {
+        "id": "hos_black_fishnet_tights",
+        "label": "黑色渔网袜",
+        "category": "渔网袜",
+        "value": "black wide-gauge fishnet tights, full leg coverage, visible diamond mesh pattern",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_black_thigh_highs",
+        "label": "黑色大腿袜",
+        "category": "大腿袜",
+        "value": "Sheer black thigh-high stockings with satin bow bands at top",
+        "meta": {
+          "coverage": "thigh_high",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_15d_black_sheer",
+        "label": "15D 半透纯黑丝袜",
+        "category": "丝袜",
+        "value": "sheer 15-denier matte-black pantyhose showing natural skin tone warmth underneath",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_glossy_oil_black",
+        "label": "微油光感超薄黑丝",
+        "category": "丝袜",
+        "value": "ultra-sheer 10-denier black stockings with subtle directional satin sheen along the thighs",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_black_lace_thigh",
+        "label": "黑蕾丝边大腿袜（微勒肉感）",
+        "category": "大腿袜",
+        "value": "sheer black thigh-high stockings with floral lace bands creating subtle soft-flesh indentation on the upper thighs",
+        "meta": {
+          "coverage": "thigh_high",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_fine_fishnet",
+        "label": "极细小网眼黑色渔网袜",
+        "category": "渔网袜",
+        "value": "fine micro-mesh black fishnet tights framing the natural thigh contour",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_opaque_black_tights",
+        "label": "不透肉黑色针织打底裤袜",
+        "category": "丝袜",
+        "value": "opaque black cotton-blend tights, matte finish, full leg coverage, medium-weight smooth knit",
+        "meta": {
+          "coverage": "full",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_no_show_liner_socks",
+        "label": "隐形船袜",
+        "category": "短袜",
+        "value": "low-cut no-show liner socks sitting below the ankle, smooth stretch cotton blend, seamless toe",
+        "meta": {
+          "coverage": "ankle",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_black_chunky_rib_otk",
+        "label": "黑色粗坑条过膝袜",
+        "category": "过膝袜",
+        "value": "charcoal-black wool-blend over-the-knee socks with wide chunky vertical ribbing, snug fitted shaft",
+        "meta": {
+          "coverage": "thigh_high",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_white_ruffle_thigh",
+        "label": "白色蕾丝花边大腿袜",
+        "category": "大腿袜",
+        "value": "sheer 30-denier velvet-finish white thigh-high stockings with delicate floral lace top band",
+        "meta": {
+          "coverage": "thigh_high",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_nude_sheer_pantyhose",
+        "label": "自然肤色肉丝",
+        "category": "丝袜",
+        "value": "sheer natural skin-tone pantyhose, warm beige, matte 15-denier, transparent bare-leg effect",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_80d_matte_black",
+        "label": "80D秋冬哑光黑丝",
+        "category": "丝袜",
+        "value": "dense matte-black 80-denier nylon tights, near-opaque coverage, smooth compression knit with subtle translucent tension sheen at the knees in daylight",
+        "meta": {
+          "coverage": "full",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_polka_dot_sheer",
+        "label": "法式波点丝袜",
+        "category": "丝袜",
+        "value": "sheer black nylon tights scattered with small opaque polka dots, matte finish",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_back_seam_sheer",
+        "label": "背线竖缝丝袜",
+        "category": "丝袜",
+        "value": "sheer black tights with a single matte vertical back seam running down each leg",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_caramel_20d_sheer_thigh",
+        "label": "焦糖咖啡 20D 微透光感大腿袜",
+        "value": "sheer caramel-coffee 20-denier thigh-high stockings, subtle satin sheen, smooth translucent finish",
+        "category": "大腿袜",
+        "meta": {
+          "coverage": "thigh_high",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_black_15d_plain_silicone_thigh",
+        "label": "黑色 15D 极简双硅胶无蕾丝微光泽大腿袜",
+        "value": "sheer black 15-denier thigh-high stockings, plain silicone stay-up band, subtle directional satin sheen",
+        "category": "大腿袜",
+        "meta": {
+          "coverage": "thigh_high",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_caramel_20d_sheer_tights",
+        "label": "焦糖美拉德 20D 微透光泽连裤袜",
+        "value": "sheer caramel 20-denier pantyhose, warm toasted-caramel brown tone, subtle satin sheen, transparent leg effect",
+        "category": "丝袜",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
+      }
+    ],
+    "footwear": [
+      {
+        "id": "foot_leather_boots",
+        "label": "黑色修身小牛皮及膝长靴",
+        "category": "靴履",
+        "value": "fitted matte-black calfskin knee-high heeled boots",
+        "meta": {
+          "style": "edgy"
+        }
+      },
+      {
+        "id": "foot_black_stretch_suede_otk_boots",
+        "label": "黑色弹力绒面过膝高筒长靴",
+        "value": "matte-black stretch-suede over-the-knee heeled boots, fitted shaft, pointed toe, slim block heel",
+        "category": "靴履",
+        "meta": {
+          "style": "edgy"
+        }
+      }
+    ],
+    "accessories": [
+      {
+        "id": "acc_black_ribbon_choker",
+        "label": "黑色蝴蝶结颈链",
+        "category": "颈饰",
+        "value": "Black satin ribbon choker tied in front bow with lace edge",
+        "meta": {
+          "zone": "neck"
+        }
+      },
+      {
+        "id": "acc_pendant_necklace",
+        "label": "细链吊坠项链",
+        "category": "颈饰",
+        "value": "delicate gold-tone chain necklace with small round pendant",
+        "meta": {
+          "zone": "neck"
+        }
+      }
+    ]
+  },
+  "custom_outfits": []
+}

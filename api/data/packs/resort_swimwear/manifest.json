@@ -1,0 +1,19 @@
+{
+  "schema_version": "2.0.0",
+  "id": "resort_swimwear",
+  "name": "泳装与海滩度假",
+  "subtitle": "Resort Swimwear · Coastal Escape",
+  "description": "连体泳衣、比基尼与度假长裙，搭配海岛、泳池与沙滩场景。",
+  "enabled": false,
+  "order": 80,
+  "cover": null,
+  "default_set_id": "rs_set_black_gold_oring_monokini",
+  "tags": [
+    "泳装",
+    "度假",
+    "海岛",
+    "沙滩",
+    "泳池"
+  ],
+  "updated_at": "2026-12-11T00:00:00"
+}

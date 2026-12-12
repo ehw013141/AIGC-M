@@ -5,3 +5,4 @@ python-dotenv
 requests
 pydantic
 Pillow
+python-multipart

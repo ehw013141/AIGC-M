@@ -5,6 +5,7 @@
  * 4 域 CRUD、批量操作、配套场景编辑、缩略图能力全部沿用原组件，不做任何逻辑改写。
  */
 import AssetManagerModal, { type AssetManagerDomain } from "./AssetManagerModal.vue"
+import type { AssetManagerScope } from "./AssetManagerModal.vue"
 import type { FacePersona } from "./FaceVaultView.vue"
 import type {
   WardrobeCatalog,
@@ -28,6 +29,11 @@ defineProps<{
   activeFaceId?: string
   /** 脸模人设载入失败/繁忙拦截提示（App.vue 透传给内部 AssetManagerModal → FaceVaultView） */
   faceActionError?: string
+  /** 当前激活风格包（DLC 作用域停用当前包 → 安全退回大厅） */
+  activePackId?: string
+  activePackName?: string
+  /** 初始作用域：默认第 4 项「当前风格包资产」 */
+  initialScope?: AssetManagerScope
 }>()
 
 const emit = defineEmits<{
@@ -58,6 +64,21 @@ const emit = defineEmits<{
   (e: "contrast-updated"): void
   (e: "load-face", face: FacePersona): void
   (e: "clear-face-action-error"): void
+  (e: "request-return-lobby", packId: string): void
+  (e: "packs-changed"): void
+  /** Phase 3B 返工 P1-1：级联删除完成 → 上层清空被删资产的选中态 */
+  (
+    e: "asset-deleted",
+    payload: {
+      assetType: "item" | "scene" | "set"
+      assetId: string
+      slot?: string
+      cleanedSets: any[]
+      cleanedOutfits: any[]
+      removedThumbFile: string | null
+      switchedDefaultSetId: string | null
+    }
+  ): void
 }>()
 </script>
 
@@ -77,6 +98,9 @@ const emit = defineEmits<{
       :faces="faces"
       :active-face-id="activeFaceId"
       :face-action-error="faceActionError"
+      :active-pack-id="activePackId"
+      :active-pack-name="activePackName"
+      :initial-scope="initialScope"
       @close="emit('close')"
       @catalog-updated="emit('catalog-updated', $event)"
       @equip-item="emit('equip-item', $event)"
@@ -90,6 +114,9 @@ const emit = defineEmits<{
       @contrast-updated="emit('contrast-updated')"
       @load-face="emit('load-face', $event)"
       @clear-face-action-error="emit('clear-face-action-error')"
+      @request-return-lobby="emit('request-return-lobby', $event)"
+      @packs-changed="emit('packs-changed')"
+      @asset-deleted="emit('asset-deleted', $event)"
     />
   </div>
 </template>

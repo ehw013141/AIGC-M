@@ -1,0 +1,733 @@
+{
+  "schema_version": "2.0.0",
+  "categories": {
+    "inner_top": [
+      "衬衫",
+      "针织衫",
+      "连体衣",
+      "束腰短衫",
+      "吊带背心",
+      "卫衣T恤",
+      "运动内衣"
+    ],
+    "outerwear": [
+      "针织开衫",
+      "西装外套",
+      "围裙",
+      "皮夹克",
+      "风衣",
+      "牛仔外套",
+      "大衣"
+    ],
+    "bottom": [
+      "百褶裙",
+      "短裙",
+      "长裤",
+      "短裤",
+      "包臀裙",
+      "瑜伽裤",
+      "长裙"
+    ],
+    "hosiery": [
+      "及膝袜",
+      "短袜",
+      "渔网袜",
+      "大腿袜",
+      "丝袜",
+      "过膝袜"
+    ],
+    "footwear": [
+      "乐福单鞋",
+      "靴履",
+      "运动鞋",
+      "高跟鞋",
+      "凉拖鞋"
+    ],
+    "accessories": [
+      "颈饰",
+      "腕表",
+      "耳饰",
+      "头饰",
+      "眼镜",
+      "手饰"
+    ]
+  },
+  "slots": {
+    "inner_top": [
+      {
+        "id": "top_oatmeal_washed_linen_shirt",
+        "label": "燕麦色天然亚麻微透松弛感长袖衬衫",
+        "category": "衬衫",
+        "value": "relaxed oatmeal washed-linen long-sleeve shirt, semi-sheer slub texture, soft spread collar, mother-of-pearl buttons",
+        "meta": {
+          "fit": "loose",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "open",
+          "length": "regular",
+          "material": "linen",
+          "hasStrap": false
+        },
+        "peek": "oatmeal linen collar with soft drape"
+      },
+      {
+        "id": "top_cream_halter_rib_bodysuit",
+        "label": "奶白色细吊带削肩挂脖露背罗纹连体衣",
+        "category": "连体衣",
+        "value": "cream fine-ribbed bodysuit, halter neck, open back, sleeveless, high-cut leg",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "knit",
+          "hasStrap": true
+        },
+        "peek": "cream halter strap over open back"
+      },
+      {
+        "id": "top_caramel_halter_tie_backless_tank",
+        "label": "焦糖色系带挂脖露背细针织肚兜吊带",
+        "category": "吊带背心",
+        "value": "caramel fine-knit halter camisole, tie-back neck strap, open back, cropped length, fitted",
+        "meta": {
+          "fit": "tight",
+          "thickness": "thin",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "cropped",
+          "material": "knit",
+          "hasStrap": true
+        },
+        "peek": "caramel halter tie at nape"
+      },
+      {
+        "id": "top_washed_denim_bandeau_tank",
+        "label": "浅蓝水洗复古金属扣牛仔抹胸背心",
+        "category": "吊带背心",
+        "value": "light-wash faded denim bandeau top, strapless, front metal button placket, cropped",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "strapless",
+          "length": "cropped",
+          "material": "denim",
+          "hasStrap": false
+        },
+        "peek": "faded denim bandeau top edge"
+      },
+      {
+        "id": "top_dusty_blue_halter_sports_vest",
+        "label": "雾霾蓝挂脖露肩一体式运动背心",
+        "category": "运动内衣",
+        "value": "dusty-blue one-piece athletic vest, halter neck, open shoulders, built-in shelf bra, fitted",
+        "meta": {
+          "fit": "tight",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": true
+        },
+        "peek": "dusty-blue halter neck tie"
+      },
+      {
+        "id": "rs_in_black_gold_oring_monokini",
+        "label": "黑金O型环腰部镂空高定连体泳衣",
+        "category": "连体衣",
+        "value": "sculpted matte-black high-recovery Italian Lycra couture one-piece monokini featuring a deep plunging V-neckline connected at the center sternum by a brushed 18k-gold O-ring clasp, symmetrical crescent waist cutouts that carve an extreme hourglass waist-to-hip ratio while providing structured wrap-around support across the full 3D bust hemispheres, high-cut French leg line; accessorized with oversized tortoise-shell sunglasses resting on the head, a dainty gold body chain, and geometric gold hoop earrings",
+        "meta": {
+          "fit": "loose",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "deep",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom",
+          "outerwear"
+        ]
+      },
+      {
+        "id": "rs_in_ivory_square_neck_onepiece",
+        "label": "极简纯白微罗纹方领高叉连体泳衣",
+        "category": "连体衣",
+        "value": "minimalist cream-ivory 2x2 micro-ribbed stretch-swimwear one-piece with an architectural wide square neckline and supportive wide shoulder straps that frame the collarbones and upper bust swell, high-density ribbed swim fabric stretching tautly across the chest apex with crisp vertical rib expansion and deep underbust shadow relief, high-cut hip silhouette; accessorized with a natural woven straw sun hat, freshwater pearl ear studs, and a thin gold collarbone chain",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "knit",
+          "hasStrap": true
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom",
+          "outerwear"
+        ]
+      },
+      {
+        "id": "rs_in_hepburn_bandeau_top",
+        "label": "赫本风复古黑白撞色抹胸高腰比基尼 · 连体衣",
+        "category": "连体衣",
+        "value": "classic 1950s French Riviera black-and-ivory contrast two-piece bikini featuring a structured sweetheart underwire bandeau top with crisp white contrast piping that lifts and rounds the bust hemispheres",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": false
+        }
+      },
+      {
+        "id": "rs_in_crochet_openknit_top",
+        "label": "波西米亚手工钩针镂空针织比基尼 · 连体衣",
+        "category": "连体衣",
+        "value": "side-tie crochet bottoms with delicate shell tassels",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": false
+        }
+      },
+      {
+        "id": "rs_in_peach_zip_surf_rashguard",
+        "label": "蜜桃粉前拉链修身长袖冲浪连体泳衣",
+        "category": "连体衣",
+        "value": "sleek coral-peach and ivory color-blocked neoprene-spandex long-sleeve surf swimsuit, front heavy-duty silver zipper pulled halfway down the sternum to reveal the upper chest contour and deep central cleavage shadow, high-compression athletic seams sculpting the bust-to-waist S-curve with wet specular water sheen; accessorized with small waterproof gold hoop earrings and a sport dive watch",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom",
+          "outerwear"
+        ]
+      },
+      {
+        "id": "rs_in_champagne_satin_micro_triangle_top",
+        "label": "香槟金液态缎面极细绳三角比基尼 · 连体衣",
+        "category": "连体衣",
+        "value": "high-hip tie-side bikini bottoms",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": false
+        }
+      },
+      {
+        "id": "rs_in_emerald_underwire_gold_chain_top",
+        "label": "祖母绿钢圈托胸18K金链条比基尼 · 连体衣",
+        "category": "连体衣",
+        "value": "opulent emerald-green Italian shimmer-velvet and spandex underwire demi-cup bikini, anatomical structured half-cups lifting the heavy bust volume upward with gleaming 18k gold link chains replacing the shoulder and hip straps, subtle skin indentation where the gold chains bear the downward bust load",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "heavy",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "velvet",
+          "hasStrap": true
+        }
+      },
+      {
+        "id": "rs_in_coral_ruched_brazilian_top",
+        "label": "珊瑚红巴西高开叉褶皱抽绳比基尼 · 连体衣",
+        "category": "连体衣",
+        "value": "vibrant sunset-coral micro-ruched stretch-nylon bikini featuring a scooped halter bralette top with a keyhole center twist that gathers radial tension folds across the bust apex",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "deep",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": true
+        }
+      },
+      {
+        "id": "rs_in_glacier_cross_halter_underbust_top",
+        "label": "冰川蓝交叉挂脖微露下胸弧线比基尼 · 连体衣",
+        "category": "连体衣",
+        "value": "sculptural glacier-blue matte-Lycra wrap halter bikini top with wide crossed straps that loop around the neck and cinch tightly above a crescent underbust cutout window, framing the rounded lower bust hemisphere crease and deep contact shadow",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "deep",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": true
+        }
+      },
+      {
+        "id": "rs_in_pearl_scallop_bustier_top",
+        "label": "珍珠串饰白金美人鱼贝壳胸衣比基尼 · 连体衣",
+        "category": "连体衣",
+        "value": "pearl-side-strapped bikini briefs",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": true
+        }
+      },
+      {
+        "id": "rs_in_black_string_bikini_top",
+        "label": "湿身微透真丝白衬衫叠穿纯黑细绳比基尼 · 连体衣",
+        "category": "连体衣",
+        "value": "a jet-black micro-triangle string bikini",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": false
+        }
+      },
+      {
+        "id": "rs_in_white_string_bikini_top",
+        "label": "海浪浸湿半透欧根纱纱丽配纯白细绳比基尼 · 连体衣",
+        "category": "连体衣",
+        "value": "ultra-minimalist sunlit-white micro string bikini",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": false
+        }
+      },
+      {
+        "id": "rs_in_midnight_latex_sling_top",
+        "label": "暗夜黑镜面液态乳胶高张力吊带比基尼 · 连体衣",
+        "category": "连体衣",
+        "value": "provocative high-fashion midnight-black molded liquid-latex micro bikini with high-tension elastic sling straps and a central chrome ring connector, mirror-like specular highlights mapping the exact 3D hemisphere of the bust apex and sharp underbust shadow fold, visible strap indentation along the soft curves",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": true
+        }
+      },
+      {
+        "id": "rs_in_molten_silver_microkini_top",
+        "label": "流光金属银极简微三角写真比基尼 · 连体衣",
+        "category": "连体衣",
+        "value": "low-rise metallic string briefs and a double-strand platinum waist chain",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "regular",
+          "material": "stretch",
+          "hasStrap": false
+        }
+      },
+      {
+        "id": "rs_in_sheer_linen_deep_v_maxi",
+        "label": "极简纯白微透亚麻深V度假长裙",
+        "category": "连体衣",
+        "value": "sunlit-white organic fine-woven semi-sheer linen resort maxi dress with a plunging V-neckline, knotted twisted front detail directly beneath the bust crease creating radial tension folds across the chest, and high dual side slits; accessorized with layered natural cowrie-shell and hammered-gold necklaces, woven straw sun hat, and gold anklets",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "thin",
+          "opacity": "semi_sheer",
+          "neckline": "deep",
+          "length": "long",
+          "material": "silk_lace",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "bottom"
+        ]
+      }
+    ],
+    "outerwear": [
+      {
+        "id": "out_blush_sheer_sun_protection_cardigan",
+        "label": "淡粉色微透薄纱防晒冰丝长袖开衫",
+        "category": "针织开衫",
+        "value": "pale-blush semi-sheer thin knit sun-protection cardigan, long sleeves, open front, lightweight cool-touch yarn",
+        "meta": {
+          "thickness": "thin",
+          "length": "hip",
+          "closedNeckline": "v_lapel",
+          "material": "knit"
+        }
+      },
+      {
+        "id": "out_dusty_blue_cape_waterproof_short_trench",
+        "label": "雾霾蓝轻盈短款斗篷式防水风衣",
+        "category": "风衣",
+        "value": "dusty-blue cape-style short trench, water-resistant finish, wide swing cut, snap front",
+        "meta": {
+          "thickness": "thin",
+          "length": "hip",
+          "closedNeckline": "collar",
+          "material": "nylon"
+        }
+      },
+      {
+        "id": "rs_ou_wet_sheer_silk_shirt",
+        "label": "湿身微透真丝白衬衫叠穿纯黑细绳比基尼 · 大衣",
+        "category": "大衣",
+        "value": "water-soaked semi-translucent ivory mulberry silk boyfriend shirt worn unbuttoned and clinging wetly to the shoulders and ribcage, wet silk adhering second-skin tight to the curves with warm skin tone and crisp black bikini strap contours showing through, glistening water droplets beading across the collarbone and upper chest swell",
+        "meta": {
+          "thickness": "thin",
+          "length": "hip",
+          "closedNeckline": "collar",
+          "material": "silk"
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "id": "bot_satin_slip_mini",
+        "label": "缎面斜裁短裙",
+        "category": "短裙",
+        "value": "bias-cut satin slip mini skirt, mid-rise elastic waistband, liquid drape, no front closure",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "satin"
+        }
+      },
+      {
+        "id": "bot_wrap_front_cotton_mini",
+        "label": "裹身棉短裙",
+        "category": "短裙",
+        "value": "cotton wrap mini skirt with an overlapping side tie knot, mid-rise, softly crumpled weave, uneven wrap hem",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "cotton"
+        }
+      },
+      {
+        "id": "bot_linen_wide_leg_pants",
+        "label": "亚麻阔腿裤",
+        "category": "长裤",
+        "value": "relaxed wide-leg linen trousers, washed flax texture, high waist, slanted side pockets, softly creased drape",
+        "meta": {
+          "kind": "pants",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "linen"
+        }
+      },
+      {
+        "id": "bot_linen_drawstring_shorts",
+        "label": "亚麻抽绳短裤",
+        "category": "短裤",
+        "value": "relaxed linen shorts with an elastic drawstring waist, washed flax texture, straight loose cut ending above the knee",
+        "meta": {
+          "kind": "shorts",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "linen"
+        }
+      },
+      {
+        "id": "bot_chiffon_maxi_skirt",
+        "label": "雪纺碎花长裙",
+        "category": "长裙",
+        "value": "flowy chiffon maxi skirt, softly gathered high waist, small floral print, light airy drape to the ankle",
+        "meta": {
+          "kind": "long_skirt",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "chiffon"
+        }
+      },
+      {
+        "id": "bot_linen_wrap_maxi_skirt",
+        "label": "亚麻裹身长裙",
+        "category": "长裙",
+        "value": "washed-linen wrap maxi skirt, overlapping front with a side tie knot, mid-rise, softly creased draped skirt",
+        "meta": {
+          "kind": "long_skirt",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "linen"
+        }
+      },
+      {
+        "id": "rs_bo_high_waist_bikini_bottom",
+        "label": "赫本风复古黑白撞色抹胸高腰比基尼 · 短裙",
+        "category": "短裙",
+        "value": "high-waisted retro brief bottoms accented by gold decorative buttons that cinch the narrowest part of the waist",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "high",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      },
+      {
+        "id": "rs_bo_crochet_openknit_bottom",
+        "label": "波西米亚手工钩针镂空针织比基尼 · 短裙",
+        "category": "短裙",
+        "value": "artisanal warm-sand cotton-silk hand-crocheted halter bikini set, intricate geometric openwork crochet stitches across the contoured triangle cups allowing subtle sun-kissed skin tone warmth to peek through while braided halter straps pull tautly from the full bust weight",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "silk"
+        }
+      },
+      {
+        "id": "rs_bo_champagne_satin_micro_triangle_bottom",
+        "label": "香槟金液态缎面极细绳三角比基尼 · 短裙",
+        "category": "短裙",
+        "value": "high-tension champagne-gold liquid-sheen Lycra triangle string bikini with ultra-thin spaghetti halter ties and a sliding underbust string band, tautly stretched triangle cups barely containing the prominent 3D bust hemispheres with visible elastic edge indentation, pronounced lateral side-bust curvature, and deep central and underbust occlusion shadows",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      },
+      {
+        "id": "rs_bo_emerald_gold_chain_bottom",
+        "label": "祖母绿钢圈托胸18K金链条比基尼 · 短裙",
+        "category": "短裙",
+        "value": "high-leg Brazilian cut bottoms with gleaming 18k gold link chains replacing the hip straps",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      },
+      {
+        "id": "rs_bo_coral_ruched_high_cut_bottom",
+        "label": "珊瑚红巴西高开叉褶皱抽绳比基尼 · 短裙",
+        "category": "短裙",
+        "value": "V-front high-leg Brazilian cut bottoms that elongate the hip and thigh line",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      },
+      {
+        "id": "rs_bo_glacier_bikini_bottom",
+        "label": "冰川蓝交叉挂脖微露下胸弧线比基尼 · 短裙",
+        "category": "短裙",
+        "value": "minimal high-rise string bottoms",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      },
+      {
+        "id": "rs_bo_white_shell_bikini_bottom",
+        "label": "珍珠串饰白金美人鱼贝壳胸衣比基尼 · 百褶裙",
+        "category": "百褶裙",
+        "value": "bridal-resort iridescent pearl-white satin-spandex bikini featuring pleated scallop-shell underwire cups that lift and project the full bust silhouette, held by dual strands of luminous Akoya pearls across the shoulders and ribcage",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "silk"
+        }
+      },
+      {
+        "id": "rs_bo_soaked_organza_sarong",
+        "label": "海浪浸湿半透欧根纱纱丽配纯白细绳比基尼 · 长裙",
+        "category": "长裙",
+        "value": "a whisper-thin translucent champagne silk-organza pareo sarong wrapped loosely around the hips and trailing in the water, wet translucent organza clings to the waist and thighs",
+        "meta": {
+          "kind": "long_skirt",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "silk"
+        }
+      },
+      {
+        "id": "rs_bo_midnight_latex_bikini_bottom",
+        "label": "暗夜黑镜面液态乳胶高张力吊带比基尼 · 短裙",
+        "category": "短裙",
+        "value": "midnight-black molded liquid-latex micro bikini bottoms",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      },
+      {
+        "id": "rs_bo_molten_silver_microkini_bottom",
+        "label": "流光金属银极简微三角写真比基尼 · 短裙",
+        "category": "短裙",
+        "value": "gravure-editorial molten-silver metallic-foil spandex micro-triangle bikini with ultra-slender cord ties pulled taut across a commanding hourglass bust-to-waist silhouette, liquid-mercury specular reflections highlighting the upper chest swell and lateral bust curvature",
+        "meta": {
+          "kind": "mini_skirt",
+          "waistRise": "mid",
+          "hasSlit": false,
+          "material": "stretch"
+        }
+      }
+    ],
+    "hosiery": [
+      {
+        "id": "hos_no_show_liner_socks",
+        "label": "隐形船袜",
+        "category": "短袜",
+        "value": "low-cut no-show liner socks sitting below the ankle, smooth stretch cotton blend, seamless toe",
+        "meta": {
+          "coverage": "ankle",
+          "denier": "opaque"
+        }
+      },
+      {
+        "id": "hos_white_fishnet",
+        "label": "白色渔网袜",
+        "category": "渔网袜",
+        "value": "white fishnet tights, medium diamond mesh, full leg coverage, matte nylon",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
+      },
+      {
+        "id": "hos_30d_white_sheer",
+        "label": "30D柔雾白丝",
+        "category": "丝袜",
+        "value": "soft matte white 30-denier tights, misty translucent finish, smooth uniform knit",
+        "meta": {
+          "coverage": "full",
+          "denier": "sheer"
+        }
+      }
+    ],
+    "footwear": [
+      {
+        "id": "foot_strappy_sandals",
+        "label": "极简细带高跟凉鞋",
+        "category": "凉拖鞋",
+        "value": "minimalist slim-strap heeled sandals",
+        "meta": {
+          "style": "casual_chic"
+        }
+      },
+      {
+        "id": "foot_mocha_cork_slide",
+        "label": "驼色麂皮双带软木拖鞋",
+        "category": "凉拖鞋",
+        "value": "mocha suede two-strap slide sandals, moulded cork footbed, adjustable metal buckle",
+        "meta": {
+          "style": "casual_chic"
+        }
+      },
+      {
+        "id": "foot_black_wide_band_slide",
+        "label": "黑色宽带一字拖",
+        "category": "凉拖鞋",
+        "value": "black smooth-leather single wide-band slide sandals, flat rubber sole, open toe",
+        "meta": {
+          "style": "casual_chic"
+        }
+      },
+      {
+        "id": "foot_woven_leather_loafer",
+        "label": "编织皮革乐福鞋",
+        "category": "乐福单鞋",
+        "value": "natural tan woven-leather loafers, basket-weave vamp, almond toe, slim rubber sole, slip-on",
+        "meta": {
+          "style": "casual_chic"
+        }
+      },
+      {
+        "id": "foot_wedge_pumps",
+        "label": "坡跟单鞋",
+        "category": "高跟鞋",
+        "value": "cognac smooth leather closed-toe wedge pumps, almond toe, jute-wrapped wedge heel, slip-on",
+        "meta": {
+          "style": "casual_chic"
+        }
+      },
+      {
+        "id": "foot_gladiator_sandals",
+        "label": "罗马凉鞋",
+        "category": "凉拖鞋",
+        "value": "brown smooth leather gladiator sandals, multiple thin horizontal straps up the ankle, small metal buckles, flat leather sole, open toe",
+        "meta": {
+          "style": "casual_chic"
+        }
+      },
+      {
+        "id": "foot_espadrille_flats",
+        "label": "草编渔夫鞋",
+        "category": "凉拖鞋",
+        "value": "natural beige canvas espadrille flats, braided jute rope sole, almond toe, slip-on",
+        "meta": {
+          "style": "casual_chic"
+        }
+      },
+      {
+        "id": "foot_leather_thong_sandals",
+        "label": "夹趾皮革凉鞋",
+        "category": "凉拖鞋",
+        "value": "tan smooth leather flat thong sandals, toe-post construction, thin ankle strap with buckle, flat rubber sole",
+        "meta": {
+          "style": "casual_chic"
+        }
+      }
+    ],
+    "accessories": [
+      {
+        "id": "acc_woven_straw_hat",
+        "label": "编织草帽",
+        "category": "头饰",
+        "value": "woven straw sun hat with wide brim and a slim leather band, natural pale weave",
+        "meta": {
+          "zone": "headwear"
+        }
+      }
+    ]
+  },
+  "custom_outfits": []
+}

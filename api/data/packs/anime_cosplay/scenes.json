@@ -1,0 +1,40 @@
+{
+  "schema_version": "2.0.0",
+  "groups": [
+    {
+      "id": "scene_group_11",
+      "label": "🎭 漫展影棚与主题实景 (Cosplay Convention, Studio & Themed Sets)",
+      "category": "角色扮演"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "cosplay_convention_concourse",
+      "label": "二次元漫展场馆自然光落地窗外廊 (Anime Convention Hall Daylight Concourse)",
+      "value": "indoor convention exhibition hall with a tall glass concourse, broad daylight flooding through floor-to-ceiling windows, polished concrete floor, scattered booths and fabric banners, metal railings and wide stairways under a high exposed ceiling",
+      "group_id": "scene_group_11",
+      "main": true
+    },
+    {
+      "id": "cosplay_gothic_castle",
+      "label": "哥特古堡石砌拱门与彩色玻璃窗 (Gothic Stone Castle Arch & Stained Glass)",
+      "value": "stone castle arch with a pointed vault and stained glass window, damp grey masonry, iron hinges and worn flagstone floor, dim interior light filtered through colored glass, faint candle glow and deep shadow in the corners",
+      "group_id": "scene_group_11",
+      "main": true
+    },
+    {
+      "id": "cosplay_steampunk_boiler",
+      "label": "复古工业风红砖齿轮蒸汽机房 (Vintage Brick & Brass Steampunk Boiler Room)",
+      "value": "brick industrial warehouse with exposed brass pipes, riveted steel tanks and large gear wheels, warm practical Edison lamps hanging from timber beams, worn concrete floor with oil stains and scattered copper fittings in the dim space",
+      "group_id": "scene_group_11",
+      "main": true
+    },
+    {
+      "id": "cosplay_cyclorama_studio",
+      "label": "极简纯色无影墙自然光人像影棚 (Minimalist Cyclorama Daylight Photo Studio)",
+      "value": "minimalist indoor photo studio with a smooth matte off-white cyclorama wall curving into the floor, large north-facing window daylight, a simple wooden stool and a few sandbags at the edge, soft even illumination and quiet neutral shadows",
+      "group_id": "scene_group_11",
+      "main": true
+    }
+  ]
+}

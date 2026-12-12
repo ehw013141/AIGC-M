@@ -1,0 +1,19 @@
+{
+  "schema_version": "2.0.0",
+  "id": "daily_casual",
+  "name": "真实日常与市井生活",
+  "subtitle": "Daily Casual · Lived-In Reality",
+  "description": "市井日常的衬衫、牛仔与运动鞋，强调真实生活场景与随手抓拍。",
+  "enabled": false,
+  "order": 70,
+  "cover": null,
+  "default_set_id": null,
+  "tags": [
+    "日常",
+    "市井",
+    "基础款",
+    "通勤",
+    "生活"
+  ],
+  "updated_at": "2026-12-11T00:00:00"
+}

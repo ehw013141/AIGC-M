@@ -35,6 +35,10 @@ const emit = defineEmits<{
     label: string
   }): void
   (e: "gateway-used"): void
+  /** Phase 3B：解构确认入库统一只写 Vault */
+  (e: "vault-saved", payload: { kind: "item" | "scene"; count: number }): void
+  /** 一键跳转到资产中心 · 全局仓库作用域 */
+  (e: "open-vault"): void
 }>()
 
 // ==================== 弹窗内部草稿状态（完全内聚） ====================
@@ -68,6 +72,8 @@ const deconstructedBatch = ref<
 >([])
 const deconstructFileInputRef = ref<HTMLInputElement | null>(null)
 const bindDeconstructThumb = ref(true)
+/** 入库成功回执（Vault 唯一落点） */
+const vaultSavedInfo = ref<{ kind: "item" | "scene"; count: number } | null>(null)
 
 const getWardrobeSlotLabel = (slot: WardrobeSlotKey) =>
   WARDROBE_SUB_TABS.find(t => t.key === slot)?.label || slot
@@ -89,6 +95,7 @@ const resetDraft = () => {
   sceneDeconHint.value = ""
   deconstructedScene.value = null
   deconstructError.value = ""
+  vaultSavedInfo.value = null
 }
 
 watch(
@@ -101,7 +108,7 @@ watch(
 const uploadWardrobeThumbDataUrl = async (dataUrl: string): Promise<string | null> => {
   try {
     const small = await compressDataUrlToThumb(dataUrl, 360)
-    const res = await fetch(`${props.apiBase}/api/wardrobe/${props.styleId || "photography"}/thumbs`, {
+    const res = await fetch(`${props.apiBase}/api/vault/thumbs`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ image_data_url: small }),
@@ -184,7 +191,7 @@ const triggerDeconstructScene = async () => {
   }
 }
 
-const saveDeconstructedScene = async (applyNow: boolean) => {
+const saveDeconstructedScene = async (_applyNow = false) => {
   if (!deconstructedScene.value || savingSceneAsset.value) return
   const sc = deconstructedScene.value
   const finalGroup =
@@ -196,29 +203,24 @@ const saveDeconstructedScene = async (applyNow: boolean) => {
   savingSceneAsset.value = true
   deconstructError.value = ""
   try {
-    const res = await fetch(
-      `${props.apiBase}/api/assets/${props.styleId || "photography"}/scene/items`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          group_label: finalGroup,
-          label: sc.label.trim(),
-          value: sc.value.trim(),
-        }),
-      }
-    )
+    // Phase 3B：统一只写 Vault，禁止写 /api/packs/*
+    const res = await fetch(`${props.apiBase}/api/vault/scenes`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        label: sc.label.trim(),
+        group_id: finalGroup,
+        value: sc.value.trim(),
+        meta: { indoor_outdoor: sc.indoor_outdoor },
+      }),
+    })
     const data = await res.json()
     if (!res.ok || data?.status !== "success") {
       deconstructError.value = data?.detail || "场景入库失败"
       return
     }
-    emit("scene-saved", {
-      groups: data.groups,
-      item: data.item,
-      applyNow,
-      label: sc.label.split("(")[0].trim(),
-    })
+    vaultSavedInfo.value = { kind: "scene", count: 1 }
+    emit("vault-saved", { kind: "scene", count: 1 })
   } catch (e: any) {
     deconstructError.value = `保存异常：${e?.message || e}`
   } finally {
@@ -306,7 +308,28 @@ const triggerDeconstructImage = async () => {
   }
 }
 
-const saveDeconstructedBatch = async (equipNow: boolean) => {
+const postVaultItem = async (slot: WardrobeSlotKey, item: Record<string, any>, thumb?: string | null) => {
+  // 全字段透传：atomic_set / replaces_slots / meta 一律不丢、不降级
+  const payload: Record<string, any> = {
+    ...item,
+    slot,
+    label: item.label,
+    value: item.value,
+  }
+  if (thumb) payload.thumb = thumb
+  const res = await fetch(`${props.apiBase}/api/vault/items`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  })
+  const data = await res.json()
+  if (!res.ok || data?.status !== "success") {
+    throw new Error(data?.detail || "Vault 入库失败")
+  }
+  return data.item
+}
+
+const saveDeconstructedBatch = async (_equipNow = false) => {
   const chosen = deconstructedBatch.value.filter(x => x.selected)
   if (chosen.length === 0 || savingDeconstructedItem.value) return
   savingDeconstructedItem.value = true
@@ -316,30 +339,14 @@ const saveDeconstructedBatch = async (equipNow: boolean) => {
     if (bindDeconstructThumb.value && deconstructImageDataUrl.value) {
       sharedThumb = await uploadWardrobeThumbDataUrl(deconstructImageDataUrl.value)
     }
-    const res = await fetch(
-      `${props.apiBase}/api/wardrobe/${props.styleId || "photography"}/items/batch`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          items: chosen.map(x => ({
-            slot: x.slot,
-            item: sharedThumb ? { ...x.item, thumb: sharedThumb } : x.item,
-          })),
-        }),
-      }
-    )
-    const data = await res.json()
-    if (data?.status === "success" && data?.slots) {
-      emit("wardrobe-batch-saved", {
-        slots: data.slots,
-        categories: data.categories,
-        saved: data.saved,
-        equipNow,
-      })
-    } else {
-      deconstructError.value = data?.detail || "批量入库失败"
+    // Phase 3B：批量确认入库统一只写 Vault，禁止写 /api/packs/*
+    let saved = 0
+    for (const x of chosen) {
+      await postVaultItem(x.slot, x.item, sharedThumb)
+      saved += 1
     }
+    vaultSavedInfo.value = { kind: "item", count: saved }
+    emit("vault-saved", { kind: "item", count: saved })
   } catch (e: any) {
     deconstructError.value = `保存异常：${e?.message || e}`
   } finally {
@@ -380,25 +387,10 @@ const saveAndEquipDeconstructedItem = async () => {
   savingDeconstructedItem.value = true
   deconstructError.value = ""
   try {
-    const res = await fetch(`${props.apiBase}/api/wardrobe/${props.styleId || "photography"}/items`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        slot: deconstructSlot.value,
-        item: deconstructedPreview.value,
-      }),
-    })
-    const data = await res.json()
-    if (data?.status === "success" && data?.slots) {
-      emit("wardrobe-item-saved", {
-        slot: deconstructSlot.value,
-        item: data.item,
-        slots: data.slots,
-        categories: data.categories,
-      })
-    } else {
-      deconstructError.value = data?.detail || "保存失败"
-    }
+    // Phase 3B：单件确认入库统一只写 Vault
+    await postVaultItem(deconstructSlot.value, deconstructedPreview.value as any)
+    vaultSavedInfo.value = { kind: "item", count: 1 }
+    emit("vault-saved", { kind: "item", count: 1 })
   } catch (e: any) {
     deconstructError.value = `保存异常：${e?.message || e}`
   } finally {
@@ -628,6 +620,11 @@ const saveAndEquipDeconstructedItem = async () => {
           </div>
         </div>
 
+        <div v-if="vaultSavedInfo" class="decon-vault-ok">
+          <span>✅ 已入库到 Vault（{{ vaultSavedInfo.count }} 项）</span>
+          <button type="button" class="err-action-btn ghost" @click="emit('open-vault')">🗄️ 打开全局 Vault</button>
+        </div>
+
         <div class="decon-ft">
           <label v-if="deconstructTab === 'image' && deconstructImageDataUrl" class="decon-bind-thumb-chk">
             <input v-model="bindDeconstructThumb" type="checkbox" />
@@ -637,28 +634,20 @@ const saveAndEquipDeconstructedItem = async () => {
             取消
           </button>
           <template v-if="deconstructTab === 'image'">
-            <button type="button" class="err-action-btn ghost"
-              :disabled="selectedBatchCount === 0 || savingDeconstructedItem" @click="saveDeconstructedBatch(false)">
-              💾 仅入库 ({{ selectedBatchCount }})
-            </button>
             <button type="button" class="err-action-btn primary"
-              :disabled="selectedBatchCount === 0 || savingDeconstructedItem" @click="saveDeconstructedBatch(true)">
-              {{ savingDeconstructedItem ? "写入中…" : `👗 入库并穿上 (${selectedBatchCount})` }}
+              :disabled="selectedBatchCount === 0 || savingDeconstructedItem" @click="saveDeconstructedBatch()">
+              {{ savingDeconstructedItem ? "写入中…" : `💾 确认入库到 Vault (${selectedBatchCount})` }}
             </button>
           </template>
           <template v-else-if="deconstructTab === 'scene'">
-            <button type="button" class="err-action-btn ghost" :disabled="!deconstructedScene || savingSceneAsset"
-              @click="saveDeconstructedScene(false)">
-              💾 仅入库
-            </button>
             <button type="button" class="err-action-btn primary" :disabled="!deconstructedScene || savingSceneAsset"
-              @click="saveDeconstructedScene(true)">
-              {{ savingSceneAsset ? "写入中…" : "🏞️ 入库并应用" }}
+              @click="saveDeconstructedScene()">
+              {{ savingSceneAsset ? "写入中…" : "💾 确认入库到 Vault" }}
             </button>
           </template>
           <button v-else type="button" class="err-action-btn primary"
             :disabled="!deconstructedPreview || savingDeconstructedItem" @click="saveAndEquipDeconstructedItem">
-            {{ savingDeconstructedItem ? "写入中…" : "💾 保存到衣柜并立即穿上" }}
+            {{ savingDeconstructedItem ? "写入中…" : "💾 确认入库到 Vault" }}
           </button>
         </div>
       </div>
@@ -667,6 +656,19 @@ const saveAndEquipDeconstructedItem = async () => {
 </template>
 
 <style scoped>
+.decon-vault-ok {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 8px 16px 0;
+  padding: 7px 12px;
+  border-radius: 9px;
+  font-size: 0.76rem;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(16, 185, 129, 0.34);
+  color: #d1fae5;
+}
 /* 「AI 添新衣」解构弹窗 */
 .decon-backdrop {
   position: fixed;

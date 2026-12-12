@@ -1,14 +1,20 @@
 <script setup lang="ts">
 import { ref, watch } from "vue"
+import type { GalleryRef } from "../types/packs"
 
 const props = defineProps<{
   open: boolean
   imageUrl: string | null
+  /** Phase 3B：来源为作品库时提供内部坐标，可一键设为风格包封面 */
+  galleryRef?: GalleryRef | null
 }>()
 
 const emit = defineEmits<{
   (e: "close"): void
   (e: "download"): void
+  (e: "set-cover"): void
+  /** Phase 3E：以当前作品图为源打开创意中心 */
+  (e: "open-creative"): void
 }>()
 
 // 缩放状态内聚于灯箱：每次打开重置为 100%
@@ -45,6 +51,8 @@ const handleWheel = (e: WheelEvent) => {
           <button type="button" class="lb-btn" @click="zoom = 1">100% 原始适应</button>
           <button type="button" class="lb-btn" @click="adjustZoom(0.25)">➕ 放大</button>
           <button type="button" class="lb-btn primary" @click="emit('download')">⬇️ 下载高清原图</button>
+          <button v-if="galleryRef" type="button" class="lb-btn" @click="emit('set-cover')">🖼️ 设为封面</button>
+          <button v-if="galleryRef" type="button" class="lb-btn" @click="emit('open-creative')">✨ 创意</button>
           <button type="button" class="lb-btn close" @click="emit('close')">✕ 关闭 (ESC)</button>
         </div>
       </div>

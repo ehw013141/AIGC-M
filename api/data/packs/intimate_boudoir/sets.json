@@ -1,0 +1,272 @@
+{
+  "schema_version": "2.0.0",
+  "groups": [
+    {
+      "id": "set_group_01",
+      "label": "✨ 纯欲私享与轻奢针织 (Pure Desire & Luxe Knit)",
+      "category": "私房氛围"
+    },
+    {
+      "id": "set_group_02",
+      "label": "🔥 极致曲线与紧身张力 (Sculpted Bodycon & High-Tension)",
+      "category": "高定秀场"
+    }
+  ],
+  "sets": [
+    {
+      "id": "ib_set_sweetheart_rib_knit_dress",
+      "label": "低桃心领细吊带罗纹针织裙",
+      "group_id": "set_group_01",
+      "value": "form-fitting charcoal-taupe fine-ribbed cashmere-blend knit midi dress with a deep sweetheart neckline and delicate thin spaghetti straps, high-elasticity vertical rib knit fabric stretching tautly across the bust hemispheres and tapering sharply into a cinched waist, pronounced vertical knit tension lines and deep underbust shadow fold; accessorized with a dainty 18k rose-gold collarbone chain featuring a tiny teardrop diamond pendant resting at the upper cleavage shadow, and minimalist pearl stud earrings",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "boudoir_sheer_bedroom",
+      "recipe": {
+        "inner_top_id": "ib_in_sweetheart_rib_knit_dress",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "ib_set_square_neck_cashmere_dress",
+      "label": "法式方领修身羊绒短袖裙",
+      "group_id": "set_group_01",
+      "value": "tailored heather-grey ultra-fine merino wool and cashmere short-sleeve knit dress with a wide architectural French square neckline framing the collarbones and upper bust fullness, 2x2 micro-ribbed weave hugging the ribcage and waist with crisp horizontal stretch gradients across the chest; accessorized with a layered gold choker necklace, a small solitaire diamond drop resting on the sternum, and a vintage gold dress watch with a slim brown leather strap",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "boudoir_velvet_chaise",
+      "recipe": {
+        "inner_top_id": "ib_in_square_neck_cashmere_dress",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "ib_set_sheer_boyfriend_silk_shirt",
+      "label": "男友风微透真丝白衬衫",
+      "group_id": "set_group_01",
+      "value": "oversized yet waist-draped 16-momme semi-sheer ivory mulberry silk button-down shirt, top three mother-of-pearl buttons left undone to form a deep V-neck revealing the collarbone and inner bust contour, subtle fabric tension pulling across the chest buttons with soft backlit translucency outlining the silhouette; accessorized with a slender platinum lariat necklace dipping into the neckline and delicate silver hoop earrings",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "boudoir_sheer_bedroom",
+      "recipe": {
+        "inner_top_id": "top_ivory_silk_shirt",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "ib_set_chantilly_lace_silk_slip",
+      "label": "法式蕾丝拼接真丝吊带睡裙",
+      "group_id": "set_group_01",
+      "value": "champagne-blush 22-momme liquid mulberry silk bias-cut camisole slip dress, plunging V-neckline bordered with intricate sheer black French Chantilly floral eyelash lace, liquid satin fabric clinging closely to the bust curvature and waist indentation with specular highlights along the apex; accessorized with a thin gold chain anklet, a delicate ruby collarbone pendant, and a silk hair ribbon",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "boudoir_sheer_bedroom",
+      "recipe": {
+        "inner_top_id": "ib_in_chantilly_lace_silk_slip_dress",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "ib_set_angora_asym_wrap_knit",
+      "label": "安哥拉兔毛斜肩绑带毛衣",
+      "group_id": "set_group_01",
+      "value": "cloud-soft ivory angora and mohair blend asymmetric off-one-shoulder knit sweater top with a wrap-around waist ribbon that cinches tightly below the ribcage, paired with a matching high-waisted soft ivory rib-knit mini skirt, fluffy halo fibers catching soft rim light while the wrap panels drape naturally across the bust volume; accessorized with long baroque pearl drop earrings grazing the exposed shoulder and a stack of thin gold rings",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "boudoir_fireside_rug",
+      "recipe": {
+        "inner_top_id": "ib_in_angora_asym_wrap_knit",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "ib_set_blush_halter_ruffle_tiered_mini",
+      "label": "淡粉挂脖荷叶边与多层蕾丝蛋糕裙",
+      "group_id": "set_group_01",
+      "value": "blush-pink ruffled halter-neck cropped top with thin neck ties and a low open back framed by soft gathering, paired with a cream-white tiered lace cake mini skirt in layered gauzy tulle; accessorized with semi-sheer white lace-edged thigh-high stockings and a glossy silk bow hair clip",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "boudoir_venetian_kitchen",
+      "recipe": {
+        "inner_top_id": "ib_in_blush_halter_ruffle_top",
+        "outerwear_id": null,
+        "bottom_id": "ib_bo_tiered_lace_cake_mini",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "ib_set_butter_crochet_overlay_silk_slip",
+      "label": "奶黄镂空钩花薄针织罩衫配真丝吊带",
+      "group_id": "set_group_01",
+      "value": "butter-yellow hand-crocheted openwork knit cover-up with relaxed dropped shoulders and geometric openwork stitches, worn open over an ivory slim bias-cut 19-momme mulberry silk thin-strap slip top and matching high-waisted silk shorts, warm morning light filtering through the crochet gaps and translucent silk layers",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "boudoir_kyoto_tatami",
+      "recipe": {
+        "inner_top_id": "ib_in_ivory_bias_silk_slip",
+        "outerwear_id": "ib_ou_butter_openwork_crochet_knit",
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "ib_set_halter_oring_knit_bodycon",
+      "label": "深V挂脖金属环扣针织包臀裙",
+      "group_id": "set_group_02",
+      "value": "sculpted espresso-brown high-density stretch-knit bodycon dress featuring a plunging halter neckline connected at the center bust by a brushed-brass O-ring clasp, radial tension pleats fanning outward from the central metal ring across the full bust hemispheres, open back and contoured waist seam; accessorized with hammered gold statement cuff bracelets and geometric gold ear cuffs",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "boudoir_velvet_chaise",
+      "recipe": {
+        "inner_top_id": "ib_in_halter_oring_knit_bodycon",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "ib_set_gothic_lace_boned_bustier_dress",
+      "label": "哥特蕾丝鱼骨束腰胸衣裙",
+      "group_id": "set_group_02",
+      "value": "structured midnight-black satin and sheer floral-mesh corset bustier mini dress, anatomical underwire demi-cups lifting and supporting the bust with visible vertical whalebone corset channels cinching the waist into an extreme hourglass ratio, ruched stretch-satin skirt hugging the hips; accessorized with a black velvet cameo choker necklace and antique silver filigree drop earrings",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "boudoir_fireside_rug",
+      "recipe": {
+        "inner_top_id": "ib_in_gothic_lace_boned_bustier_dress",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "ib_set_organza_puff_sleeve_bustier",
+      "label": "欧根纱透视泡泡袖鱼骨束胸衣",
+      "group_id": "set_group_02",
+      "value": "romantic ivory silk-organza corset top with sheer voluminous puff sleeves and a structured sweetheart bustier bodice, visible satin boning channels and delicate hook-and-eye front closures straining subtly against the chest curve, paired with a high-waisted fitted satin pencil skirt; accessorized with a vintage freshwater pearl choker and teardrop pearl earrings",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "boudoir_sheer_bedroom",
+      "recipe": {
+        "inner_top_id": "ib_in_organza_puff_sleeve_bustier",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "ib_set_liquid_silk_bias_backless_slip",
+      "label": "流光重磅真丝斜裁露背吊带裙",
+      "group_id": "set_group_02",
+      "value": "emerald-green 25-momme heavy silk charmeuse bias-cut evening slip dress with ultra-thin crossed spaghetti straps and a cowl neckline that drapes fluidly over the bust hemispheres, liquid-like specular sheen and sharp underbust shadow transition; accessorized with a serpentine gold upper-arm cuff and long emerald-cut crystal ear drops",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "boudoir_velvet_chaise",
+      "recipe": {
+        "inner_top_id": "ib_in_liquid_silk_bias_backless_slip",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "ib_set_ruched_strapless_micro_bodycon",
+      "label": "极简抹胸褶皱微短包臀裙",
+      "group_id": "set_group_02",
+      "value": "second-skin wine-red micro-modal stretch jersey strapless bodycon mini dress, non-slip contoured bust band gripping the upper chest curve while dense side-seam ruching creates crisp horizontal tension folds across the bust, waist, and hips; accessorized with a sparkling tennis necklace and stiletto heel straps",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "boudoir_venetian_kitchen",
+      "recipe": {
+        "inner_top_id": "ib_in_ruched_strapless_micro_bodycon",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "ib_set_keyhole_turtleneck_ribbed_top",
+      "label": "开胸水滴镂空高领长袖紧身衣",
+      "group_id": "set_group_02",
+      "value": "jet-black fine-gauge ribbed knit long-sleeve bodysuit with a high mock-turtleneck collar and a wide teardrop keyhole cutout centered over the upper chest, taut knit ribs expanding visibly over the bust apex before narrowing sharply at the waist; accessorized with minimal platinum geometric studs and a sleek metallic waist chain",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "boudoir_fireside_rug",
+      "recipe": {
+        "inner_top_id": "ib_in_keyhole_turtleneck_ribbed_top",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "ib_set_liquid_latex_high_cut_bodysuit",
+      "label": "镜面液态乳胶高叉连体衣",
+      "group_id": "set_group_02",
+      "value": "vacuum-fitted crimson-black high-gloss molded latex bodysuit with a deep sweetheart neckline and high-cut French leg line, mirror-like specular highlights tracing the exact 3D hemisphere of the bust and narrow waist indentation; accessorized with a polished chrome collar choker and matching metallic wrist cuffs",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom",
+        "outerwear"
+      ],
+      "recommended_scene_id": "boudoir_marble_bathtub",
+      "recipe": {
+        "inner_top_id": "ib_in_liquid_latex_high_cut_bodysuit",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    }
+  ]
+}

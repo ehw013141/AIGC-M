@@ -1,15 +1,15 @@
 <script setup lang="ts">
 /**
- * 左侧纵向活动条：创作台 / 资产中心 / 作品库 / AI 解构
+ * 左侧纵向活动条：创作台 / 资产中心 / 作品库 / 创意中心
  * 纯图标 + hover 气泡，不做常驻文字标签，也不做 hover 展开抽屉。
  */
 const props = defineProps<{
-  activeView: "studio" | "asset" | "gallery"
+  activeView: "lobby" | "studio" | "asset" | "gallery"
 }>()
 
 const emit = defineEmits<{
-  (e: "update:activeView", view: "studio" | "asset" | "gallery"): void
-  (e: "open-deconstruct"): void
+  (e: "update:activeView", view: "lobby" | "studio" | "asset" | "gallery"): void
+  (e: "open-creative-center"): void
 }>()
 
 const NAV_ITEMS: Array<{ key: "studio" | "asset" | "gallery"; emoji: string; label: string; tip: string }> = [
@@ -36,9 +36,9 @@ const selectView = (key: "studio" | "asset" | "gallery") => {
     <div class="rail-spacer"></div>
 
     <div class="rail-divider" aria-hidden="true"></div>
-    <button type="button" class="rail-btn" aria-label="AI 解构" @click="emit('open-deconstruct')">
+    <button type="button" class="rail-btn" aria-label="创意中心" @click="emit('open-creative-center')">
       <span class="rail-ic" aria-hidden="true">✨</span>
-      <span class="rail-tip" role="tooltip">AI 解构</span>
+      <span class="rail-tip" role="tooltip">创意中心</span>
     </button>
   </nav>
 </template>

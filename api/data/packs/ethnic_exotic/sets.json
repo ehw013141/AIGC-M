@@ -1,0 +1,146 @@
+{
+  "schema_version": "2.0.0",
+  "groups": [
+    {
+      "id": "set_group_08",
+      "label": "🏮 东方国风与异域雅韵 (Oriental & Exotic Elegance)",
+      "category": "新中式东方"
+    },
+    {
+      "id": "set_group_09",
+      "label": "🌍 全球民族特色 (Global Ethnic & Heritage Attire)",
+      "category": "民族异域"
+    }
+  ],
+  "sets": [
+    {
+      "id": "ee_set_kyoto_half_draped_yukata",
+      "label": "京都风半解丝绸和服浴衣",
+      "group_id": "set_group_08",
+      "value": "indigo-and-sakura hand-dyed silk crepe kimono robe worn loosely draped off one shoulder to reveal the collarbone and upper chest contour, bound tightly below the bust with a brocade obi sash and silk obijime cord that accentuates the chest volume above the waist wrap; accessorized with a kanzashi floral tassel hairpin and delicate mother-of-pearl ear drops",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "ethnic_gion_street",
+      "recipe": {
+        "inner_top_id": "ee_in_kyoto_half_draped_yukata",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "ee_set_miao_embroidered_silver_crown",
+      "label": "黔东南苗族百褶绣裙与手工银冠",
+      "group_id": "set_group_09",
+      "value": "hand-embroidered Miao pleated skirt in indigo and black cotton with dense geometric embroidery, layered silver neck rings and a hammered silver headdress with dangling ornaments, fitted dark jacket with wax-resist patterns, heavy silver bracelets and a woven sash at the waist",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "ethnic_miao_bridge",
+      "recipe": {
+        "inner_top_id": "ee_in_miao_embroidered_top",
+        "outerwear_id": null,
+        "bottom_id": "ee_bo_miao_pleated_skirt",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": [
+          "ee_ac_miao_silver_headdress"
+        ]
+      }
+    },
+    {
+      "id": "ee_set_crimson_gold_foil_furisode",
+      "label": "京都正装绯红金箔振袖和服",
+      "group_id": "set_group_09",
+      "value": "formal crimson furisode kimono in fine silk with gold foil accents and scattered seasonal motifs, deep hanging sleeves and a tightly wrapped obi in ivory brocade, layered collar lines, silk tabi socks and a small lacquered hair ornament, fabric falling in long controlled folds",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "ethnic_gion_street",
+      "recipe": {
+        "inner_top_id": "ee_in_crimson_gold_foil_furisode",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "ee_set_korean_embroidered_hanbok",
+      "label": "韩服素雅刺绣短袄与真丝蓬裙",
+      "group_id": "set_group_09",
+      "value": "soft ivory silk jeogori with delicate floral embroidery and a narrow tie ribbon, paired with a full peony-pink silk chima skirt gathered at the high waist, subtle woven texture and gentle volume, small jade norigae pendant and traditional braided hair ribbon",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "ethnic_bukchon_alley",
+      "recipe": {
+        "inner_top_id": "ee_in_hanbok_embroidered_jeogori",
+        "outerwear_id": null,
+        "bottom_id": "ee_bo_hanbok_silk_skirt",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "ee_set_peacock_gold_zari_sari",
+      "label": "印度孔雀蓝金线刺绣真丝纱丽",
+      "group_id": "set_group_09",
+      "value": "peacock-blue silk sari with fine gold zari borders and scattered woven motifs, draped over one shoulder with crisp pleats at the waist, paired with a fitted short blouse in matching silk, gold temple jewelry and a small bindi, fluid fabric catching warm light",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "ethnic_jaipur_palace",
+      "recipe": {
+        "inner_top_id": "ee_in_peacock_gold_zari_sari",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "ee_set_scottish_tartan_corset_kilt",
+      "label": "苏格兰复古红黑格纹羊毛披肩裙",
+      "group_id": "set_group_09",
+      "value": "red-and-black tartan wool corset with boned panels and aged brass buckles, paired with a pleated wool kilt in matching sett, a soft tartan shawl over one shoulder, leather sporran and thick knit socks, heavy wool with visible twill texture and natural creases",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "ethnic_edinburgh_steps",
+      "recipe": {
+        "inner_top_id": "ee_in_tartan_boned_corset",
+        "outerwear_id": null,
+        "bottom_id": "ee_bo_tartan_pleated_kilt",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "ee_set_seville_flamenco_ruffle_dress",
+      "label": "西班牙塞维利亚红黑多层荷叶弗拉明戈舞裙",
+      "group_id": "set_group_09",
+      "value": "crimson and black tiered flamenco dress with multiple ruffled layers, fitted bodice and long trailing sleeves, dense ruffles at the hem and cuffs, wide fabric belt, large hoop earrings and a flower in the hair, heavy cotton-blend fabric with crisp folded volume",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "ethnic_seville_courtyard",
+      "recipe": {
+        "inner_top_id": "ee_in_seville_flamenco_ruffle_dress",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    }
+  ]
+}

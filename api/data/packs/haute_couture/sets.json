@@ -1,0 +1,415 @@
+{
+  "schema_version": "2.0.0",
+  "groups": [
+    {
+      "id": "set_group_05",
+      "label": "🍸 高定晚宴与名媛礼服 (Haute Couture & Evening Glamour)",
+      "category": "高定秀场"
+    },
+    {
+      "id": "set_group_11",
+      "label": "🪽 维密与秀场高定 (Runway & Angel Wings Couture)",
+      "category": "高定秀场"
+    },
+    {
+      "id": "set_group_12",
+      "label": "✨ 明星红毯与颁奖礼服 (Celebrity Red Carpet & Gala Gowns)",
+      "category": "高定秀场"
+    }
+  ],
+  "sets": [
+    {
+      "id": "hc_set_burgundy_velvet_mermaid_gown",
+      "label": "勃艮第酒红丝绒抹胸鱼尾礼服",
+      "group_id": "set_group_05",
+      "value": "haute couture deep burgundy silk-velvet strapless mermaid evening gown with an architectural folded sweetheart bustier and internal corsetry, light-absorbing plush velvet creating deep midnight shadows in the underbust crease and soft rosy sheen along the bust curve, high thigh slit; accessorized with a cascading diamond rivière necklace, matching chandelier earrings, and sheer black opera-length mesh gloves",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "couture_opera_staircase",
+      "recipe": {
+        "inner_top_id": "hc_in_burgundy_velvet_mermaid_gown",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "hc_set_champagne_crystal_fringe_gown",
+      "label": "香槟金深V水钻流苏高定礼服",
+      "group_id": "set_group_05",
+      "value": "glamorous champagne-gold silk-tulle evening gown encrusted with hand-sewn Swarovski crystal beads and delicate rhinestone fringe along a plunging V-neckline, structured illusion-mesh bodice supporting the bust while crystal strands catch warm specular highlights across the curves; accessorized with champagne diamond drop earrings and a delicate crystal bracelet",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "couture_penthouse",
+      "recipe": {
+        "inner_top_id": "hc_in_champagne_crystal_fringe_gown",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "hc_set_liquid_metallic_halter_gown",
+      "label": "挂脖露背垂坠感液态金属晚礼服",
+      "group_id": "set_group_05",
+      "value": "molten silver-gold lamé silk halter-neck floor-length evening gown, deep draped neckline held by a braided metallic neck chain, ultra-fluid metallic fabric clinging to every contour of the bust and waist like liquid mercury; accessorized with sculptural gold statement earrings and a diamond cocktail ring",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "couture_yacht_deck",
+      "recipe": {
+        "inner_top_id": "hc_in_liquid_metallic_halter_gown",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "hc_set_black_velvet_boned_gown",
+      "label": "赫本风鱼骨抹胸黑丝绒礼服",
+      "group_id": "set_group_05",
+      "value": "timeless jet-black heavy French velvet floor-length evening gown with a sculpted sweetheart corset bodice and a high side slit, stark visual contrast between the matte black velvet and luminous porcelain skin at the collarbone and upper chest; accessorized with a multi-strand Akoya pearl necklace with a diamond clasp and Sling Back Strass & Grosgrain heels",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "couture_opera_staircase",
+      "recipe": {
+        "inner_top_id": "hc_in_black_velvet_boned_gown",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "hc_set_sequined_bustier_slit_gown",
+      "label": "璀璨星河亮片抹胸开叉礼服",
+      "group_id": "set_group_05",
+      "value": "midnight-navy micro-sequin fitted evening gown with a structured Bustier neckline and thigh-high side slit, thousands of tiny overlapping sequins reflecting ambient light to map the 3D curvature of the bust and hourglass waist; accessorized with sapphire-and-diamond drop earrings and a thin platinum bangle",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "couture_gala_terrace",
+      "recipe": {
+        "inner_top_id": "hc_in_sequined_bustier_slit_gown",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "hc_set_burgundy_velvet_cocktail_platform",
+      "label": "酒红丝绒斜褶高开叉鸡尾酒裙配防水台T带高跟",
+      "group_id": "set_group_05",
+      "value": "burgundy stretch-velvet draped cocktail midi dress with diagonal ruched folds wrapping the fitted bodycon silhouette, a dipped cowl neckline and a high front slit, soft light-absorbing velvet sheen along the bust; accessorized with black crystal-dotted fine fishnet tights, black platform stiletto T-strap evening sandals, and slim long crystal-fringe drop ear threads",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "couture_speakeasy",
+      "recipe": {
+        "inner_top_id": "hc_in_burgundy_draped_velvet_bodice",
+        "outerwear_id": null,
+        "bottom_id": "hc_bo_burgundy_velvet_slit_midi",
+        "hosiery_id": null,
+        "footwear_id": "hc_fo_platform_t_strap_heel",
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "hc_set_black_jacquard_full_skirt_gown",
+      "label": "黑色暗纹提花赫本大摆茶歇礼服裙",
+      "group_id": "set_group_05",
+      "value": "1950s couture black tonal-jacquard damask woven gown with a fitted off-shoulder internal-boned corset bodice cinched at the waist and flaring into an architectural full-circle umbrella skirt with deep pressed pleats, subtle tone-on-tone damask sheen shifting under light; accessorized with a single-strand freshwater pearl necklace and black patent French slingback stiletto heels",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "couture_library",
+      "recipe": {
+        "inner_top_id": "hc_in_black_jacquard_full_skirt_gown",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "hc_set_feather_angel_wing_corset",
+      "label": "纯白真羽天使巨翼蕾丝鱼骨秀场装",
+      "group_id": "set_group_11",
+      "value": "white real-feather angel wings with layered goose feathers and individually shaped barb texture, paired with a fitted lace corset and high-cut silk brief, fine boned structure and soft ivory ribbon ties, feather edges catching cool runway light",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "couture_runway_dark",
+      "recipe": {
+        "inner_top_id": "hc_in_white_feather_lace_corset",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": [
+          "hc_ac_feather_angel_wings"
+        ]
+      }
+    },
+    {
+      "id": "hc_set_black_gold_crystal_mesh_bustier",
+      "label": "黑金水钻网纱绑带高定秀场束胸",
+      "group_id": "set_group_11",
+      "value": "black sheer mesh bustier densely embroidered with gold crystals and fine beadwork, structured boning and thin satin straps, paired with matching high-waisted briefs, metallic gold trim and a small chain harness, dark mesh layering over warm skin tones",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "couture_runway_dark",
+      "recipe": {
+        "inner_top_id": "hc_in_black_gold_crystal_mesh_bustier",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "hc_set_rose_gold_satin_chain_train",
+      "label": "玫瑰金重磅丝缎链条拖尾天使装",
+      "group_id": "set_group_11",
+      "value": "rose-gold heavy satin runway ensemble with a fitted corset bodice and long chain straps, draped cowl neckline and a sweeping train, fine crystal edging and metallic chain details, fabric falling in liquid folds with soft reflective highlights",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "couture_runway_dark",
+      "recipe": {
+        "inner_top_id": "hc_in_rose_gold_satin_chain_train",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "hc_set_glacier_crystal_fringe_corset",
+      "label": "冰川蓝水晶流苏透视鱼骨高定秀服",
+      "group_id": "set_group_11",
+      "value": "glacier-blue corset with sheer mesh panels and cascading crystal fringe, fine boning and thin silver chains, high-cut brief and long trailing strands, cool blue beads catching light at every movement, layered translucent fabric creating depth",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "couture_runway_dark",
+      "recipe": {
+        "inner_top_id": "hc_in_glacier_crystal_fringe_corset",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "hc_set_crimson_ostrich_cape_velvet_bodysuit",
+      "label": "绯红鸵鸟羽披肩与丝绒高叉秀场战袍",
+      "group_id": "set_group_11",
+      "value": "crimson ostrich-feather cape with dense layered plumes and soft barb texture, worn over a black velvet high-cut bodysuit with fine boning, thin straps and a low back, feather volume framing the shoulders and falling in a soft arc",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "couture_backstage_vanity",
+      "recipe": {
+        "inner_top_id": "hc_in_crimson_velvet_high_cut_bodysuit",
+        "outerwear_id": "hc_ou_crimson_ostrich_feather_cape",
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "hc_set_champagne_beaded_floral_runway",
+      "label": "香槟珠片透视刺绣花神维密秀服",
+      "group_id": "set_group_11",
+      "value": "champagne sheer bodysuit with dense floral beadwork and sequin embroidery, fine boning and a high neckline, layered tulle and a small feathered headpiece, warm metallic beads catching soft backstage light, delicate fabric with visible stitch density",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "couture_runway_dark",
+      "recipe": {
+        "inner_top_id": "hc_in_champagne_beaded_floral_runway",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "hc_set_silver_wing_chainmail_cutout",
+      "label": "暗夜银翼金属链甲镂空高定秀场装",
+      "group_id": "set_group_11",
+      "value": "silver chainmail cutout runway look with fine metal links and structured wire framing, layered over a matte black bodysuit, winged shoulder pieces and a narrow chain belt, cool metal surface with small hand-set crystals and articulated drape",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "couture_runway_dark",
+      "recipe": {
+        "inner_top_id": "hc_in_silver_wing_chainmail_cutout",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "hc_set_cannes_black_velvet_train",
+      "label": "戛纳深V重磅黑丝绒拖尾红毯礼服",
+      "group_id": "set_group_12",
+      "value": "deep plunging black velvet gown with a fitted boned bodice and a long trailing skirt, soft silk lining and a low open back, thin crystal straps and a small diamond drop, heavy velvet folds absorbing warm event light",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "couture_red_carpet_presswall",
+      "recipe": {
+        "inner_top_id": "hc_in_cannes_black_velvet_train",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "hc_set_oscars_champagne_beaded_mermaid",
+      "label": "奥斯卡香槟金全手工钉珠鱼尾长裙",
+      "group_id": "set_group_12",
+      "value": "champagne hand-beaded mermaid gown with dense crystal and pearl embroidery, fitted through the waist and hips before a flared hem, thin shoulder straps and a small satin clutch, warm metallic beadwork catching soft chandelier light",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "couture_red_carpet_presswall",
+      "recipe": {
+        "inner_top_id": "hc_in_oscars_champagne_beaded_mermaid",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "hc_set_venice_emerald_bias_backless",
+      "label": "威尼斯翡翠绿斜裁重磅真丝露背礼服",
+      "group_id": "set_group_12",
+      "value": "emerald-green bias-cut silk gown with a plunging open back and a long fluid train, fine rolled edges and thin crossing straps, heavy silk falling in a narrow column, small emerald drop earrings, fabric moving with a soft liquid weight",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "couture_red_carpet_presswall",
+      "recipe": {
+        "inner_top_id": "hc_in_venice_emerald_bias_backless",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "hc_set_met_gala_liquid_gold_pleats",
+      "label": "Met Gala 雕塑感液态金褶皱高定礼服",
+      "group_id": "set_group_12",
+      "value": "sculptural liquid-gold pleated gown with sharp architectural folds and a fitted internal corset, high metallic collar and a sweeping structured train, gold lamé with fine horizontal pleats, small sculpted ear cuffs, rigid fabric holding bold volume",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "couture_exhibition_hall",
+      "recipe": {
+        "inner_top_id": "hc_in_met_gala_liquid_gold_pleats",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "hc_set_inkwash_organza_gala_gown",
+      "label": "新中式青墨渲染真丝欧根纱红毯大摆裙",
+      "group_id": "set_group_12",
+      "value": "ink-wash silk organza gala gown in layered blue-black gradients, fitted inner bodice and a wide floating skirt, fine hand-painted brush texture and a narrow stand collar, small jade earrings, sheer organza moving in soft layered transparency",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "couture_red_carpet_presswall",
+      "recipe": {
+        "inner_top_id": "hc_in_inkwash_organza_gala_gown",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "hc_set_scarlet_satin_bow_gown",
+      "label": "绯红缎面建筑感蝴蝶结抹胸红毯长裙",
+      "group_id": "set_group_12",
+      "value": "scarlet duchesse satin gown with a fitted strapless bodice and a large architectural bow at the waist, full floor-length skirt with deep folds, hidden boning and a small train, satin surface holding crisp shape and soft sheen",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "couture_red_carpet_presswall",
+      "recipe": {
+        "inner_top_id": "hc_in_scarlet_satin_bow_gown",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "hc_set_midnight_starlight_high_slit",
+      "label": "暗夜星钻透视鱼骨高开叉颁奖礼服",
+      "group_id": "set_group_12",
+      "value": "midnight sheer-boned gown with dense starlight crystals across the bodice and a high thigh slit, fine internal boning and thin straps, layered tulle and a small trailing hem, dark beadwork catching cool flash light",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "couture_gala_terrace",
+      "recipe": {
+        "inner_top_id": "hc_in_midnight_starlight_high_slit",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    }
+  ]
+}

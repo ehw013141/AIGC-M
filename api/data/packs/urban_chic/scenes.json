@@ -1,0 +1,66 @@
+{
+  "schema_version": "2.0.0",
+  "groups": [
+    {
+      "id": "scene_group_02",
+      "label": "🍍日常镜面与玻璃反射空间 (Everyday Mirrors & Glass)",
+      "category": "日常"
+    },
+    {
+      "id": "scene_group_05",
+      "label": "☕ 都市街拍与电影感霓虹 (Cinematic Urban & Cafe Vibes)",
+      "category": "都市摩登"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "daily_floor_mirror",
+      "label": "居家卧室/玄关落地穿衣镜角落 (Lived-In Apartment Floor Mirror Corner)",
+      "value": "ordinary lived-in East Asian apartment bedroom corner beside a slim-framed full-length floor mirror leaning against a matte off-white wall, slightly ajar wooden wardrobe door, a simple coat rack with everyday jackets, a low wooden stool and casual sneakers near the baseboard, soft natural afternoon window daylight",
+      "group_id": "scene_group_02",
+      "main": false
+    },
+    {
+      "id": "urban_rainy_cafe",
+      "label": "雨天玻璃窗畔复古咖啡馆 (Rainy Day Cozy Window Cafe · 标杆)",
+      "value": "cozy vintage coffee shop window seat on a rainy day, rain-streaked glass window pane with soft condensation, warm Edison filament pendant lamps glowing inside, blurred city street and umbrella reflections outside the window",
+      "group_id": "scene_group_05",
+      "main": true
+    },
+    {
+      "id": "urban_cyber_neon",
+      "label": "赛博雨夜霓虹潮湿街角 (Cyber-Noir Wet Neon Alleyway)",
+      "value": "rain-slicked metropolitan street corner at midnight, vibrant magenta, cyan, and warm amber neon signboards reflecting vividly in wet asphalt puddles, atmospheric street mist, distant city street lights glowing softly in the rainy night background",
+      "group_id": "scene_group_05",
+      "main": true
+    },
+    {
+      "id": "urban_jazz_bar",
+      "label": "微醺蓝调复古黑胶爵士吧 (Moody Blue-Hour Vinyl Jazz Bar)",
+      "value": "intimate corner of a dimly lit vinyl jazz bar, warm neon script sign casting soft rose-amber bounce light across a brushed zinc bar counter, vintage brass instruments and warm Edison bulbs visible in the dimly lit background",
+      "group_id": "scene_group_05",
+      "main": true
+    },
+    {
+      "id": "urban_sidewalk_bistro",
+      "label": "法式梧桐树影露天咖啡座 (Parisian Sidewalk Bistro Terrace)",
+      "value": "charming Parisian sidewalk cafe terrace with woven rattan chairs and a small brass-rimmed marble bistro table, dappled afternoon sunlight filtering through sycamore leaves onto cobblestone pavement",
+      "group_id": "scene_group_05",
+      "main": true
+    },
+    {
+      "id": "urban_fifth_avenue",
+      "label": "曼哈顿第五大道黄昏街景 (Manhattan Golden-Hour Avenue)",
+      "value": "iconic New York City avenue during golden hour, warm low-angle sunset light slicing between classic limestone facades, soft motion-blurred yellow cabs and glowing streetlamps in the distant background bokeh",
+      "group_id": "scene_group_05",
+      "main": true
+    },
+    {
+      "id": "urban_rooftop_terrace",
+      "label": "摩天大楼暮色天台微风露台 (Twilight Skyline Rooftop Terrace)",
+      "value": "open-air architectural rooftop lounge at dusk, frameless glass parapet catching the last warm tangerine glow of sunset against a deep twilight-blue city skyline, warm recessed deck lighting along the floor",
+      "group_id": "scene_group_05",
+      "main": true
+    }
+  ]
+}

@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import type { RenderErrorState } from "../utils/renderErrors"
-import DerivativesPopover from "./DerivativesPopover.vue"
-import XhsCopyPopover from "./XhsCopyPopover.vue"
+import CopywritingPanel from "./CopywritingPanel.vue"
+import type { GalleryRef } from "../types/packs"
 
-type ContrastOption = { id: string; label: string; desc?: string; value?: string }
-type ContrastTab = { tab: string; label: string; options: ContrastOption[] }
 type DerivativeType = "contrast_b" | "pixel_bead" | ""
 
 const props = defineProps<{
@@ -33,23 +31,16 @@ const props = defineProps<{
   sourceImage: string | null
   derivativeLoading: boolean
   derivativeStageLabel: string
-  refImages: string[]
-  /** -1 = 当前成片；>=0 = 左栏第 N 张上传图 */
-  uploadSourceIndex: number
-  activeRecipe: "contrast_b" | "pixel_bead"
+  /** AB 反差双拍归档态（保留旧入口可用性判断） */
   xhsReady: boolean
-  xhsTitles: string[]
-  xhsActiveTitleIndex: number
-  xhsBody: string
-  xhsTags: string[]
-  xhsLoading: boolean
-  xhsError: string
-  xhsCopyOk: boolean
-  contrastTabs: ContrastTab[]
-  contrastTab: string
-  contrastSelectedId: string
-  contrastCustomText: string
+  apiBase: string
+  /** 内部作品库坐标（当前成片 / 衍生 B 面）；null 时面板展示边界提示 */
+  xhsGalleryRef: GalleryRef | null
   derivativeError: string
+  /** Batch 3：DeepSeek 是否连通（看图说话依赖 LLM，未连通时引导开网关配置） */
+  deepseekReady: boolean
+  /** 创意中心外部请求打开看图说话面板：每次自增即触发一次 */
+  openCopySignal?: number
 }>()
 
 const emit = defineEmits<{
@@ -61,20 +52,11 @@ const emit = defineEmits<{
   (e: "download"): void
   (e: "clear-image"): void
   (e: "clear-replay-msg"): void
-  (e: "generate-contrast-b"): void
-  (e: "generate-pixel-bead"): void
   (e: "cancel-derivative"): void
-  (e: "select-contrast-tab", tab: string): void
-  (e: "select-contrast-master", id: string): void
-  (e: "update-contrast-custom-text", text: string): void
-  (e: "update-active-recipe", recipe: "contrast_b" | "pixel_bead"): void
-  (e: "update-upload-source-index", index: number): void
-  (e: "close-derivatives-popover"): void
   (e: "toggle-xhs-popover"): void
   (e: "close-xhs-popover"): void
-  (e: "select-xhs-title", index: number): void
-  (e: "copy-xhs"): void
-  (e: "regenerate-xhs"): void
+  /** Batch 3：看图说话依赖 DeepSeek，未连通时上抛请求打开网关配置弹窗 */
+  (e: "need-gateway"): void
   (e: "export-collage"): void
   (e: "download-both"): void
   (e: "back-to-single"): void
@@ -90,29 +72,22 @@ watch(
   }
 )
 
-// 衍生工坊 / 小红书浮层互斥：同一时刻仅允许一个面板展开
-const derivativesPopoverOpen = ref(false)
+// 小红书看图说话浮层开关内聚于画布
 const xhsPopoverOpen = ref(false)
 
-const toggleDerivativesPopover = () => {
-  derivativesPopoverOpen.value = !derivativesPopoverOpen.value
-  if (derivativesPopoverOpen.value) xhsPopoverOpen.value = false
-}
-
 const toggleXhsPopover = () => {
-  if (!props.xhsReady && !xhsPopoverOpen.value) return
+  // 看图说话依赖 DeepSeek：未连通时不开面板，上抛引导打开网关配置弹窗
+  if (!xhsPopoverOpen.value && !props.deepseekReady) {
+    emit("need-gateway")
+    return
+  }
+  if (!props.xhsReady && !props.xhsGalleryRef && !xhsPopoverOpen.value) return
   xhsPopoverOpen.value = !xhsPopoverOpen.value
   if (xhsPopoverOpen.value) {
-    derivativesPopoverOpen.value = false
     emit("toggle-xhs-popover")
   } else {
     emit("close-xhs-popover")
   }
-}
-
-const closeDerivativesPopover = () => {
-  derivativesPopoverOpen.value = false
-  emit("close-derivatives-popover")
 }
 
 const closeXhsPopover = () => {
@@ -120,25 +95,32 @@ const closeXhsPopover = () => {
   emit("close-xhs-popover")
 }
 
-// 回到单图 / 源图清空时，收起不再适用的浮层；衍生图就绪后收起工坊面板
+// 创意中心外部请求：信号自增即打开既有看图说话面板（沿用同一守卫）
+watch(
+  () => props.openCopySignal,
+  n => {
+    if (!n) return
+    if (!props.deepseekReady) {
+      emit("need-gateway")
+      return
+    }
+    if (!props.xhsReady && !props.xhsGalleryRef) return
+    xhsPopoverOpen.value = true
+    emit("toggle-xhs-popover")
+  }
+)
+
+// 回到单图 / 源图清空时，收起不再适用的浮层
 watch(
   () => props.derivativeImage,
   v => {
-    if (v) {
-      derivativesPopoverOpen.value = false
-    } else {
-      xhsPopoverOpen.value = false
-      derivativesPopoverOpen.value = false
-    }
+    if (!v) xhsPopoverOpen.value = false
   }
 )
 watch(
   () => props.generatedImage,
   v => {
-    if (!v) {
-      derivativesPopoverOpen.value = false
-      xhsPopoverOpen.value = false
-    }
+    if (!v) xhsPopoverOpen.value = false
   }
 )
 
@@ -149,19 +131,6 @@ const derivativeBadge = computed(() => (isPixelBead.value ? "2D 拼豆" : "B 面
 const sourceImg = computed(() => props.sourceImage || props.generatedImage || "")
 const derivativePendingTitle = computed(() =>
   isPixelBead.value ? "2D 拼豆生成中…" : "B 面生成中…"
-)
-const contrastGenerating = computed(
-  () => props.derivativeLoading && props.derivativeType === "contrast_b"
-)
-// 衍生错误按当前配方 Tab 分流：AB Tab 只显示 AB 错误，拼豆 Tab 只显示拼豆错误
-const contrastErrorText = computed(() =>
-  props.activeRecipe === "contrast_b" ? props.derivativeError : ""
-)
-const pixelErrorText = computed(() =>
-  props.activeRecipe === "pixel_bead" ? props.derivativeError : ""
-)
-const canOpenDerivatives = computed(
-  () => Boolean(props.generatedImage) || props.refImages.length > 0
 )
 </script>
 
@@ -384,15 +353,12 @@ const canOpenDerivatives = computed(
 
     <div class="cfb-actions" v-if="!loading">
       <template v-if="derivativeImage">
-        <button type="button" class="cfb-btn" @click="toggleDerivativesPopover" title="打开衍生工坊">
-          ✨ 衍生工坊
-        </button>
         <button type="button" class="cfb-btn" @click="emit('export-collage')" title="将两张并排导出为一张拼图">
           🧩 导出拼图
         </button>
-        <button type="button" class="cfb-btn accent" :disabled="!xhsReady"
-          :title="xhsReady ? '生成小红书文案' : '双面归档完成后可用'" @click="toggleXhsPopover">
-          ✍️ 小红书文案
+        <button type="button" class="cfb-btn accent" :disabled="!xhsReady && !xhsGalleryRef"
+          :title="xhsGalleryRef ? '看图说话（基于作品库成图）' : '双面归档完成后可用'" @click="toggleXhsPopover">
+          ✍️ 看图说话
         </button>
         <button type="button" class="cfb-btn" @click="emit('download-both')" title="分别下载两张原图">
           ⬇️ 分别下载
@@ -412,36 +378,13 @@ const canOpenDerivatives = computed(
       </template>
       <template v-else-if="generatedImage">
         <button type="button" class="cfb-btn" @click="emit('open-lightbox')" title="全屏放大检视">🔍 放大</button>
-        <button type="button" class="cfb-btn accent" @click="toggleDerivativesPopover" title="AB 反差 / 2D 拼豆衍生">
-          ✨ 衍生工坊
-        </button>
         <button type="button" class="cfb-btn primary" @click="emit('download')" title="下载带元数据的 PNG 原图">⬇️
           PNG</button>
         <button type="button" class="cfb-btn danger" @click="emit('clear-image')" title="清空当前画布">🗑️</button>
       </template>
-      <template v-else-if="canOpenDerivatives">
-        <button type="button" class="cfb-btn accent" @click="toggleDerivativesPopover" title="用上传图直出 2D 拼豆">
-          ✨ 衍生工坊
-        </button>
-      </template>
     </div>
 
-    <!-- 衍生工坊 / 小红书浮层均以底栏为锚点，绝对定位于上方 -->
-    <DerivativesPopover :open="derivativesPopoverOpen" :active-recipe="activeRecipe" :contrast-tabs="contrastTabs"
-      :contrast-tab="contrastTab" :contrast-selected-id="contrastSelectedId" :contrast-custom-text="contrastCustomText"
-      :contrast-generating="contrastGenerating" :contrast-error="contrastErrorText" :ref-images="refImages"
-      :has-canvas-image="Boolean(generatedImage)" :generating="derivativeLoading" :error="pixelErrorText"
-      :upload-source-index="uploadSourceIndex" @select-tab="emit('select-contrast-tab', $event)"
-      @select-master="emit('select-contrast-master', $event)"
-      @update:custom-text="emit('update-contrast-custom-text', $event)"
-      @update:active-recipe="emit('update-active-recipe', $event)"
-      @update:upload-source-index="emit('update-upload-source-index', $event)"
-      @generate-contrast="emit('generate-contrast-b')" @generate-pixel="emit('generate-pixel-bead')"
-      @cancel="emit('cancel-derivative')" @close="closeDerivativesPopover" />
-
-    <XhsCopyPopover :open="xhsPopoverOpen" :titles="xhsTitles" :active-title-index="xhsActiveTitleIndex" :body="xhsBody"
-      :tags="xhsTags" :loading="xhsLoading" :error="xhsError" :copy-ok="xhsCopyOk"
-      @select-title="emit('select-xhs-title', $event)" @copy-all="emit('copy-xhs')" @regenerate="emit('regenerate-xhs')"
+    <CopywritingPanel :open="xhsPopoverOpen" :api-base="apiBase" :gallery-ref="xhsGalleryRef"
       @close="closeXhsPopover" />
   </div>
 </template>

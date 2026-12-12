@@ -1,0 +1,47 @@
+{
+  "schema_version": "2.0.0",
+  "groups": [
+    {
+      "id": "scene_group_07",
+      "label": "🏮 东方美学与古韵庭院 (Oriental Aesthetics & Classical Courtyard)",
+      "category": "新中式东方"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "oriental_jiangnan_teahouse",
+      "label": "江南烟雨雕花木窗临水茶室 (Jiangnan Rainy Carved-Wood Teahouse)",
+      "value": "antique Jiangnan waterside teahouse with an intricately carved lattice wooden window propped open, misty rain dripping from grey tile eaves outside, warm indoor silk lantern light illuminating a celadon tea set",
+      "group_id": "scene_group_07",
+      "main": true
+    },
+    {
+      "id": "oriental_1930s_ballroom",
+      "label": "老上海复古霓虹百乐门舞厅 (1930s Shanghai Art Deco Ballroom)",
+      "value": "1930s Old Shanghai Art Deco cabaret ballroom, geometric stained-glass wall panels, heavy burgundy velvet stage curtains, vintage brass microphone stand, and moody Wong Kar-wai style warm tungsten spotlighting",
+      "group_id": "scene_group_07",
+      "main": true
+    },
+    {
+      "id": "oriental_imperial_corridor",
+      "label": "红墙宫灯瑞雪古典游廊 (Imperial Crimson Wall & Lantern Corridor)",
+      "value": "classical oriental palace corridor with vermilion timber pillars and ornate painted brackets, warm glowing red silk palace lanterns hanging along the eaves, soft twilight snow drifting in the courtyard background",
+      "group_id": "scene_group_07",
+      "main": true
+    },
+    {
+      "id": "oriental_bamboo_grove",
+      "label": "岚山翠竹晨雾丁达尔秘境 (Arashiyama Misty Bamboo Grove)",
+      "value": "serene Kyoto Arashiyama bamboo forest at dawn, towering emerald bamboo stalks enveloped in light morning mist, diagonal golden Tyndall sunbeams filtering through the canopy onto a moss-lined stone path",
+      "group_id": "scene_group_07",
+      "main": true
+    },
+    {
+      "id": "oriental_dunhuang_dunes",
+      "label": "敦煌大漠落日流金沙丘 (Dunhuang Golden Desert Dunes at Sunset)",
+      "value": "sweeping silk-smooth golden desert sand dunes along the ancient Silk Road at sunset, wind-rippled sand ridges casting dramatic sculptural shadows under a burning amber and crimson horizon",
+      "group_id": "scene_group_07",
+      "main": true
+    }
+  ]
+}

@@ -1,0 +1,283 @@
+{
+  "schema_version": "2.0.0",
+  "groups": [
+    {
+      "id": "set_group_04",
+      "label": "👙 泳装与海滩度假 (Swimwear & Resort Couture)",
+      "category": "度假泳装"
+    },
+    {
+      "id": "set_group_08",
+      "label": "🏮 东方国风与异域雅韵 (Oriental & Exotic Elegance)",
+      "category": "新中式东方"
+    }
+  ],
+  "sets": [
+    {
+      "id": "rs_set_black_gold_oring_monokini",
+      "label": "黑金O型环腰部镂空高定连体泳衣",
+      "group_id": "set_group_04",
+      "value": "sculpted matte-black high-recovery Italian Lycra couture one-piece monokini featuring a deep plunging V-neckline connected at the center sternum by a brushed 18k-gold O-ring clasp, symmetrical crescent waist cutouts that carve an extreme hourglass waist-to-hip ratio while providing structured wrap-around support across the full 3D bust hemispheres, high-cut French leg line; accessorized with oversized tortoise-shell sunglasses resting on the head, a dainty gold body chain, and geometric gold hoop earrings",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom",
+        "outerwear"
+      ],
+      "recommended_scene_id": "resort_cliff_infinity_pool",
+      "recipe": {
+        "inner_top_id": "rs_in_black_gold_oring_monokini",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "rs_set_ivory_square_neck_onepiece",
+      "label": "极简纯白微罗纹方领高叉连体泳衣",
+      "group_id": "set_group_04",
+      "value": "minimalist cream-ivory 2x2 micro-ribbed stretch-swimwear one-piece with an architectural wide square neckline and supportive wide shoulder straps that frame the collarbones and upper bust swell, high-density ribbed swim fabric stretching tautly across the chest apex with crisp vertical rib expansion and deep underbust shadow relief, high-cut hip silhouette; accessorized with a natural woven straw sun hat, freshwater pearl ear studs, and a thin gold collarbone chain",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom",
+        "outerwear"
+      ],
+      "recommended_scene_id": "resort_mirror_beach",
+      "recipe": {
+        "inner_top_id": "rs_in_ivory_square_neck_onepiece",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "rs_set_hepburn_bandeau_highwaist_bikini",
+      "label": "赫本风复古黑白撞色抹胸高腰比基尼",
+      "group_id": "set_group_04",
+      "value": "classic 1950s French Riviera black-and-ivory contrast two-piece bikini featuring a structured sweetheart underwire bandeau top with crisp white contrast piping that lifts and rounds the bust hemispheres, paired with high-waisted retro brief bottoms accented by gold decorative buttons that cinch the narrowest part of the waist; accessorized with cat-eye sunglasses, pearl drop earrings, and a silk head scarf",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "resort_mirror_beach",
+      "recipe": {
+        "inner_top_id": "rs_in_hepburn_bandeau_top",
+        "outerwear_id": null,
+        "bottom_id": "rs_bo_high_waist_bikini_bottom",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "rs_set_bohemian_crochet_bikini",
+      "label": "波西米亚手工钩针镂空针织比基尼",
+      "group_id": "set_group_04",
+      "value": "artisanal warm-sand cotton-silk hand-crocheted halter bikini set, intricate geometric openwork crochet stitches across the contoured triangle cups allowing subtle sun-kissed skin tone warmth to peek through while braided halter straps pull tautly from the full bust weight, paired with side-tie crochet bottoms with delicate shell tassels; accessorized with layered turquoise and hammered-gold necklaces and cowrie-shell anklets",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "resort_maldives_deck",
+      "recipe": {
+        "inner_top_id": "rs_in_crochet_openknit_top",
+        "outerwear_id": null,
+        "bottom_id": "rs_bo_crochet_openknit_bottom",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "rs_set_peach_zip_surf_rashguard",
+      "label": "蜜桃粉前拉链修身长袖冲浪连体泳衣",
+      "group_id": "set_group_04",
+      "value": "sleek coral-peach and ivory color-blocked neoprene-spandex long-sleeve surf swimsuit, front heavy-duty silver zipper pulled halfway down the sternum to reveal the upper chest contour and deep central cleavage shadow, high-compression athletic seams sculpting the bust-to-waist S-curve with wet specular water sheen; accessorized with small waterproof gold hoop earrings and a sport dive watch",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom",
+        "outerwear"
+      ],
+      "recommended_scene_id": "resort_santorini_terrace",
+      "recipe": {
+        "inner_top_id": "rs_in_peach_zip_surf_rashguard",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "rs_set_champagne_satin_micro_triangle_bikini",
+      "label": "香槟金液态缎面极细绳三角比基尼",
+      "group_id": "set_group_04",
+      "value": "high-tension champagne-gold liquid-sheen Lycra triangle string bikini with ultra-thin spaghetti halter ties and a sliding underbust string band, tautly stretched triangle cups barely containing the prominent 3D bust hemispheres with visible elastic edge indentation, pronounced lateral side-bust curvature, and deep central and underbust occlusion shadows, paired with high-hip tie-side bikini bottoms; accessorized with a delicate 18k gold belly chain and a teardrop diamond collarbone pendant",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "resort_maldives_deck",
+      "recipe": {
+        "inner_top_id": "rs_in_champagne_satin_micro_triangle_top",
+        "outerwear_id": null,
+        "bottom_id": "rs_bo_champagne_satin_micro_triangle_bottom",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "rs_set_emerald_underwire_gold_chain_bikini",
+      "label": "祖母绿钢圈托胸18K金链条比基尼",
+      "group_id": "set_group_04",
+      "value": "opulent emerald-green Italian shimmer-velvet and spandex underwire demi-cup bikini, anatomical structured half-cups lifting the heavy bust volume upward with gleaming 18k gold link chains replacing the shoulder and hip straps, subtle skin indentation where the gold chains bear the downward bust load, high-leg Brazilian cut bottoms; accessorized with emerald-cut crystal drop earrings and a matching gold arm cuff",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "resort_cliff_infinity_pool",
+      "recipe": {
+        "inner_top_id": "rs_in_emerald_underwire_gold_chain_top",
+        "outerwear_id": null,
+        "bottom_id": "rs_bo_emerald_gold_chain_bottom",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "rs_set_coral_ruched_brazilian_bikini",
+      "label": "珊瑚红巴西高开叉褶皱抽绳比基尼",
+      "group_id": "set_group_04",
+      "value": "vibrant sunset-coral micro-ruched stretch-nylon bikini featuring a scooped halter bralette top with a keyhole center twist that gathers radial tension folds across the bust apex, paired with V-front high-leg Brazilian cut bottoms that elongate the hip and thigh line; accessorized with layered gold coin necklaces resting on the sun-kissed sternum and oversized gold hoops",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "resort_mirror_beach",
+      "recipe": {
+        "inner_top_id": "rs_in_coral_ruched_brazilian_top",
+        "outerwear_id": null,
+        "bottom_id": "rs_bo_coral_ruched_high_cut_bottom",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "rs_set_glacier_cross_halter_underbust_bikini",
+      "label": "冰川蓝交叉挂脖微露下胸弧线比基尼",
+      "group_id": "set_group_04",
+      "value": "sculptural glacier-blue matte-Lycra wrap halter bikini top with wide crossed straps that loop around the neck and cinch tightly above a crescent underbust cutout window, framing the rounded lower bust hemisphere crease and deep contact shadow, paired with minimal high-rise string bottoms; accessorized with a silver lariat necklace dipping into the cleavage shadow and silver ear cuffs",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "resort_cliff_infinity_pool",
+      "recipe": {
+        "inner_top_id": "rs_in_glacier_cross_halter_underbust_top",
+        "outerwear_id": null,
+        "bottom_id": "rs_bo_glacier_bikini_bottom",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "rs_set_pearl_scallop_bustier_bikini",
+      "label": "珍珠串饰白金美人鱼贝壳胸衣比基尼",
+      "group_id": "set_group_04",
+      "value": "bridal-resort iridescent pearl-white satin-spandex bikini featuring pleated scallop-shell underwire cups that lift and project the full bust silhouette, held by dual strands of luminous Akoya pearls across the shoulders and ribcage, paired with pearl-side-strapped bikini briefs; accessorized with baroque pearl chandelier earrings and a shimmering mother-of-pearl body glow",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "resort_santorini_terrace",
+      "recipe": {
+        "inner_top_id": "rs_in_pearl_scallop_bustier_top",
+        "outerwear_id": null,
+        "bottom_id": "rs_bo_white_shell_bikini_bottom",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "rs_set_wet_silk_shirt_over_black_bikini",
+      "label": "湿身微透真丝白衬衫叠穿纯黑细绳比基尼",
+      "group_id": "set_group_04",
+      "value": "water-soaked semi-translucent ivory mulberry silk boyfriend shirt worn unbuttoned and clinging wetly to the shoulders and ribcage over a jet-black micro-triangle string bikini, wet silk adhering second-skin tight to the curves with warm skin tone and crisp black bikini strap contours showing through, glistening water droplets beading across the collarbone and upper chest swell; accessorized with a platinum collarbone chain and wet-look tousled hair",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "resort_mirror_beach",
+      "recipe": {
+        "inner_top_id": "rs_in_black_string_bikini_top",
+        "outerwear_id": "rs_ou_wet_sheer_silk_shirt",
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "rs_set_soaked_organza_sarong_white_bikini",
+      "label": "海浪浸湿半透欧根纱纱丽配纯白细绳比基尼",
+      "group_id": "set_group_04",
+      "value": "ultra-minimalist sunlit-white micro string bikini paired with a whisper-thin translucent champagne silk-organza pareo sarong wrapped loosely around the hips and trailing in the water, damp swimwear fabric stretching with high radial tension across the full 3D bust hemispheres while wet translucent organza clings to the waist and thighs; accessorized with a delicate gold waist chain, ruby navel pendant, and gold hoop earrings",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "resort_maldives_deck",
+      "recipe": {
+        "inner_top_id": "rs_in_white_string_bikini_top",
+        "outerwear_id": null,
+        "bottom_id": "rs_bo_soaked_organza_sarong",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "rs_set_midnight_latex_sling_bikini",
+      "label": "暗夜黑镜面液态乳胶高张力吊带比基尼",
+      "group_id": "set_group_04",
+      "value": "provocative high-fashion midnight-black molded liquid-latex micro bikini with high-tension elastic sling straps and a central chrome ring connector, mirror-like specular highlights mapping the exact 3D hemisphere of the bust apex and sharp underbust shadow fold, visible strap indentation along the soft curves; accessorized with a polished chrome choker and sleek metallic wrist cuffs",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "resort_onsen_pool",
+      "recipe": {
+        "inner_top_id": "rs_in_midnight_latex_sling_top",
+        "outerwear_id": null,
+        "bottom_id": "rs_bo_midnight_latex_bikini_bottom",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "rs_set_molten_silver_microkini",
+      "label": "流光金属银极简微三角写真比基尼",
+      "group_id": "set_group_04",
+      "value": "gravure-editorial molten-silver metallic-foil spandex micro-triangle bikini with ultra-slender cord ties pulled taut across a commanding hourglass bust-to-waist silhouette, liquid-mercury specular reflections highlighting the upper chest swell and lateral bust curvature, paired with low-rise metallic string briefs and a double-strand platinum waist chain",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "resort_onsen_pool",
+      "recipe": {
+        "inner_top_id": "rs_in_molten_silver_microkini_top",
+        "outerwear_id": null,
+        "bottom_id": "rs_bo_molten_silver_microkini_bottom",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "rs_set_sheer_linen_deep_v_maxi",
+      "label": "极简纯白微透亚麻深V度假长裙",
+      "group_id": "set_group_08",
+      "value": "sunlit-white organic fine-woven semi-sheer linen resort maxi dress with a plunging V-neckline, knotted twisted front detail directly beneath the bust crease creating radial tension folds across the chest, and high dual side slits; accessorized with layered natural cowrie-shell and hammered-gold necklaces, woven straw sun hat, and gold anklets",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "resort_santorini_terrace",
+      "recipe": {
+        "inner_top_id": "rs_in_sheer_linen_deep_v_maxi",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    }
+  ]
+}

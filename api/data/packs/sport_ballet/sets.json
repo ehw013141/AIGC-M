@@ -1,0 +1,84 @@
+{
+  "schema_version": "2.0.0",
+  "groups": [
+    {
+      "id": "set_group_07",
+      "label": "🏃‍♀️ 蜜桃运动与芭蕾形体 (Sculpted Athleisure & Ballet Core)",
+      "category": "运动形体"
+    }
+  ],
+  "sets": [
+    {
+      "id": "sb_set_ballet_wrap_backless_bodysuit",
+      "label": "芭蕾风交叉绑带露背形体连体衣",
+      "group_id": "set_group_07",
+      "value": "dusty-rose brushed nylon-spandex ballet wrap leotard with a deep scooped neckline and thin satin ribbon ties that crisscross snugly under the bust to cinch the ribcage, paired with a sheer chiffon wrap mini-skirt; accessorized with dainty pearl ear studs, a satin hair bow, and a delicate rose-gold collarbone chain",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "sport_ballet_studio",
+      "recipe": {
+        "inner_top_id": "sb_in_ballet_wrap_backless_bodysuit",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "sb_set_sports_bra_compression_leggings",
+      "label": "交叉美背高支撑运动Bra与蜜桃瑜伽裤",
+      "group_id": "set_group_07",
+      "value": "sage-green high-compression seamless athletic set consisting of a scoop-neck contour sports bra with a wide underbust support band and high-waisted scrunch-bum yoga leggings, moisture-wicking matte-sheen fabric stretching tautly over the bust and sculpting the waist-to-hip ratio; accessorized with sleek wireless over-ear headphones around the neck and a minimalist sport watch",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "sport_ballet_studio",
+      "recipe": {
+        "inner_top_id": "top_sage_sports_bra",
+        "outerwear_id": null,
+        "bottom_id": "sb_bo_peach_compression_leggings",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "sb_set_half_zip_tennis_dress",
+      "label": "拉链半开修身网球连衣裙",
+      "group_id": "set_group_07",
+      "value": "crisp ivory piqué-knit fitted athletic tennis mini dress with a front metal ring-zipper pulled halfway down to frame the upper chest contour, contoured princess seams hugging the bust and waist before flaring into a pleated micro-skirt; accessorized with a white visor cap, small gold hoop earrings, and a thin tennis bracelet",
+      "atomic_set": true,
+      "replaces_slots": [
+        "bottom"
+      ],
+      "recommended_scene_id": "sport_tennis_court",
+      "recipe": {
+        "inner_top_id": "sb_in_half_zip_tennis_dress",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "sb_set_pilates_wrap_crop_booty_shorts",
+      "label": "普拉提露腰交叉绑带长袖紧身衣配瑜伽短裤",
+      "group_id": "set_group_07",
+      "value": "sculpting espresso-taupe modal-spandex reformer pilates set featuring a deep V-neck long-sleeve wrap crop top that cinches tightly beneath the underbust crease and high-waisted compression biker shorts, ultra-soft matte fabric stretching tautly across the bust hemispheres and framing a toned midriff; accessorized with dainty gold hoop earrings and white Pilates grip socks",
+      "atomic_set": false,
+      "replaces_slots": [],
+      "recommended_scene_id": "sport_ballet_studio",
+      "recipe": {
+        "inner_top_id": "sb_in_pilates_wrap_crop_top",
+        "outerwear_id": null,
+        "bottom_id": "sb_bo_booty_shorts",
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    }
+  ]
+}

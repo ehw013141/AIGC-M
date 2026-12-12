@@ -1,0 +1,174 @@
+{
+  "schema_version": "2.0.0",
+  "groups": [
+    {
+      "id": "scene_group_01",
+      "label": "🏠 真实日常与市井生活 (Everyday Grounded & Lived-In)",
+      "category": "日常"
+    },
+    {
+      "id": "scene_group_02",
+      "label": "🍍日常镜面与玻璃反射空间 (Everyday Mirrors & Glass)",
+      "category": "日常"
+    },
+    {
+      "id": "scene_group_03",
+      "label": "🛏️ 纯欲私房与静谧居家 (Intimate Boudoir & Cozy Domestic)",
+      "category": "私房氛围"
+    },
+    {
+      "id": "scene_group_05",
+      "label": "☕ 都市街拍与电影感霓虹 (Cinematic Urban & Cafe Vibes)",
+      "category": "都市摩登"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "daily_residential_walkway",
+      "label": "老小区单元楼下梧桐树影步道 (Quiet Old Residential Walkway)",
+      "value": "quiet older urban residential neighborhood footpath lined with mature plane trees and weathered concrete curbs, parked electric scooters and worn brick apartment buildings in the background, soft natural afternoon daylight filtering through leaves",
+      "group_id": "scene_group_01",
+      "main": true
+    },
+    {
+      "id": "daily_market_corner",
+      "label": "居民区菜场外的清晨街角 (Morning Neighborhood Market Corner)",
+      "value": "ordinary neighborhood street corner outside a local produce market in the morning, faded blue fabric awnings, stacked plastic fruit crates near a small convenience shop entrance, soft angled morning sunlight across worn concrete pavement",
+      "group_id": "scene_group_01",
+      "main": true
+    },
+    {
+      "id": "daily_riverside_embankment",
+      "label": "城郊江堤防洪道与芦苇斜坡 (Suburban Riverside Embankment)",
+      "value": "quiet uncrowded suburban riverside concrete embankment path with a weathered metal guardrail, wild reeds and grass growing along the stone slope beside a calm grey-green river, distant residential high-rises under soft late-afternoon haze",
+      "group_id": "scene_group_01",
+      "main": true
+    },
+    {
+      "id": "daily_rooftop_parking",
+      "label": "商超露天顶层停车场黄昏空位 (Mall Rooftop Parking Deck at Dusk)",
+      "value": "quiet open-air rooftop parking deck of a neighborhood shopping mall at dusk, weathered grey concrete with faded white parking lines, painted steel safety railings, scattered compact cars, and warm yellow pole lamps glowing against a pale twilight sky",
+      "group_id": "scene_group_01",
+      "main": true
+    },
+    {
+      "id": "daily_bus_stop_overpass",
+      "label": "老街公交站台与树荫人行天桥 (Everyday Bus Stop & Shaded Overpass)",
+      "value": "ordinary city sidewalk beside a plain metal-and-glass bus shelter and concrete pedestrian overpass stairs, small weathered neighborhood storefronts across the road, dappled street-tree shade across sunlit asphalt",
+      "group_id": "scene_group_01",
+      "main": true
+    },
+    {
+      "id": "daily_living_room",
+      "label": "烟火气居家小客厅与布艺沙发 (Lived-In Apartment Living Room)",
+      "value": "ordinary lived-in modern East Asian apartment living room, slightly rumpled light-grey fabric sofa with a folded knit throw, wooden coffee table holding ceramic mugs and daily clutter, sheer white balcony curtain diffusing soft afternoon daylight",
+      "group_id": "scene_group_01",
+      "main": true
+    },
+    {
+      "id": "daily_balcony",
+      "label": "普通住宅封闭阳台与绿植窗台 (Everyday Residential Balcony)",
+      "value": "small enclosed residential apartment balcony with light ceramic floor tiles, terracotta pots of pothos and succulents along the aluminum window sill, a folding laundry rack tucked off to one side, bright diffused afternoon daylight through sliding glass windows",
+      "group_id": "scene_group_01",
+      "main": true
+    },
+    {
+      "id": "daily_noodle_shop",
+      "label": "社区老字号面馆靠窗卡座 (Local Neighborhood Noodle Shop)",
+      "value": "humble neighborhood noodle shop interior during quiet afternoon hours, clean wood-laminate table with a chopstick box, chili oil jar, and tissue dispenser, pale tiled wall and frosted street-facing window letting in soft natural daylight",
+      "group_id": "scene_group_01",
+      "main": true
+    },
+    {
+      "id": "daily_convenience_counter",
+      "label": "深夜24小时便利店玻璃窗吧台 (24-Hour Convenience Store Counter)",
+      "value": "quiet 24-hour neighborhood convenience store interior at night, narrow white laminate window counter with metal stools facing the glass storefront, neatly stocked snack aisles and cool overhead fluorescent light balanced by warm streetlamp glow outside",
+      "group_id": "scene_group_01",
+      "main": true
+    },
+    {
+      "id": "daily_stairwell",
+      "label": "老式居民楼带绿植的楼梯间转角 (Old Apartment Stairwell Landing)",
+      "value": "quiet concrete stairwell landing inside a 1990s residential apartment building, pale-green painted lower wall dado and worn terrazzo steps, simple iron handrail, potted plants resting beside a dusty steel-framed casement window with directional daylight",
+      "group_id": "scene_group_01",
+      "main": true
+    },
+    {
+      "id": "daily_stainless_elevator",
+      "label": "普通写字楼/住宅拉丝不锈钢电梯间 (Everyday Stainless Elevator)",
+      "value": "ordinary modern office or residential building elevator interior with matte brushed hairline stainless steel walls, horizontal metal handrails, a plain floor-button panel, a small framed property notice on the side wall, light-grey speckled floor tiles, and neutral-white overhead LED ceiling panel lighting",
+      "group_id": "scene_group_02",
+      "main": true
+    },
+    {
+      "id": "daily_gym_mirror",
+      "label": "社区商业健身房哑铃区大镜墙 (Everyday Neighborhood Gym Mirror Wall)",
+      "value": "ordinary neighborhood commercial gym interior during quiet daytime hours, worn matte dark-grey rubber flooring, free-weight dumbbell racks and an adjustable weight bench along the mirrored wall, a water bottle and gym tote resting near the baseboard, neutral overhead ceiling lights mixed with soft daylight through slatted windows",
+      "group_id": "scene_group_02",
+      "main": true
+    },
+    {
+      "id": "daily_yoga_studio",
+      "label": "成人舞蹈/瑜伽小教室木地板镜墙 (Everyday Yoga & Dance Practice Studio)",
+      "value": "plain neighborhood yoga and dance practice studio interior with lightly scuffed pale maple floorboards, rolled navy and grey yoga mats with foam rollers stacked neatly by the wall, a wall-mounted air conditioner and simple storage cubbies, sheer white curtains over aluminum windows diffusing soft natural daylight",
+      "group_id": "scene_group_02",
+      "main": true
+    },
+    {
+      "id": "daily_floor_mirror",
+      "label": "居家卧室/玄关落地穿衣镜角落 (Lived-In Apartment Floor Mirror Corner)",
+      "value": "ordinary lived-in East Asian apartment bedroom corner beside a slim-framed full-length floor mirror leaning against a matte off-white wall, slightly ajar wooden wardrobe door, a simple coat rack with everyday jackets, a low wooden stool and casual sneakers near the baseboard, soft natural afternoon window daylight",
+      "group_id": "scene_group_02",
+      "main": true
+    },
+    {
+      "id": "daily_bathroom_vanity",
+      "label": "现代公寓洗手台镜柜干区 (Everyday Apartment Bathroom Vanity)",
+      "value": "ordinary modern East Asian apartment bathroom vanity area with matte light-grey ceramic wall tiles, a clean white ceramic sink counter holding everyday facial cleanser, an electric toothbrush, hand cream, and a folded cotton hand towel, illuminated by neutral-white vanity mirror LED backlighting",
+      "group_id": "scene_group_02",
+      "main": true
+    },
+    {
+      "id": "daily_fitting_room",
+      "label": "平价快时尚商场试衣间 (Everyday Mall Fitting Room)",
+      "value": "plain everyday retail clothing store fitting room interior with a matte beige fabric privacy curtain, light wood-laminate partition walls, metal wall hooks holding a spare jacket and paper shopping bag, a small simple stool in the corner, and straightforward neutral-white recessed mall ceiling downlights",
+      "group_id": "scene_group_02",
+      "main": true
+    },
+    {
+      "id": "daily_office_facade",
+      "label": "工作日写字楼镀膜玻璃外立面 (Everyday Office Glass Curtain Wall Exterior)",
+      "value": "ordinary weekday afternoon exterior sidewalk along the tinted blue-grey glass curtain wall facade of a modern office building, granite paving tiles, trimmed roadside shrubs, a few parked commuter bicycles and neighboring office blocks across the road under soft overcast-to-bright natural daylight",
+      "group_id": "scene_group_02",
+      "main": true
+    },
+    {
+      "id": "daily_office_lobby",
+      "label": "写字楼一楼大堂落地玻璃窗侧 (Everyday Office Lobby Window Interior)",
+      "value": "ordinary modern office building ground-floor lobby interior beside tall dark-aluminum floor-to-ceiling glass windows, matte pale stone flooring, potted indoor palms and a corner of a self-service coffee kiosk in the background, outdoor courtyard trees and passing commuters faintly visible outside under balanced natural daylight",
+      "group_id": "scene_group_02",
+      "main": true
+    },
+    {
+      "id": "boudoir_sheer_bedroom",
+      "label": "晨光薄纱阳光卧室 (Sun-Drenched Sheer Curtain Bedroom)",
+      "value": "sun-drenched bedroom with rumpled ivory Egyptian cotton sheets and plush down pillows, floor-to-ceiling sheer white linen curtains billowing in a gentle breeze, warm golden morning sunlight casting soft translucent fabric shadows across the bed",
+      "group_id": "scene_group_03",
+      "main": false
+    },
+    {
+      "id": "boudoir_velvet_chaise",
+      "label": "法式丝绒贵妃榻复古画室 (Parisian Velvet Chaise Atelier)",
+      "value": "Haussmann-style Parisian apartment studio with herringbone oak parquet floors, carved white plaster moldings, a burgundy velvet chaise longue placed beside tall French windows, soft north-facing window light and a gilded vintage mirror",
+      "group_id": "scene_group_03",
+      "main": false
+    },
+    {
+      "id": "urban_rainy_cafe",
+      "label": "雨天玻璃窗畔复古咖啡馆 (Rainy Day Cozy Window Cafe · 标杆)",
+      "value": "cozy vintage coffee shop window seat on a rainy day, rain-streaked glass window pane with soft condensation, warm Edison filament pendant lamps glowing inside, blurred city street and umbrella reflections outside the window",
+      "group_id": "scene_group_05",
+      "main": false
+    }
+  ]
+}
