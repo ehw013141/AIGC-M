@@ -1,21 +1,22 @@
 # AIGC-M Studio
 
-> **Volcengine Ark Agent Plan · Seedream 5.5 + DeepSeek 视觉人像与物理穿搭创作工作台**
+> **v1.0 preview · 插件化三层资产架构 · BYOK 4 模生图网关 · DeepSeek 视觉人像与物理穿搭创作工作台**
 
-AIGC-M Studio 是一套面向**高写实手机直出人像创作**的本地全栈工作台，深度结合 **火山方舟 Agent Plan 专属端点提供的 Doubao Seedream** 图像生成模型与 **DeepSeek 多模态/文本物理先验引擎**，提供从「主题套装 + 配套场景联动」、「自由纸娃娃 + 可视化染色」、拟真环境痕迹控制、AI 看图拆衣/场景解析、全域可视化资产库管理到 PNG 元数据无损归档复现的完整创作闭环。
+AIGC-M Studio 是一套面向**高写实手机直出人像创作**的本地全栈工作台：以「大厅选包 → 工作台」为入口，资产按 `core` 底座 / `packs` 风格包 / `vault` 全局仓库三层插件化组织，生图接入 **Seedream 5.5（默认）/ MiniMax H3-Image / Nano Banana 3 / GPT-Image 四路 BYOK 网关**，并深度结合 **DeepSeek 多模态/文本物理先验引擎**，提供从「主题套装 + 配套场景联动」、「自由纸娃娃 + 可视化染色」、拟真环境痕迹控制、AI 看图拆衣/场景解析、全域可视化资产库管理到 PNG 元数据无损归档复现的完整创作闭环。
 
 ---
 
 ## 核心特性
 
 ### 1. 三栏单屏沉浸式工作台（1080p 零滚动）
+* **入口（大厅选包 → 工作台）**：启动后先进入风格包大厅，按封面、副标题与套装/场景规模浏览已启用风格包，点选即载入对应包的套装、纸娃娃与场景资产进入工作台；在资产中心的 DLC 管理中可随时返回大厅切换风格包。
 * **左栏（参数控制与参考垫图）**：
   * `01 写实档位`：原相机生活照 / 生图抓拍 / 精致写真三档直切；
   * `02 拍摄与光学参数`：集成 **4 档拍摄方式**（朋友他拍 / 对镜自拍 / 玻璃对影 / 隔玻璃拍）与 4×2 自适应暗色下拉（画幅 / 分辨率 / 景别 / 构图 / 机位 / 朝向 / 光影 / 手机设备）；
   * `03 人物与神态参数`：东亚体型校准、纯 3D 物理体量、妆容、微表情 2×2 下拉，顶栏内嵌 0px 增高 **`💧 痕迹`** 触发浮层；
   * `04 锁脸与多图融合参考`：支持最多 10 张参考图与「仅锁五官（允许发型随场景自由变化）」开关，1080p 单屏直达无需滚动。
 * **中栏（全高画布 + 提示词灵动岛 + 分裂渲染按钮）**：
-  * **顶部三段式工具栏**：左侧集成 `📂 导入`、`✨ AI 解构`、`🧠 物理仲裁`；正中采用 **提示词灵动岛**（胶囊展示词数与 Lint 状态，悬停/点击展开检视、手动编辑、固定面板或一键复制）；右侧为 **渲染按钮**，直出 `Seedream 5.5`（当前仅此一个模型，模型下拉自动隐藏）。
+  * **顶部三段式工具栏**：左侧集成 `📂 导入`、`✨ 创意中心`、`🧠 物理仲裁`；正中采用 **提示词灵动岛**（胶囊展示词数与 Lint 状态，悬停/点击展开检视、手动编辑、固定面板或一键复制）；右侧为 **渲染按钮**，直出当前选定的 BYOK provider（默认 `Seedream 5.5`，可在网关配置中切换 4 模并填入自己的 Key）。
   * **底部状态与操作条**：统一展示画幅/分辨率/像素/景别规格、复现回执、渲染耗时与本地归档路径，出图后提供 `🔍 放大`、`⬇️ PNG`、`🗑️ 清空` 快捷操作。
 * **右栏（05 组合矩阵与三大视觉灵感库）**：
   * 支持 `🎲 随机灵感` 跨维度 6 步级联抽卡（含主题风格域与 65% 配套场景亲和度，锁定体型/罩杯/妆容不变）；
@@ -31,26 +32,28 @@ AIGC-M Studio 是一套面向**高写实手机直出人像创作**的本地全�
   * 具备物理自适应能力：非全身/赤足自动静默鞋履磨损、戴帽自动追加帽檐微尘、微汗/雨湿/微风自动放行参考图发型锁并内置防塑料油光锚点，0ms 实时叠加且不破坏 DeepSeek 仲裁缓存。
 * **🧠 DeepSeek 物理仲裁**：对多层穿搭执行 Z-Index 遮挡、织物垂坠重力与手持道具几何融合，并配备后端反保守化与防 AI 套话审计门禁。
 
-### 3. 主题套装库大扩充 & 配套场景一键联动
-* **主题套装库 (`clothing.json` · 12 组 / 88 套)**：在原有纯欲针织、曲线紧身、华美旗袍、泳装度假、晚宴礼服、都市御姐、运动芭蕾、东方国风基础上，新增 **🌍 全球民族特色**、**🎭 Cosplay 角色高定**（真实织物/皮革/拉丝金属工艺转译）、**🪽 维密与秀场高定**（真羽纹理与鱼骨刺绣）、**✨ 明星红毯与颁奖礼服** 四大主题库。
-* **实拍与主题场景库 (`scenes.json` · 11 组 / 65 场景)**：涵盖 **🏠 真实日常与市井生活**、**🪞 日常镜面与玻璃反射空间**，以及 **🌍 异域与传统古建实景**、**✨ 红毯T台与秀场空间**、**🎭 漫展影棚与主题实景**。
-* **✨ 一键切配套场景**：全库 40 套强主题套装已绑定 `recommended_scene`；选中套装后绝不强行覆盖当前场景，仅在场景不一致时于右栏 05 矩阵场景行亮起 **`✨ 切配套`** 按钮，点一下即可切换。
+### 3. 主题套装库 & 配套场景一键联动（按风格包统计）
+* **主题套装库（9 包合计 97 套）**：主题套装随风格包（pack）分发，跨包合计 **97 套主题套装**，涵盖纯欲针织、曲线紧身、华美旗袍、泳装度假、晚宴礼服、都市御姐、运动芭蕾、东方国风、全球民族特色、Cosplay 角色高定与明星红毯礼服等；当前启用 **urban_chic / intimate_boudoir / ethnic_exotic / neo_chinese** 4 包，其余 5 包暂时 `disabled` 但数据完整保留，可随时重新启用。
+* **实拍与主题场景库（9 包合计 69 场景）**：场景同样按包组织，跨包合计 **69 个实拍与主题场景**，涵盖真实日常市井、镜面玻璃反射、异域传统古建、红毯 T 台秀场与漫展影棚等。
+* **✨ 一键切配套场景**：套装可绑定 `recommended_scene` 配套场景；选中套装后绝不强行覆盖当前场景，仅在场景不一致时于右栏 05 矩阵场景行亮起 **`✨ 切配套`** 按钮，点一下即可切换。
 
-### 4. DeepSeek 多模态资产解构器（`✨ AI 解构`）& 全域资产库（`📁 资产库`）
+### 4. DeepSeek 多模态资产解构器（`✨ AI 解构`）& 4 作用域资产中心（`📁 资产库`）
 * **AI 解构三模式**：支持 **🖼️ 看图拆衣**（上传/拖拽/`Ctrl + V` 粘贴截图，自动绑定单品缩略图并批量入库穿上）、**✍️ 文字拆衣** 与 **🏞️ 解析场景**（看图/文字双模式剥离人物与套话词，提炼真实环境材质与自然光）。
-* **4 域统一资产库**：在一个弹窗内管理 **🧩 纸娃娃衣柜**（含 6 槽位与 **👗 套装预设**）、**👗 主题套装**（支持可视化编辑 `recommended_scene` 配套场景）、**💃 姿态动作**、**🏞️ 环境场景**；支持分类/分组增删改、跨槽位纠错迁移、批量管理及 360px 视觉缩略图引用计数自动清理。
+* **4 作用域资产中心**：按作用域分层管理 **🧩 DLC 管理**（风格包启停与切换）、**🌐 全局仓库（Vault）**（跨风格包共享的单品、套装与场景）、**🧱 Core 底座**（内置核心资产）与 **📦 当前风格包资产**（当前启用包内的纸娃娃、主题套装与场景）；支持分组增删改、跨作用域迁移、批量管理与缩略图引用计数自动清理。
 
 ### 5. 元数据无损归档与一键复现（`📂 导入`）
 * 每次渲染自动归档至本地 `output/YYYY-MM-DD/` 目录，同时无损写入 **PNG `iTXt` 块（`aigc_m_meta`）** 与 **同名 `.json` 侧车文件**（含完整 `state_snapshot`，覆盖纸娃娃单品、`color_overrides` 自定义染色与 `environmental_traces` 拟真痕迹）并追加 `output/index.jsonl` 台账。
 * 点击画布顶栏 **`📂 导入`**，读取历史 `.json` 或 `.png` 原图即可一键还原全部参数与穿搭，并自动兼容旧版 v1 归档。
 
-### 6. AB 反差双拍 & 小红书文案
+### 6. 统一创意中心：AI 解构 / AB 反差双拍 / 2D 拼豆 / 看图说话
+* **统一入口**：画布顶栏 **`✨ 创意中心`** 聚合 AI 解构、AB 反差双拍、2D 拼豆与看图说话四类衍生创作，共用同一套画布状态与源图锁存。
 * **AB 反差双拍**：以已生成的 **A 面**（主图）为基准，**锁脸、锁衣、锁发型**生成一张「真实生活」**B 面**对照图，画布进入左 A 右 B 并排对比视图。
   * 内置 **吃 / 行 / 住** 三大日常维度共 12 个反差预设（`contrast_b.json`：外卖袋蹲店门口 / 地铁换乘抓扶手 / 阳台洗衣机旁 等），也可直接输入自定义一句话；
   * 编译入口与出口均设 **双语安全白名单守卫**，命中即拦截且不调用 DeepSeek；
-  * 开跑前 **锁存 A 面快照**，B 面跑完不再读取实时状态，避免错配；A 面重新生成后自动清理残留 B 面与文案。
+  * 开跑前 **锁存 A 面快照**，B 面跑完不再读取实时状态，避免错配；A 面重新生成后自动清理残留 B 面与衍生结果。
+* **2D 拼豆**：将写真主图转译为 2D 拼豆（像素珠）风格衍生图。
+* **看图说话**：调用 `POST /api/prior/image-story`，为当前成片生成图注 / 故事化描述。
 * **导出**：`⬇️ 双图下载`（A/B 各一张）与 `🖼️ 导出 AB 拼图`（前端 Canvas 横向拼接，中间留 24px 间距）。
-* **📕 小红书文案**：A/B 双面就绪后一键生成 **多候选标题 + 正文 + 标签**，标题可切换选择，支持一键复制；生成走确定性后置整形，避免模型自由发挥跑偏。
 
 ### 7. 全屏作品库（Gallery）：父原图 + 衍生图谱系与 WebP 缩略图缓存
 * **谱系分组浏览**：只读扫描 `output/index.jsonl`，按 **父原图 + 子衍生图（AB 反差 B 面 / 2D 拼豆）** 归组为 `group`，父图永远排首位、子图按生成时间顺序跟随，分组之间按最新时间倒序；5×5 网格铺满全屏，右侧固定检视区展示当前选中图的时间、模型、分辨率、画幅、穿搭/姿态/场景与可展开的完整提示词。
@@ -69,21 +72,17 @@ AIGC-M Studio 是一套面向**高写实手机直出人像创作**的本地全�
 ```text
 AIGC-M/
 ├── api/
-│   ├── index.py                         # FastAPI 主入口（生图网关、归档、全域资产 CRUD、缩略图与套装接口）
-│   ├── deepseek_prior.py                # DeepSeek 物理遮挡仲裁、看图/文字拆衣与场景解析引擎
+│   ├── index.py                         # FastAPI 主入口（应用装配、归档、缩略图与通用路由）
+│   ├── packs_api.py                     # 风格包（DLC）启停、切换与当前包资产路由
+│   ├── gateway_providers.py             # BYOK 4 模生图网关（Seedream / MiniMax / Nano Banana / GPT-Image）
+│   ├── security.py                      # 安全盾（Admin Token 校验、输出文件上限与写端点守卫）
+│   ├── storage.py                       # 原子写盘与 core/packs/vault 三层资产存储访问
+│   ├── deepseek_prior.py                # DeepSeek 物理仲裁、看图/文字拆衣、场景解析与看图说话引擎
 │   └── data/
 │       ├── global.json                  # 全局模型、画幅、景别、体型、纯物理体量与构图配置
-│       ├── styles/                      # 风格清单 manifest（photography.json）
-│       └── assets/photography/
-│           ├── wardrobe.json            # 纸娃娃 6 槽单品、自定义分类与套装预设 (outfits)
-│           ├── clothing.json            # 主题套装分组词库（12 组 / 88 套，支持 recommended_scene）
-│           ├── scenes.json              # 环境场景分组词库（11 组 / 65 场景）
-│           ├── pose.json                # 姿态动作分组词库
-│           ├── lighting.json            # 光影预设词库
-│           ├── contrast_b.json          # B 面反差预设（吃 / 行 / 住 3 维度 × 4 预设）
-│           ├── makeup.json              # 妆容风格词库
-│           ├── camera.json              # 手机主摄直出预设
-│           └── thumbs/                  # 单品与套装本地 360px 视觉缩略图（不入云端审计同步）
+│       ├── core/                        # Core 底座资产（内置通用词库与基础配置）
+│       ├── packs/                       # 风格包（9 包，各含 wardrobe / clothing / scenes / pose 等资产）
+│       └── vault/                       # 全局仓库（跨风格包共享的单品、套装与场景资产）
 ├── frontend/
 │   ├── index.html
 │   ├── package.json
@@ -97,14 +96,15 @@ AIGC-M/
 │       │   ├── studioOptions.ts         # 静态选项枚举、分辨率像素表与 PRIOR_SENSITIVE_KEYS
 │       │   └── promptEffects.ts         # 风格特效预设（提示词侧叠加文本块与建议分辨率）
 │       ├── composables/
-│       │   └── useDerivativePipeline.ts # 衍生管线（AB 反差 / 2D 拼豆 / 小红书文案）请求编排与源图锁存
+│       │   └── useDerivativePipeline.ts # 衍生管线（AB 反差 / 2D 拼豆 / 看图说话）请求编排与源图锁存
 │       ├── utils/
 │       │   ├── archiveReplay.ts         # PNG iTXt 元数据提取与新旧归档纸娃娃复现
 │       │   ├── imageUtils.ts            # 图片压缩、360px 缩略图生成与原图下载
-│       │   ├── renderErrors.ts          # 火山方舟错误码分类诊断目录
+│       │   ├── renderErrors.ts          # 生图网关错误码分类诊断目录
 │       │   └── smartRandomizer.ts       # 主题风格域与 6 步上下文感知智能随机引擎
 │       ├── components/
-│       │   ├── ActivityRail.vue         # 左侧纵向活动条（创作台 / 资产中心 / 作品库 / AI 解构）
+│       │   ├── LaunchLobby.vue          # 风格包大厅（封面 / 副标题 / 套装场景规模浏览与选包载入）
+│       │   ├── ActivityRail.vue         # 左侧纵向活动条（创作台 / 资产中心 / 作品库 / 创意中心）
 │       │   ├── TopbarGatewayHeader.vue  # 顶栏品牌、全网关额度/用量监控浮层与运行状态
 │       │   ├── LeftControlPanel.vue     # 左栏 01-04 参数控制与参考垫图面板
 │       │   ├── StudioDropdown.vue       # 通用自适应翻转暗色下拉组件（平铺/分组/可清空）
@@ -114,11 +114,12 @@ AIGC-M/
 │       │   ├── CanvasViewportStage.vue  # 画布 4 态视口（加载扫描/错误诊断/成片/取景器）与底栏
 │       │   ├── RightInspirationPanel.vue  # 右栏 05 组合矩阵、主题套装/纸娃娃与配套场景联动
 │       │   ├── WardrobeDyePopover.vue   # 24 色写实色卡 + HSL 自由取色悬浮调色盘
-│       │   ├── DerivativesPopover.vue   # 衍生浮层（反差母版选择 / 拼豆 / 自定义一句话与小红书文案入口）
-│       │   ├── XhsCopyPopover.vue       # 小红书文案（标题切换 / 正文 / 标签 / 一键复制）
+│       │   ├── CreativeCenterModal.vue  # 统一创意中心（AI 解构 / AB 反差双拍 / 2D 拼豆 / 看图说话）
 │       │   ├── DeconstructModal.vue     # DeepSeek 资产解构器（看图拆衣/文字拆衣/解析场景）
-│       │   ├── AssetManagerModal.vue    # 全域可视化资产库弹窗（4 域统一管理）
-│       │   ├── LibraryView.vue          # 全屏资产中心视图（复用资产库弹窗的工作区模式）
+│       │   ├── DlcManagerView.vue       # DLC 管理（风格包启停与切换）
+│       │   ├── VaultRepoView.vue        # 全局仓库（跨风格包共享资产管理）
+│       │   ├── AssetManagerModal.vue    # 4 作用域资产中心弹窗（DLC / Vault / Core / 当前包）
+│       │   ├── LibraryView.vue          # 全屏资产中心视图（复用资产中心弹窗的工作区模式）
 │       │   ├── GroupedAssetView.vue     # 主题套装 / 姿态 / 场景分组管理与配套场景编辑视图
 │       │   ├── FaceVaultView.vue        # 人脸人设库视图（人设与参考图 CRUD）
 │       │   ├── ContrastPresetView.vue   # 反差母版库视图（contrast_b 预设 CRUD）
@@ -136,9 +137,9 @@ AIGC-M/
 │                   ├── colorDye.ts      # HSL 写实穿搭色词映射与无痕染色替换引擎
 │                   └── traces.ts        # 外界物理干扰与拟真痕迹自适应编译引擎
 ├── output/                              # 本地成片自动归档目录（PNG + 同名 JSON 侧车 + index.jsonl），含 `.thumbs/` WebP 缩略图缓存（派生数据，可随时删除重建）
-├── start.bat                            # Windows 一键启动脚本
-├── sync_ai_audit.ps1                    # 严格白名单纯净云端审计镜像脚本（含密钥守卫与 rclone sync）
-└── .env                                 # 本地密钥配置（严格隔离，严禁提交或同步）
+├── start.bat                            # Windows 一键启动脚本（start.bat dev 双端口）
+├── .env.example                         # 密钥配置模板（四 provider + 安全盾，可安全提交）
+└── .env                                 # 本地密钥配置（严格隔离，严禁提交）
 ```
 
 ---
@@ -147,59 +148,73 @@ AIGC-M/
 
 ### 1. 环境配置
 
-在项目根目录准备 `.env` 文件，填入 Agent Plan 专属 Key 与 DeepSeek 凭证（MiniMax 分支已休眠，凭证可保留以便复测）：
+在项目根目录准备 `.env` 文件（可从 `.env.example` 复制模板）。生图支持四路 BYOK 网关，DeepSeek 负责物理仲裁与多模态解构：
 
 ```env
-# Agent Plan 专属生图 Key（变量名沿用 ARK_API_KEY，其语义即 Agent Plan 专属 Key）
+# 四路 BYOK 生图网关（按需填写，缺省时对应 provider 不可用）
+# 1) 火山方舟 · Seedream（默认）
 ARK_API_KEY=your_agent_plan_api_key
-# 可选：覆盖默认模型（默认 doubao-seedream-5.5）
-# ARK_MODEL=doubao-seedream-5.5
-
-# MiniMax 开放平台（H3-Image 文生图 / 参考图编辑，CN 站 · 分支已休眠）
+# 2) MiniMax 开放平台 · H3-Image（分支休眠，可保留凭证复测）
 MINIMAX_API_KEY=your_minimax_api_key
 MINIMAX_BASE_URL=https://api.minimax.cn
-# 可选：强制关闭服务端提示词增强（默认开启；增强会重写最终 prompt）
-# MINIMAX_DISABLE_PROMPT_ENHANCED=1
+# 3) Google · Nano Banana
+GEMINI_API_KEY=your_gemini_api_key
+# 4) OpenAI · GPT-Image
+OPENAI_API_KEY=your_openai_api_key
 
-# DeepSeek（物理遮挡仲裁 / 看图拆衣 / 场景解析）
+# DeepSeek（物理遮挡仲裁 / 看图拆衣 / 场景解析 / 看图说话）
 DEEPSEEK_API_KEY=your_deepseek_api_key
 DEEPSEEK_VISION_MODEL=your_vision_model_name
+
+# 安全盾（可选，生产或局域网暴露时强烈建议配置）
+AIGC_M_ADMIN_TOKEN=your_admin_token
+AIGC_M_MAX_OUTPUT_FILES=2000
 ```
+
+> **BYOK 即用即焚**：前端可临时填入自有 Key，经请求头 `X-Image-Api-Key`（生图）与 `X-Deepseek-Api-Key`（DeepSeek）透传，**优先级高于 `.env`**，用后即焚、不落盘、不回显。
+>
+> **安全盾**：配置 `AIGC_M_ADMIN_TOKEN` 后，所有写端点（生图、资产 CRUD、DLC 启停等）须携带 `X-Admin-Token` 请求头方可访问；`AIGC_M_MAX_OUTPUT_FILES` 限制 `output/` 归档文件上限，超出时拒绝写入。未配置 Token 时仅限本地回环使用。
+>
+> **`.env.example`** 已提供四 provider 与安全盾变量占位模板，复制为 `.env` 后按需填写即可；`.env` 严格隔离，已被 `.gitignore` 忽略，禁止提交。
 
 > **Agent Plan 生图端点固定为 `https://ark.cn-beijing.volces.com/api/plan/v3/images/generations`**，不读取 `ARK_BASE_URL`，也不会回退普通 `/api/v3` 付费通道；缺少 `ARK_API_KEY` 时直接返回鉴权错误。默认监听 `127.0.0.1:8000`（可用 `AIGC_HOST` / `AIGC_PORT` 覆盖），CORS 仅放行本地单端口 8000 与 Vite 开发端口 5173 的 `localhost` / `127.0.0.1` 来源。
 
 > **环境变量迁移提示**：若此前使用 `VOLCENGINE_ARK_API_KEY` / `ARK_BASE_URL`，当前版本已不再读取这两个变量；请统一改用 `ARK_API_KEY`（Agent Plan 专属 Key），否则将收到鉴权失败。
 
-> **当前仅提供 `Doubao Seedream 5.5` 一个文生图模型**，`api/data/global.json` 的 `models` 中只登记 `doubao-seedream-5.5` 这一项，前端模型下拉因此自动隐藏。MiniMax 后端分支已休眠：`MiniMax-H3-Image` 实测不达标已下架，凭证、错误映射与 edits 通路全部保留，仅需在 `models` 中重新登记即可复测（模型名以 `minimax` 开头即路由到该分支，Agent Plan 流程零改动）。
+> **默认生图模型为 `Doubao Seedream 5.5`**，其余三路（MiniMax H3-Image / Nano Banana / GPT-Image）按填写的 Key 与前端选择路由；MiniMax 后端分支仍处休眠，凭据保留即可复测。
 
 ### 2. 启动工作台
 
 双击或命令行运行根目录启动脚本即可拉起服务：
 
 ```powershell
-.\start.bat
+.\start.bat          # 默认仅本机：127.0.0.1:8000
+.\start.bat dev      # 开发模式：同时拉起前后端双端口（8000 后端 + 5173 Vite）
 ```
 
-### 3. 日常开发校验与纯净云端同步
+> **局域网访问**：需在启动前设置 `AIGC_HOST=0.0.0.0`（CORS 已按需放行本地来源；对外暴露请务必配置 `AIGC_M_ADMIN_TOKEN`）。
 
-每次修改前后端代码或资产词库后，按以下顺序校验、构建并同步：
+### 3. 日常开发校验
+
+每次修改前后端代码或资产词库后，按以下顺序校验：
 
 ```powershell
-# 1. 校验 Python 语法与核心资产 JSON 完整性
+# 1. Python 语法校验
 cd D:\AIGC-M
-python -m py_compile api\index.py api\deepseek_prior.py
-python -c "import json; [json.load(open(p, encoding='utf-8')) for p in ['api/data/global.json','api/data/assets/photography/wardrobe.json','api/data/assets/photography/clothing.json','api/data/assets/photography/pose.json','api/data/assets/photography/scenes.json']]; print('ASSETS_OK')"
+python -m py_compile api\index.py api\packs_api.py api\gateway_providers.py api\security.py api\storage.py api\deepseek_prior.py
 
-# 2. 前端类型校验（先跑，发现类型错误立即停下）
+# 2. 后端测试
+pytest tests/
+
+# 3. 前端类型校验（先跑，发现类型错误立即停下）
 cd D:\AIGC-M\frontend
 npm run typecheck
 
-# 3. 构建前端生产包
-cd D:\AIGC-M\frontend
-npm run build
+# 4. 前端单元测试
+npm run test
 
-# 4. 同步严格白名单纯净云端镜像（自动重建 _ai_audit 并经 rclone sync 清理云端孤儿文件）
-powershell -ExecutionPolicy Bypass -File D:\AIGC-M\sync_ai_audit.ps1
+# 5. 构建前端生产包
+npm run build
 ```
 
 构建完成后重启 `start.bat`，并在浏览器按 `Ctrl + F5` 强制刷新页面即可生效。
@@ -210,26 +225,21 @@ powershell -ExecutionPolicy Bypass -File D:\AIGC-M\sync_ai_audit.ps1
 
 | 模块 | 方法与路径 | 说明 |
 | :--- | :--- | :--- |
-| **配置与网关** | `GET /api/init` / `GET /api/styles/{style_id}` | 读取全局参数配置、风格清单与各槽位分组词库 |
-| | `GET /api/gateway/overview` | 聚合查询 Agent Plan 配置状态与 DeepSeek 连通状态、余额及本会话用量（休眠中的 MiniMax 字段仍返回，前端不展示） |
-| **生图与归档** | `POST /api/generate` | 调用 Agent Plan 固定端点生图，无损写入 PNG `iTXt` 元数据并落盘 `output/`；模型名以 `minimax` 开头时改走 MiniMax H3-Image（该分支已休眠，实现保留） |
-| | `POST /api/prior/arbitrate` | DeepSeek 纸娃娃多层穿搭物理遮挡与重力仲裁 |
-| **纸娃娃单品** | `GET /api/wardrobe/{style_id}` | 读取 6 槽单品、自定义分类与套装预设 |
-| | `POST /api/wardrobe/{style_id}/items` / `/items/batch` | 新增单个或批量入库单品 |
-| | `PUT / DELETE /api/wardrobe/{style_id}/items/{slot}/{item_id}` | 编辑单品（支持跨槽位迁移）或删除并清理孤立缩略图 |
-| | `POST /api/wardrobe/{style_id}/items/bulk` | 批量归类、批量跨槽位移动、批量标星或删除 |
-| | `PUT /api/wardrobe/{style_id}/categories` | 纸娃娃自定义分类新增 / 重命名 / 删除 |
-| **缩略图与套装** | `POST /api/wardrobe/{style_id}/thumbs` · `GET /api/wardrobe/{style_id}/thumbs/{filename}` | 上传 / 读取 360px 视觉缩略图封面 |
-| | `POST /api/wardrobe/{style_id}/outfits` · `PUT / DELETE /api/wardrobe/{style_id}/outfits/{outfit_id}` | 收藏、编辑、删除纸娃娃套装预设（支持持久化 `color_overrides`） |
-| **全域分组资产** | `POST / PUT /api/assets/{style_id}/{slot_key}/items` | `clothing` / `pose` / `scene` 新增、编辑与跨组迁移（支持 `recommended_scene`） |
-| | `POST /api/assets/{style_id}/{slot_key}/items/bulk` | 分组资产批量移组或批量删除 |
-| | `PUT /api/assets/{style_id}/{slot_key}/groups` | 分组目录新增 / 重命名 / 安全删除 |
-| **DeepSeek 解构** | `POST /api/prior/deconstruct-item` | 中文一句话解构单品与物理 `meta` |
-| | `POST /api/prior/deconstruct-image` | 看图批量拆衣解构 |
-| | `POST /api/prior/deconstruct-scene` | 看图或文字解析真实实拍场景（剥离人物与套话） |
-| **AB 反差与文案** | `GET /api/contrast-b/presets` | 读取 B 面反差预设（吃 / 行 / 住 维度） |
+| **核心配置** | `GET /api/core` | 读取 Core 底座与全局参数配置（模型、画幅、景别、体型、构图等） |
+| **风格包（DLC）** | `GET /api/packs` · `GET /api/packs/{pack_id}` | 风格包清单（含启用状态与套装/场景规模）与单包资产 |
+| | `PATCH /api/packs/{pack_id}/manifest` | 更新风格包元信息与启停状态（body `enabled: bool`，启用后于大厅可见并载入工作台） |
+| **全局仓库** | `GET /api/vault` · `POST / PUT / DELETE /api/vault/items` | 跨风格包共享单品、套装与场景的读取与 CRUD |
+| **BYOK 网关** | `GET /api/gateway/models` | 列出四路 BYOK provider 与可用模型 |
+| | `GET /api/gateway/balance` · `/overview` | 查询各 provider 余额、配置状态与本会话用量概览 |
+| | `POST /api/gateway/test` | 探测指定 provider 连通性（真实调用前建议先自检） |
+| **安全盾** | `POST /api/admin/verify` | 校验 `X-Admin-Token` 有效性（写端点前置校验） |
+| **生图与归档** | `POST /api/generate` | 调用当前选定 BYOK provider 生图，无损写入 PNG `iTXt` 元数据并落盘 `output/` |
+| **物理先验** | `POST /api/prior/arbitrate` | DeepSeek 纸娃娃多层穿搭物理遮挡与重力仲裁 |
 | | `POST /api/prior/compile-contrast-b` | A 面提示词 + B 面母版/自定义一句话 → 锁脸锁衣锁发型的 B 面提示词（含双语安全白名单守卫） |
-| | `POST /api/prior/xhs-copy` | 基于 A/B 双面提示词生成小红书标题 / 正文 / 标签（确定性后置整形） |
+| | `POST /api/prior/deconstruct-item` · `/deconstruct-image` · `/deconstruct-scene` | 中文一句话拆衣 / 看图批量拆衣 / 看图或文字场景解析（剥离人物与套话） |
+| **看图说话** | `POST /api/prior/image-story` | 基于当前成片生成图注 / 故事化描述 |
+| **反差预设** | `GET /api/contrast-b/presets` | 读取 B 面反差预设（吃 / 行 / 住 维度） |
+| **人设库** | `GET /api/faces` · `POST / PUT / DELETE /api/faces/{id}` | 人脸人设与参考图 CRUD |
 | **作品库** | `GET /api/gallery` | 只读分页列出 `output/` 成片，按谱系（父图 + 子衍生图）分组，支持 `date` / `filter_type` / `q` 筛选并返回 `thumb_url` |
 | | `GET /api/gallery/meta/{date_folder}/{filename}` | 读取同 stem 的 `.json` 侧车归档元数据（用于右侧检视区） |
 | | `GET /api/gallery/media/{date_folder}/{filename}` | 回源无损原图（灯箱 / 下载 / 复现 / 载入画布专用） |
@@ -238,6 +248,15 @@ powershell -ExecutionPolicy Bypass -File D:\AIGC-M\sync_ai_audit.ps1
 ---
 
 ## 更新日志（近期里程碑）
+
+### 2026-12-12 · v1.0 preview
+
+* **插件化三层架构**：资产重构为 `core` 底座 / `packs` 风格包 / `vault` 全局仓库三层，新增风格包大厅与 DLC 启停管理；9 包含 97 套装 / 69 场景，默认启用 urban_chic / intimate_boudoir / ethnic_exotic / neo_chinese 四包，其余 5 包 disabled 但数据完整。
+* **背面视野过滤器**：新增背面视野过滤器，规避背面视角下的穿帮与遮挡失真。
+* **BYOK 4 模网关与安全盾**：生图接入 Seedream 5.5（默认）/ MiniMax H3-Image / Nano Banana / GPT-Image 四路 BYOK，Key 经 `X-Image-Api-Key` / `X-Deepseek-Api-Key` 即用即焚；新增 `security.py` 安全盾（`AIGC_M_ADMIN_TOKEN`、`AIGC_M_MAX_OUTPUT_FILES` 与写端点守卫）。
+* **统一创意中心**：聚合 AI 解构 / AB 反差双拍 / 2D 拼豆 / 看图说话，新增 `POST /api/prior/image-story`，下线小红书文案浮层。
+* **右栏双列 48px 卡片对齐**：右栏视觉库卡片改为双列 48px 对齐栅格，浏览更紧凑一致。
+* **旧路由与旧数据清零**：移除 `/api/styles*`、`/api/wardrobe*`、`/api/assets*`、`/api/prior/xhs-copy` 等旧路由与旧资产数据，统一由 `/api/core`、`/api/packs*`、`/api/vault*` 承载。
 
 ### 2026-12-09 · 生图链路切换至 Agent Plan 专属端点
 
