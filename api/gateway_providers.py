@@ -247,7 +247,6 @@ def build_openai_image_request(
             "prompt": prompt,
             "n": "1",
             "size": size,
-            "response_format": "b64_json",
         }
         files: List[Tuple[str, Tuple[str, bytes, str]]] = []
         for idx, image in enumerate(images[: spec.max_reference_images]):
@@ -270,7 +269,6 @@ def build_openai_image_request(
         "prompt": prompt,
         "n": 1,
         "size": size,
-        "response_format": "b64_json",
     }
     return {
         "kind": "json",

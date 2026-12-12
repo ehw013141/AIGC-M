@@ -2,7 +2,10 @@
 """Phase 2B 资产迁移：把 `api/data/assets/photography/` 旧资产按冻结计划
 `docs/phase2a_asset_migration_plan.md` 拆成 Core / Packs / Vault 三层结构。
 
-可复跑：
+一次性历史迁移脚本（旧源目录已于 Batch 4 退役，仅留档备查），正常开发无需再跑。
+当前默认启用 4 包：urban_chic / intimate_boudoir / ethnic_exotic / neo_chinese。
+
+可复跑（仅迁移期使用）：
     python scripts/migrate_phase2b_assets.py
 
 只写 `api/data/core/`、`api/data/packs/`、`api/data/vault/` 三个新目录，

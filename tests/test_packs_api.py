@@ -997,3 +997,85 @@ def test_outfit_color_overrides_strict_validation(tmp_env):
     r = client.post("/api/packs/test_pack/outfits", json=bad_slot)
     assert r.status_code == 400
     assert "非法染色槽位" in r.json()["detail"]["message"]
+
+
+# ------------------------------------------------------------------ HashSet 局部更新 / 原子套装 / 套组缩略图
+
+
+def test_set_put_keeps_recommended_scene_and_null_clears(tmp_env):
+    client = tmp_env["client"]
+    set_id = tmp_env["set_id"]
+    scene_id = tmp_env["scene_id"]
+
+    r = client.put(f"/api/packs/test_pack/sets/{set_id}", json={"label": "只改标签"})
+    assert r.status_code == 200
+    updated = r.json()["set"]
+    assert updated["label"] == "只改标签"
+    assert updated["recommended_scene_id"] == scene_id
+
+    # 显式 null 才清空；非法场景仍 400
+    assert (
+        client.put(f"/api/packs/test_pack/sets/{set_id}", json={"recommended_scene_id": "missing"}).status_code
+        == 400
+    )
+    r = client.put(f"/api/packs/test_pack/sets/{set_id}", json={"recommended_scene_id": None})
+    assert r.status_code == 200
+    assert r.json()["set"]["recommended_scene_id"] is None
+
+
+def test_atomic_set_rejects_multiple_refs(tmp_env):
+    client = tmp_env["client"]
+    r = client.post(
+        "/api/packs/test_pack/items",
+        json={"slot": "footwear", "item": {"label": "测试靴", "value": "a pair of boots"}},
+    )
+    assert r.status_code == 200
+    footwear_id = r.json()["item"]["id"]
+
+    r = client.post(
+        "/api/packs/test_pack/sets",
+        json={
+            "label": "双件原子套装",
+            "group_id": "set_group_01",
+            "atomic_set": True,
+            "recipe": {"bottom_id": tmp_env["item_id"], "footwear_id": footwear_id},
+        },
+    )
+    assert r.status_code == 400
+    assert "atomic_set 套装必须且只能引用 1 件原子单品" in r.json()["detail"]["message"]
+
+
+def test_outfit_delete_thumb_exclusive_vs_shared(tmp_env):
+    client = tmp_env["client"]
+    thumbs_dir = tmp_env["pack_dir"] / "thumbs"
+    shared_thumb = "th_test_0001.jpg"
+    exclusive_thumb = "th_outfit_only.jpg"
+    (thumbs_dir / exclusive_thumb).write_bytes((thumbs_dir / shared_thumb).read_bytes())
+
+    r = client.post(
+        "/api/packs/test_pack/outfits",
+        json={"label": "独占图套组", "bottom_id": tmp_env["item_id"], "thumb": exclusive_thumb},
+    )
+    assert r.status_code == 200, r.text
+    exclusive_id = r.json()["outfit"]["id"]
+
+    r = client.delete(f"/api/packs/test_pack/outfits/{exclusive_id}")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["deleted_id"] == exclusive_id
+    assert body["removed_thumb_file"] == exclusive_thumb
+    assert not (thumbs_dir / exclusive_thumb).exists()
+
+    # 共享缩略图：同包单品仍引用 → 保留文件，返回空串
+    r = client.post(
+        "/api/packs/test_pack/outfits",
+        json={"label": "共享图套组", "bottom_id": tmp_env["item_id"], "thumb": shared_thumb},
+    )
+    assert r.status_code == 200, r.text
+    shared_id = r.json()["outfit"]["id"]
+
+    r = client.delete(f"/api/packs/test_pack/outfits/{shared_id}")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["removed_thumb_file"] == ""
+    assert (thumbs_dir / shared_thumb).is_file()

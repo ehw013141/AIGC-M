@@ -2,7 +2,6 @@ import asyncio
 import json
 import logging
 import os
-import random
 import re
 from typing import Any, Dict, List, Literal, Optional, Tuple
 
@@ -18,6 +17,7 @@ logger = logging.getLogger("aigc-m.deepseek_prior")
 
 DEFAULT_DEEPSEEK_BASE_URL = "https://api.deepseek.com"
 DEFAULT_DEEPSEEK_MODEL = "deepseek-chat"
+DEFAULT_DEEPSEEK_VISION_MODEL = "deepseek-flash"
 
 VisibilityStatus = Literal["visible", "partial", "occluded", "off_frame", "none"]
 SupportMode = Literal["default", "structured_lift", "unstructured_drape"]
@@ -1033,8 +1033,8 @@ CONTRAST_B_FORBIDDEN_PATTERNS: List[str] = [
     r"\bdeformed\b",
 ]
 
-XHS_TITLE_MAX = 20
-XHS_BANNED_PHRASES = [
+# 看图说话配文清洗用的中性禁用词表（UI 套话 / 标题党高频词，命中即剥离）
+IMAGE_STORY_BANNED_PHRASES = [
     "在这个快节奏的时代",
     "让我们一起",
     "姐妹们冲",
@@ -1047,59 +1047,22 @@ XHS_BANNED_PHRASES = [
     "干货满满",
     "高级感拉满",
 ]
-XHS_TAG_FALLBACKS = [
-    "#反差感",
-    "#真实日常",
-    "#生活碎片",
-    "#图1vs图2",
-    "#拍照幕后",
-    "#祛魅",
-]
-
-# 三套活人语感，按洗牌袋随机轮换，避免连续两条笔记腔调雷同。
-XHS_VOICE_PRESETS: Dict[str, Dict[str, str]] = {
-    "sensory_rant": {
-        "label": "体感吐槽流",
-        "guide": (
-            "写法：只写拍完这两张照片的真实身体感受——饿、累、被衣服勒着、怕弄脏、"
-            "懒得换装直接冲出去。语气像刚坐下就随手发的一条动态，句子短，有情绪但不夸张，"
-            "不要总结人生，不要替读者升华。"
-        ),
-    },
-    "friend_expose": {
-        "label": "朋友视角揭底流",
-        "guide": (
-            "写法：围绕「我发朋友圈的图1 vs 朋友手机里的图2」，轻松互损，"
-            "强调被抓拍、被出卖的真实感。可以说朋友手快、角度刁钻、自己没来得及准备，"
-            "但不要攻击具体的人，也不要上升到生活态度。"
-        ),
-    },
-    "dry_self_mock": {
-        "label": "轻幽默自嘲流",
-        "guide": (
-            "写法：克制地自嘲「装不过三分钟」「一秒破功」，只讲画面外的尴尬或反差细节，"
-            "比如衣服太紧、姿势维持不住、笑场、脚麻。别拔高，别说教，别写金句收尾。"
-        ),
-    },
-}
-
-_LAST_XHS_VOICE: Optional[str] = None
-_XHS_VOICE_BAG: List[str] = []
 
 
-def _draw_xhs_voice() -> str:
-    """从洗牌袋抽取语感：袋内不重复，跨袋首张也不与上一次相邻重复。"""
-    global _LAST_XHS_VOICE, _XHS_VOICE_BAG
-    if not _XHS_VOICE_BAG:
-        bag = list(XHS_VOICE_PRESETS.keys())
-        random.shuffle(bag)
-        if len(bag) > 1 and bag[0] == _LAST_XHS_VOICE:
-            swap_at = random.randrange(1, len(bag))
-            bag[0], bag[swap_at] = bag[swap_at], bag[0]
-        _XHS_VOICE_BAG = bag
-    voice = _XHS_VOICE_BAG.pop(0)
-    _LAST_XHS_VOICE = voice
-    return voice
+def _is_refusal_text(text: str) -> bool:
+    """命中拒答 / 安全策略话术即判定为不可用文本。"""
+    low = (text or "").lower()
+    return any(re.search(pat, low, flags=re.IGNORECASE) for pat in REFUSAL_PATTERNS)
+
+
+def _clean_image_story_text(text: str) -> str:
+    """清理看图说话输出：剥离 AI 套话 + 禁用词，收敛空白，绝不改动语义内容。"""
+    s = _clean_ai_slop(str(text or ""))
+    for phrase in IMAGE_STORY_BANNED_PHRASES:
+        s = re.sub(re.escape(phrase), "", s, flags=re.IGNORECASE)
+    s = re.sub(r"[ \t]{2,}", " ", s)
+    s = re.sub(r"\n{3,}", "\n\n", s)
+    return s.strip()
 
 
 class CompileContrastBRequest(BaseModel):
@@ -1292,65 +1255,6 @@ def _assemble_contrast_b_prompt(
     return re.sub(r"\s{2,}", " ", combined).strip()
 
 
-def _strip_xhs_banned(text: str) -> str:
-    s = text or ""
-    for phrase in XHS_BANNED_PHRASES:
-        s = re.sub(re.escape(phrase), "", s, flags=re.IGNORECASE)
-    s = _clean_ai_slop(s)
-    s = re.sub(r"[ \t]{2,}", " ", s)
-    s = re.sub(r"\n{3,}", "\n\n", s)
-    return s.strip()
-
-
-def _shape_xhs_titles(raw_titles: Any, fallback_label: str) -> List[str]:
-    out: List[str] = []
-    if isinstance(raw_titles, list):
-        for item in raw_titles:
-            s = _strip_xhs_banned(str(item or "")).replace("\n", " ")
-            s = re.sub(r"\s+", " ", s).strip(" #")
-            if not s:
-                continue
-            s = s[:XHS_TITLE_MAX]
-            if s not in out:
-                out.append(s)
-            if len(out) >= 3:
-                break
-    fallbacks = [
-        "图1是营业，图2是本人",
-        "拍完这张直接破功",
-        "朋友镜头下的我",
-    ]
-    for cand in fallbacks:
-        if len(out) >= 3:
-            break
-        s = _strip_xhs_banned(cand)[:XHS_TITLE_MAX]
-        if s and s not in out:
-            out.append(s)
-    return out[:3]
-
-
-def _shape_xhs_tags(raw_tags: Any) -> List[str]:
-    out: List[str] = []
-    if isinstance(raw_tags, list):
-        for item in raw_tags:
-            # 复用同一套 AI 套话词表：含禁词的标签清洗后会被丢弃或降级
-            s = _strip_xhs_banned(str(item or "").strip())
-            s = re.sub(r"\s+", "", s)
-            if not s:
-                continue
-            if not s.startswith("#"):
-                s = f"#{s}"
-            if len(s) < 2 or s in out:
-                continue
-            out.append(s)
-    for cand in XHS_TAG_FALLBACKS:
-        if len(out) >= 4:
-            break
-        if cand not in out:
-            out.append(cand)
-    return out[:6]
-
-
 async def compile_contrast_b_prompt(
     req: CompileContrastBRequest,
     http_client: Any = None,
@@ -1492,36 +1396,6 @@ async def compile_contrast_b_prompt(
         return {"status": "fallback", "reason": f"B 面编译调用异常：{exc}"}
 
 
-XHS_COPY_SYSTEM_PROMPT = """你是小红书「真实反差照」系列的文案作者。读者已经同时看到 A/B 两张图：A 是摆好的精致写真，B 是同一个人被普通生活抓拍的瞬间。请写一条第一人称图文笔记，像真人随手发的一条动态，而不是给图片配解说词。
-
-只返回一个 JSON 对象，不要任何多余文字：
-{"titles": ["t1", "t2", "t3"], "body": "...", "tags": ["#...", ...]}
-
-硬性规则：
-- 读者已经看过 A/B 两张图，严禁逐条翻译或复述生图提示词。
-- 严禁罗列服装剪裁细节（高领、盘扣、开衩、袖长、面料、工艺等），也不要写镜头动作说明（如「我没看镜头」「站得笔直」「一手掐腰」）。
-- 允许并鼓励根据画面合理推演 1-2 个图外的生活体感细节：拍太久饿了、修身衣服坐矮凳不敢大喘气、怕汤汁油点溅到衣服、被同行的人偷拍等；只写画面外自然能想到的，不要编造产品、价格、地点。
-- 结尾严禁上价值、下定义或写对称鸡汤金句，特别禁止这类句式：「……大概就是……」「A 面是……B 面是……」「……是给别人看的，……才是自己的」。
-- 标题恰好 3 个，每个不超过 20 个汉字，口语自然，不堆 emoji。
-- 正文 50-95 个汉字，2-4 句自然短句，第一人称，不排比、不喊口号。
-- 标签 4-6 个，每个以 # 开头，必须严格贴合本次 A/B 的实际画面；严禁强塞「通勤」「出租屋」「精致穷」等与画面无关的标签。
-- 禁用词（出现即违规）：在这个快节奏的时代、让我们一起、姐妹们冲、宝子们、yyds、绝绝子、氛围感拉满、治愈系、释放你的美、干货满满、高级感拉满。
-"""
-
-
-def _build_xhs_system_prompt(voice: str) -> str:
-    """在基础模板后拼接当前语感流派的写作指令（纯字符串拼接，避开 JSON 花括号）。"""
-    preset = XHS_VOICE_PRESETS.get(voice) or XHS_VOICE_PRESETS["sensory_rant"]
-    return (
-        XHS_COPY_SYSTEM_PROMPT
-        + "\n本次必须使用的语感流派：【"
-        + preset["label"]
-        + "】\n"
-        + preset["guide"]
-        + "\n整篇只保持这一种语气，不要混入其他流派的腔调。"
-    )
-
-
 # ==================== 全局「看图说话」：5 档语气预设 ====================
 
 IMAGE_STORY_TONES: Dict[str, Dict[str, str]] = {
@@ -1623,11 +1497,12 @@ async def generate_image_story(
     http_client: Any = None,
     api_key_override: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """基于作品库内部图片生成配文；与 xhs-copy 共用 DeepSeek 凭据与调用方式。"""
-    target_url, api_key, model_name = _get_deepseek_credentials()
+    """基于作品库内部图片生成配文；复用 DeepSeek 凭据，走视觉模型并关闭思考链。"""
+    target_url, api_key, _text_model = _get_deepseek_credentials()
     api_key = (api_key_override or "").strip() or api_key
     if not api_key:
         return {"status": "fallback", "reason": "未配置 DEEPSEEK_API_KEY"}
+    vision_model = (os.getenv("DEEPSEEK_VISION_MODEL") or DEFAULT_DEEPSEEK_VISION_MODEL).strip()
 
     tone = tone_preset if tone_preset in IMAGE_STORY_TONES else "xhs_lifestyle"
     context = metadata_context if isinstance(metadata_context, dict) else {}
@@ -1641,7 +1516,7 @@ async def generate_image_story(
     user_text = "\n".join(user_lines)
 
     request_body = {
-        "model": model_name,
+        "model": vision_model,
         "temperature": 0.9,
         "max_tokens": 700,
         "response_format": {"type": "json_object"},
@@ -1656,6 +1531,8 @@ async def generate_image_story(
             },
         ],
     }
+    if "deepseek" in vision_model.lower():
+        request_body["thinking"] = {"type": "disabled"}
     headers = {
         "Content-Type": "application/json",
         "Authorization": f"Bearer {api_key}",
@@ -1681,10 +1558,16 @@ async def generate_image_story(
 
         raw_json = resp.json()
         content = ((raw_json.get("choices") or [{}])[0].get("message") or {}).get("content", "")
+        if _is_refusal_text(content):
+            return {
+                "status": "fallback",
+                "reason": "模型拒答或触发安全策略，请重试",
+                "usage": raw_json.get("usage"),
+            }
         parsed = _extract_json_object(content)
 
-        title = str(parsed.get("title") or "").strip()[:40]
-        body = str(parsed.get("content") or "").strip()[:600]
+        title = _clean_image_story_text(str(parsed.get("title") or ""))[:40]
+        body = _clean_image_story_text(str(parsed.get("content") or ""))[:600]
         tags = _shape_story_tags(parsed.get("tags"))
         if not title or len(body) < 20:
             return {
@@ -1695,7 +1578,7 @@ async def generate_image_story(
 
         return {
             "status": "success",
-            "model": model_name,
+            "model": vision_model,
             "usage": raw_json.get("usage"),
             "tone_preset": tone,
             "story": {"title": title, "content": body, "tags": tags},

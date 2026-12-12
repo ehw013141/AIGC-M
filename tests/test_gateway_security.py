@@ -71,7 +71,8 @@ def test_gpt_image_request_builder_and_env_override(monkeypatch):
     assert built["headers"] == {"Authorization": "Bearer k-123"}
     assert built["payload"]["model"] == "gpt-image-1"
     assert built["payload"]["size"] == "1024x1536"
-    assert built["payload"]["response_format"] == "b64_json"
+    # gpt-image-1 恒返回 b64_json，官方已要求移除 response_format 参数
+    assert "response_format" not in built["payload"]
 
     monkeypatch.setenv("GPT_IMAGE_MODEL", "gpt-image-custom")
     edited = gateway_providers.build_openai_image_request(
@@ -81,6 +82,7 @@ def test_gpt_image_request_builder_and_env_override(monkeypatch):
     assert edited["url"].endswith("/images/edits")
     assert edited["data"]["model"] == "gpt-image-custom"
     assert edited["data"]["size"] == "1536x1024"
+    assert "response_format" not in edited["data"]
     assert len(edited["files"]) == 1
     assert edited["files"][0][0] == "image[]"
 
@@ -477,3 +479,192 @@ def test_max_output_files_positive_prunes_oldest_and_index(tmp_env, monkeypatch)
     assert len(lines) == 2
     images = [json.loads(line)["image"] for line in lines]
     assert images == ["output/2026-02-01/a2.png", "output/2026-02-01/a3.png"]
+
+
+def test_archive_limit_rewrite_leaves_no_tmp_file(tmp_env, monkeypatch):
+    output_dir = tmp_env["output_dir"]
+    _seed_archive_output(output_dir, monkeypatch)
+    monkeypatch.setenv(security.MAX_OUTPUT_FILES_ENV, "2")
+    api_index._enforce_archive_limit()
+    assert not list(output_dir.glob("*.tmp"))
+    assert not list(output_dir.glob(".index-*"))
+
+
+# ------------------------------------------------------------------ 选项 A：口令或自有 Key 二选一
+
+
+def _story_body(**overrides):
+    body = {
+        "date_folder": "2026-01-02",
+        "filename": "sample.png",
+        "tone_preset": "xhs_lifestyle",
+        "custom_instruction": "",
+        "use_metadata_context": False,
+    }
+    body.update(overrides)
+    return body
+
+
+class FakeChatClient:
+    def __init__(self, content):
+        self.content = content
+        self.calls = []
+
+    async def post(self, url, json=None, headers=None, timeout=None):
+        self.calls.append({"url": url, "json": json, "headers": headers, "timeout": timeout})
+        return FakeResponse({"choices": [{"message": {"content": self.content}}]})
+
+
+def test_option_a_lock_requires_admin_or_own_key(tmp_env, monkeypatch):
+    client = tmp_env["client"]
+    story = json.dumps(
+        {"title": "风停之后", "content": "路灯亮了，我把外套领子往上拉了拉，慢慢走回地铁站，脚步比来时轻。"},
+        ensure_ascii=False,
+    )
+    fake_chat = FakeChatClient(story)
+    captured = []
+
+    async def fake_post(url, headers, payload, timeout=None):
+        captured.append({"url": url, "headers": headers, "payload": payload})
+        return FakeResponse({"data": [{"b64_json": _raw_png_b64()}]})
+
+    monkeypatch.setattr(api_index, "http_client", fake_chat)
+    monkeypatch.setattr(api_index, "_http_post", fake_post)
+    monkeypatch.delenv("ARK_API_KEY", raising=False)
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+
+    # 1) 未设口令：无 Key 也不会被 403 拦截（落到业务层缺 Key 提示）
+    monkeypatch.delenv(security.ADMIN_TOKEN_ENV, raising=False)
+    r = client.post("/api/generate", json={"prompt": "x"}, headers={"X-Image-Provider": "seedream_5_5"})
+    assert r.status_code != 403
+
+    # 2) 设口令后无头无 Key：两条成本接口均 403，文案分别点名生图 Key / DeepSeek Key
+    monkeypatch.setenv(security.ADMIN_TOKEN_ENV, "admin-secret")
+    r = client.post("/api/generate", json={"prompt": "x"}, headers={"X-Image-Provider": "seedream_5_5"})
+    assert r.status_code == 403
+    body = r.json()
+    assert body["code"] == "ADMIN_AUTH_REQUIRED"
+    assert "生图 API Key" in body["message"]
+
+    r = client.post("/api/prior/image-story", json=_story_body())
+    assert r.status_code == 403
+    body = r.json()
+    assert body["code"] == "ADMIN_AUTH_REQUIRED"
+    assert "DeepSeek Key" in body["message"]
+
+    # 错误口令同样 403
+    r = client.post(
+        "/api/generate",
+        json={"prompt": "x"},
+        headers={"X-Admin-Token": "wrong"},
+    )
+    assert r.status_code == 403
+
+    # 3) 正确口令放行：走回 .env 的 ARK Key
+    monkeypatch.setenv("ARK_API_KEY", "env-ark")
+    r = client.post(
+        "/api/generate",
+        json={"prompt": "x"},
+        headers={"X-Admin-Token": "admin-secret", "X-Image-Provider": "seedream_5_5"},
+    )
+    assert r.status_code == 200 and r.json()["status"] == "success"
+    assert captured[-1]["headers"]["Authorization"] == "Bearer env-ark"
+
+    # 4) 仅自带生图 Key：免口令放行，且绝不回退 .env
+    monkeypatch.delenv("ARK_API_KEY", raising=False)
+    r = client.post(
+        "/api/generate",
+        json={"prompt": "x"},
+        headers={"X-Image-Provider": "seedream_5_5", "X-Image-Api-Key": "visitor-ark"},
+    )
+    assert r.status_code == 200 and r.json()["status"] == "success"
+    assert captured[-1]["headers"]["Authorization"] == "Bearer visitor-ark"
+
+    # 仅自带 DeepSeek Key：免口令放行，且不回退 .env
+    r = client.post("/api/prior/image-story", json=_story_body(), headers={"X-Deepseek-Api-Key": "visitor-ds"})
+    assert r.status_code == 200 and r.json()["status"] == "success"
+    assert fake_chat.calls[-1]["headers"]["Authorization"] == "Bearer visitor-ds"
+
+
+def test_cors_headers_cover_security_shield_403(tmp_env, monkeypatch):
+    client = tmp_env["client"]
+    monkeypatch.setenv(security.ADMIN_TOKEN_ENV, "admin-secret")
+    origin = "http://127.0.0.1:5173"
+    r = client.post(
+        "/api/generate",
+        json={"prompt": "x"},
+        headers={"Origin": origin, "X-Image-Provider": "seedream_5_5"},
+    )
+    assert r.status_code == 403
+    assert r.headers.get("access-control-allow-origin") == origin
+
+
+# ------------------------------------------------------------------ 看图说话：视觉模型 + 关闭思考链 + 拒答降级
+
+
+def test_image_story_uses_deepseek_flash_with_thinking_disabled(tmp_env, monkeypatch):
+    story = json.dumps(
+        {"title": "下午的光", "content": "杯子放在窗台边，光沿着杯口慢慢挪，我坐着没动，等它挪到手背上。"},
+        ensure_ascii=False,
+    )
+    fake = FakeChatClient(story)
+    monkeypatch.setattr(api_index, "http_client", fake)
+    monkeypatch.setenv("DEEPSEEK_VISION_MODEL", "deepseek-flash")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "story-key")
+
+    r = tmp_env["client"].post("/api/prior/image-story", json=_story_body())
+    assert r.status_code == 200 and r.json()["status"] == "success"
+    payload = fake.calls[-1]["json"]
+    assert payload["model"] == "deepseek-flash"
+    assert payload["thinking"] == {"type": "disabled"}
+
+
+def test_image_story_refusal_returns_fallback(tmp_env, monkeypatch):
+    fake = FakeChatClient("抱歉，我无法生成这张图片的配文。")
+    monkeypatch.setattr(api_index, "http_client", fake)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "story-key")
+
+    r = tmp_env["client"].post("/api/prior/image-story", json=_story_body())
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "fallback"
+    assert "拒答" in body["reason"] and "安全策略" in body["reason"]
+
+
+def test_third_party_error_copy_never_mentions_ark():
+    for status_code, raw in (
+        (401, '{"error":{"message":"invalid api key"}}'),
+        (402, '{"error":{"message":"insufficient balance"}}'),
+        (429, '{"error":{"message":"rate limit"}}'),
+        (500, '{"error":{"message":"server busy"}}'),
+    ):
+        code, message = api_index._provider_friendly_error("OpenAI", status_code, raw)
+        assert code
+        assert "火山方舟" not in message and "ARK_API_KEY" not in message, (status_code, message)
+        assert "OpenAI" in message
+
+
+# ------------------------------------------------------------------ index.jsonl 并发热写
+
+
+def test_index_jsonl_threaded_append_keeps_all_rows(tmp_env):
+    from concurrent.futures import ThreadPoolExecutor
+
+    output_dir = tmp_env["output_dir"]
+    uri = _png_data_uri()
+
+    def archive(i):
+        api_index.archive_and_embed_metadata(
+            uri, f"prompt-{i}", "mock-model", "3:4", "1024x1536", "1024x1536"
+        )
+
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        list(pool.map(archive, range(24)))
+
+    lines = (output_dir / "index.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 24
+    images = {json.loads(line)["image"] for line in lines}
+    assert len(images) == 24
+    for rel in images:
+        assert (output_dir.parent / rel).is_file()
+

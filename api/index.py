@@ -1,12 +1,15 @@
 import asyncio
 import base64
 from datetime import datetime
+import io
 import json
 import logging
 import os
 import re
 import secrets
 import struct
+import tempfile
+import threading
 import uuid
 import zlib
 from contextlib import asynccontextmanager
@@ -99,6 +102,8 @@ http_client = None
 SESSION_USAGE: Dict[str, Any] = {
     "ark": {"requests": 0, "images": 0, "last_model": ""},
     "minimax": {"requests": 0, "images": 0, "last_model": ""},
+    "gpt_image": {"requests": 0, "images": 0, "last_model": ""},
+    "nanobanana_3": {"requests": 0, "images": 0, "last_model": ""},
     "deepseek": {
         "requests": 0,
         "prompt_tokens": 0,
@@ -108,6 +113,9 @@ SESSION_USAGE: Dict[str, Any] = {
         "last_model": "",
     },
 }
+
+# output/index.jsonl 追加与滚动重写的进程内串行锁，避免并发出图时台账交错写坏
+_INDEX_LOG_LOCK = threading.Lock()
 
 
 def _record_deepseek_usage(resp_dict: Any) -> None:
@@ -145,15 +153,7 @@ async def lifespan(app: FastAPI):
         await http_client.aclose()
 
 
-app = FastAPI(title="AIGC-M API (Volcengine Ark Agent Plan Gateway)", version="0.3.0", lifespan=lifespan)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=LOCAL_ALLOWED_ORIGINS,
-    allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+app = FastAPI(title="AIGC-M API (Volcengine Ark Agent Plan Gateway)", version="1.0.0-preview", lifespan=lifespan)
 
 # Phase 2B 插件化资产路由：宿主能力（全局配置/人脸摘要/用量记账/httpx 客户端/作品库守卫）
 packs_api.configure(
@@ -183,6 +183,31 @@ async def security_guard_middleware(request: Request, call_next):
                 },
             )
 
+    # 1.5) 口令锁的 BYOK 旁路（选项 A）：启用锁时，生图 / prior 接口需「口令或自有 Key」二选一
+    if security.admin_lock_enabled() and method == "POST":
+        if path == "/api/generate":
+            has_admin = security.verify_admin_token(request.headers.get("x-admin-token"))
+            has_key = bool(gateway_providers.clean_api_key(request.headers.get("x-image-api-key")))
+            if not has_admin and not has_key:
+                return JSONResponse(
+                    status_code=403,
+                    content={
+                        "code": "ADMIN_AUTH_REQUIRED",
+                        "message": "已开启管理员口令锁：请输入管理员口令，或填入自有生图 API Key 后使用",
+                    },
+                )
+        elif path.startswith("/api/prior/"):
+            has_admin = security.verify_admin_token(request.headers.get("x-admin-token"))
+            has_key = bool(security._clean_api_key(request.headers.get("x-deepseek-api-key")))
+            if not has_admin and not has_key:
+                return JSONResponse(
+                    status_code=403,
+                    content={
+                        "code": "ADMIN_AUTH_REQUIRED",
+                        "message": "已开启管理员口令锁：请输入管理员口令，或填入自有 DeepSeek Key 后使用",
+                    },
+                )
+
     # 2) 内存滑动窗口限流：触发返回 429 + 中文提示 + Retry-After
     bucket = security.rate_bucket(method, path)
     if bucket:
@@ -211,6 +236,16 @@ async def security_guard_middleware(request: Request, call_next):
             return await call_next(request)
 
     return await call_next(request)
+
+
+# CORS 最后注册 -> 成为最外层中间件，确保安全盾返回的 403 / 429 也带跨域响应头
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=LOCAL_ALLOWED_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 def load_json(relative_path: str):
@@ -379,6 +414,27 @@ def classify_upstream_error(status_code: int, raw_text: str) -> Tuple[str, str]:
 def humanize_upstream_error(status_code: int, raw_text: str) -> str:
     _, msg = classify_upstream_error(status_code, raw_text)
     return msg
+
+
+def _provider_friendly_error(
+    provider_label: str, status_code: int, raw_text: str
+) -> Tuple[str, str]:
+    """BYOK 第三方 provider 的独立中文文案：复用 error_code，但绝不提火山方舟 / ARK_API_KEY。"""
+    error_code, _ark_msg = classify_upstream_error(status_code, raw_text)
+    neutral = {
+        "INSUFFICIENT_BALANCE": f"{provider_label} 账户额度不足或已用尽，请在对应开放平台控制台核对余额后重试。",
+        "SAFETY_BLOCKED": f"{provider_label} 内容触发安全审核拦截，请调整提示词或参考图后重试。",
+        "IMAGE_INVALID": f"{provider_label} 参考图体积超限或格式异常，请压缩或更换图片后重试。",
+        "AUTH_INVALID": f"{provider_label} API Key 鉴权失败或无权访问，请检查 Key 是否正确。",
+        "RATE_LIMITED": f"{provider_label} 触发上游限流（HTTP 429），请稍后重试。",
+        "MODEL_UNAVAILABLE": f"{provider_label} 模型或接入点未开通（HTTP 404），请检查模型名与账户权益。",
+        "INVALID_PARAM": f"{provider_label} 请求参数校验未通过（HTTP 400），请检查分辨率与图片组合。",
+        "TIMEOUT": f"{provider_label} 上游响应超时，请稍后重试。",
+        "UPSTREAM_BUSY": f"{provider_label} 上游服务暂时繁忙（HTTP {status_code}），请稍后重试。",
+    }.get(error_code)
+    if neutral is None:
+        neutral = f"{provider_label} 生图失败（HTTP {status_code}），请检查账户状态与请求参数后重试。"
+    return error_code, neutral
 
 
 def classify_exception(e: Exception) -> Tuple[str, str]:
@@ -1211,12 +1267,12 @@ async def _generate_image_openai(req: "GenerateRequest", api_key: str) -> Dict[s
                 built["url"], built["headers"], built["payload"], timeout=180
             )
         if response.status_code != 200:
-            err_code, friendly = classify_upstream_error(response.status_code, response.text)
+            err_code, friendly = _provider_friendly_error("GPT-Image-1", response.status_code, response.text)
             return {
                 "status": "error",
                 "error_code": err_code,
                 "http_status": response.status_code,
-                "message": f"GPT-Image-1 生图失败：{friendly}",
+                "message": friendly,
                 "detail": _shorten(response.text),
                 "protocol": "openai_image",
                 "model": model_name,
@@ -1242,6 +1298,9 @@ async def _generate_image_openai(req: "GenerateRequest", api_key: str) -> Dict[s
             resolved_size=resolved_size,
             extra_metadata=req.metadata,
         )
+        SESSION_USAGE["gpt_image"]["requests"] += 1
+        SESSION_USAGE["gpt_image"]["images"] += 1
+        SESSION_USAGE["gpt_image"]["last_model"] = model_name
         return {
             "status": "success",
             "url": image_uri,
@@ -1273,6 +1332,22 @@ def _openai_resolved_size(aspect_ratio: str) -> str:
     if ar in {"4:3", "16:9", "3:2", "21:9"}:
         return "1536x1024"
     return "1024x1024"
+
+
+def _image_dimensions_from_uri(image_uri: str) -> str:
+    """从 data URI 用 Pillow 读取真实像素宽高（`WxH`）；任一步失败返回 `unknown`，绝不抛错。"""
+    try:
+        if Image is None or not image_uri or not image_uri.startswith("data:"):
+            return "unknown"
+        _mime, clean_b64 = sniff_image_mime(image_uri)
+        raw = base64.b64decode(clean_b64)
+        with Image.open(io.BytesIO(raw)) as im:
+            width, height = im.size
+        if width and height:
+            return f"{width}x{height}"
+    except Exception:
+        pass
+    return "unknown"
 
 
 async def _generate_image_gemini(req: "GenerateRequest", api_key: str) -> Dict[str, Any]:
@@ -1315,12 +1390,12 @@ async def _generate_image_gemini(req: "GenerateRequest", api_key: str) -> Dict[s
             built["url"], built["headers"], built["payload"], timeout=180
         )
         if response.status_code != 200:
-            err_code, friendly = classify_upstream_error(response.status_code, response.text)
+            err_code, friendly = _provider_friendly_error("Nano Banana 3", response.status_code, response.text)
             return {
                 "status": "error",
                 "error_code": err_code,
                 "http_status": response.status_code,
-                "message": f"Nano Banana 3 生图失败：{friendly}",
+                "message": friendly,
                 "detail": _shorten(response.text),
                 "protocol": "gemini_image",
                 "model": model_name,
@@ -1336,7 +1411,7 @@ async def _generate_image_gemini(req: "GenerateRequest", api_key: str) -> Dict[s
                 "protocol": "gemini_image",
                 "model": model_name,
             }
-        resolved_size = resolve_ark_seedream_size(req.aspect_ratio, req.image_size)
+        resolved_size = _image_dimensions_from_uri(image_uri)
         image_uri, archive_info = archive_and_embed_metadata(
             image_uri=image_uri,
             final_prompt=final_prompt,
@@ -1346,6 +1421,9 @@ async def _generate_image_gemini(req: "GenerateRequest", api_key: str) -> Dict[s
             resolved_size=resolved_size,
             extra_metadata=req.metadata,
         )
+        SESSION_USAGE["nanobanana_3"]["requests"] += 1
+        SESSION_USAGE["nanobanana_3"]["images"] += 1
+        SESSION_USAGE["nanobanana_3"]["last_model"] = model_name
         return {
             "status": "success",
             "url": image_uri,
@@ -1425,7 +1503,7 @@ def archive_and_embed_metadata(
 ) -> Tuple[str, Dict[str, str]]:
     """
     1. 将提示词与前端配置快照无损写入图片元数据；
-    2. 自动归档至 D:\\AIGC-M\\output\\YYYY-MM-DD\\ (同名图片 + .json 侧车) 并追加 output\\index.jsonl 台账；
+    2. 自动归档至 output/YYYY-MM-DD/ (同名图片 + .json 侧车) 并追加 output/index.jsonl 台账；
     3. 磁盘不可写时安全降级，仅返回带元数据的 Data URI，绝不阻断出图。
     """
     if not image_uri or not image_uri.startswith("data:"):
@@ -1510,8 +1588,9 @@ def archive_and_embed_metadata(
                 or ""
             ),
         }
-        with open(os.path.join(OUTPUT_DIR, "index.jsonl"), "a", encoding="utf-8") as f_idx:
-            f_idx.write(json.dumps(index_line, ensure_ascii=False) + "\n")
+        with _INDEX_LOG_LOCK:
+            with open(os.path.join(OUTPUT_DIR, "index.jsonl"), "a", encoding="utf-8") as f_idx:
+                f_idx.write(json.dumps(index_line, ensure_ascii=False) + "\n")
 
         archive_info["archived_path"] = rel_img
         archive_info["archived_meta_path"] = rel_meta
@@ -1751,41 +1830,42 @@ def _enforce_archive_limit() -> None:
         except OSError:
             pass
 
-    # 同步维护 index.jsonl：保留未被清理的行，原子替换
+    # 同步维护 index.jsonl：保留未被清理的行，原子替换（与追加共用串行锁）
     index_path = os.path.join(root, "index.jsonl")
-    if os.path.isfile(index_path):
-        kept_lines: List[str] = []
-        try:
-            with open(index_path, "r", encoding="utf-8", errors="replace") as fh:
-                raw_lines = fh.readlines()
-        except OSError as exc:
-            logger.warning("Archive limit read index failed: %s", exc)
-            return
-        for raw_line in raw_lines:
-            line = raw_line.strip()
-            if not line:
-                continue
+    with _INDEX_LOG_LOCK:
+        if os.path.isfile(index_path):
+            kept_lines: List[str] = []
             try:
-                row = json.loads(line)
-            except Exception:
-                continue
-            image = str((row or {}).get("image") or "").strip()
-            parts = os.path.normpath(image).replace("\\", "/").split("/")
-            if len(parts) >= 2 and (parts[-2], parts[-1]) in deleted:
-                continue
-            kept_lines.append(json.dumps(row, ensure_ascii=False))
-        tmp_path = f"{index_path}.tmp"
-        try:
-            with open(tmp_path, "w", encoding="utf-8") as fh:
-                fh.write("\n".join(kept_lines))
-                if kept_lines:
-                    fh.write("\n")
-            os.replace(tmp_path, index_path)
-        except OSError as exc:
-            logger.warning("Archive limit rewrite index failed: %s", exc)
-            if os.path.exists(tmp_path):
+                with open(index_path, "r", encoding="utf-8", errors="replace") as fh:
+                    raw_lines = fh.readlines()
+            except OSError as exc:
+                logger.warning("Archive limit read index failed: %s", exc)
+                return
+            for raw_line in raw_lines:
+                line = raw_line.strip()
+                if not line:
+                    continue
                 try:
-                    os.remove(tmp_path)
+                    row = json.loads(line)
+                except Exception:
+                    continue
+                image = str((row or {}).get("image") or "").strip()
+                parts = os.path.normpath(image).replace("\\", "/").split("/")
+                if len(parts) >= 2 and (parts[-2], parts[-1]) in deleted:
+                    continue
+                kept_lines.append(json.dumps(row, ensure_ascii=False))
+            tmp_fd, tmp_path = tempfile.mkstemp(prefix=".index-", suffix=".tmp", dir=root)
+            try:
+                with os.fdopen(tmp_fd, "w", encoding="utf-8", newline="\n") as fh:
+                    fh.write("\n".join(kept_lines))
+                    if kept_lines:
+                        fh.write("\n")
+                os.replace(tmp_path, index_path)
+            except OSError as exc:
+                logger.warning("Archive limit rewrite index failed: %s", exc)
+                try:
+                    if os.path.exists(tmp_path):
+                        os.remove(tmp_path)
                 except OSError:
                     pass
 
@@ -2182,9 +2262,10 @@ async def get_gateway_overview(request: Request):
 
     if ds_key:
         try:
-            resp = await _http_get(
+            resp = await _http_get_timeout(
                 f"{ds_base}/user/balance",
                 headers={"Authorization": f"Bearer {ds_key}", "Accept": "application/json"},
+                timeout=8.0,
             )
             if resp.status_code == 200:
                 payload = resp.json()
@@ -2670,14 +2751,7 @@ def _read_contrast_b_presets_raw() -> List[Dict[str, Any]]:
 
 
 def _save_contrast_b_presets_raw(raw: List[Dict[str, Any]]) -> None:
-    path = _contrast_b_presets_path()
-    parent = os.path.dirname(path)
-    if parent:
-        os.makedirs(parent, exist_ok=True)
-    tmp_path = f"{path}.tmp"
-    with open(tmp_path, "w", encoding="utf-8") as f:
-        json.dump(raw, f, ensure_ascii=False, indent=2)
-    os.replace(tmp_path, path)
+    storage.atomic_write_json(_contrast_b_presets_path(), raw)
 
 
 def _locate_contrast_b_option(raw: List[Any], option_id: str) -> Tuple[Optional[Dict[str, Any]], Optional[List[Any]], int]:
@@ -3034,14 +3108,9 @@ def _load_faces_data() -> Dict[str, Any]:
 
 
 def _save_faces_data(data: Dict[str, Any]) -> None:
-    faces_dir = _faces_dir()
-    os.makedirs(faces_dir, exist_ok=True)
-    path = _faces_meta_path()
-    tmp_path = f"{path}.tmp"
+    os.makedirs(_faces_dir(), exist_ok=True)
     payload = {"version": FACES_DATA_VERSION, "faces": data.get("faces") or []}
-    with open(tmp_path, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, indent=2)
-    os.replace(tmp_path, path)
+    storage.atomic_write_json(_faces_meta_path(), payload)
 
 
 def _face_public(face: Dict[str, Any]) -> Dict[str, Any]:

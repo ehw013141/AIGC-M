@@ -24,6 +24,11 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 try:
+    from PIL import Image
+except ImportError:  # 缩略图内容校验可选；缺失时跳过 verify，不阻断上传
+    Image = None
+
+try:
     from . import security, storage
     from .deepseek_prior import IMAGE_STORY_TONES, generate_image_story, image_story_tone_options
 except ImportError:  # pragma: no cover - 兼容 `python api/index.py` 直接运行
@@ -217,10 +222,6 @@ def _validate_recipe(pack: Dict[str, Any], raw_recipe: Any) -> Dict[str, Any]:
                 seen.append(target)
         clean["accessory_ids"] = seen
 
-    if clean.get("atomic_set") is True:
-        refs = [value for key, value in clean.items() if key.endswith("_id") and value]
-        if len(refs) != 1:
-            raise _http(400, "atomic_set 套装必须且只能引用 1 件原子单品")
     return clean
 
 
@@ -853,6 +854,11 @@ def upload_pack_thumb(pack_id: str, req: ThumbUploadRequest):
         raise _http(400, "Base64 图片解码失败")
     if len(payload) > MAX_THUMB_BYTES:
         raise _http(413, "缩略图体积超过 3MB 上限")
+    if Image is not None:
+        try:
+            Image.open(io.BytesIO(payload)).verify()
+        except Exception:
+            raise _http(400, "缩略图内容损坏或非有效图片")
     thumbs_dir = storage.pack_thumbs_dir(pid)
     os.makedirs(thumbs_dir, exist_ok=True)
     filename = f"th_{datetime.now().strftime('%y%m%d_%H%M%S')}_{secrets.token_hex(3)}.{ext}"
@@ -873,6 +879,10 @@ def create_pack_set(pack_id: str, req: SetPayload):
     if group_id not in _pack_group_ids(sets_doc):
         raise _http(400, f"group_id 不属于本包套组: {group_id}")
     recipe = _validate_recipe(pack, req.recipe)
+    if req.atomic_set:
+        refs = [v for k, v in recipe.items() if k.endswith("_id") and v]
+        if len(refs) != 1:
+            raise _http(400, "atomic_set 套装必须且只能引用 1 件原子单品")
     scene_id = req.recommended_scene_id or None
     if scene_id and scene_id not in _scene_ids(pack):
         raise _http(400, f"recommended_scene_id 不属于本包场景: {scene_id}")
@@ -939,12 +949,18 @@ def update_pack_set(pack_id: str, set_id: str, req: SetPayload):
         if any(x not in storage.SLOTS for x in replaces):
             raise _http(400, "replaces_slots 含非法槽位")
         previous["replaces_slots"] = replaces
-    if req.recommended_scene_id not in (None, ""):
-        if req.recommended_scene_id not in _scene_ids(pack):
-            raise _http(400, f"recommended_scene_id 不属于本包场景: {req.recommended_scene_id}")
-        previous["recommended_scene_id"] = req.recommended_scene_id
-    else:
-        previous["recommended_scene_id"] = None
+    if "recommended_scene_id" in req.model_fields_set:
+        new_scene = req.recommended_scene_id
+        if new_scene not in (None, ""):
+            if new_scene not in _scene_ids(pack):
+                raise _http(400, f"recommended_scene_id 不属于本包场景: {new_scene}")
+            previous["recommended_scene_id"] = new_scene
+        else:
+            previous["recommended_scene_id"] = None
+    if previous.get("atomic_set"):
+        refs = [v for k, v in (previous.get("recipe") or {}).items() if k.endswith("_id") and v]
+        if len(refs) != 1:
+            raise _http(400, "atomic_set 套装必须且只能引用 1 件原子单品")
 
     entries[index] = previous
     _save_sets(pid, sets_doc)
@@ -1147,12 +1163,25 @@ def delete_pack_outfit(pack_id: str, outfit_id: str):
     except ValueError as exc:
         raise _http(400, str(exc))
     existing = storage.custom_outfits(wardrobe)
+    target = next((x for x in existing if x.get("id") == outfit_id), None)
     kept = [x for x in existing if x.get("id") != outfit_id]
-    if len(kept) == len(existing):
+    if target is None:
         raise _http(404, f"未找到套组: {outfit_id}")
+    removed_thumb_file = ""
+    thumb = str(target.get("thumb") or "")
     wardrobe["custom_outfits"] = kept
+    # 只有被删套组的缩略图不再被同包其他单品/套组引用时，才物理删除（独占才删）
+    if thumb and not storage.thumb_in_use(wardrobe, thumb):
+        try:
+            safe_thumb = storage.guard_thumb_filename(thumb)
+            thumb_path = storage.pack_thumb_path(pid, safe_thumb)
+            if os.path.isfile(thumb_path):
+                os.remove(thumb_path)
+                removed_thumb_file = safe_thumb
+        except (ValueError, OSError):
+            pass
     _save_wardrobe(pid, wardrobe)
-    return {"status": "success", "deleted_id": outfit_id}
+    return {"status": "success", "deleted_id": outfit_id, "removed_thumb_file": removed_thumb_file}
 
 
 # ------------------------------------------------------------------ Packs 场景写
@@ -1604,6 +1633,11 @@ def upload_vault_thumb(req: ThumbUploadRequest):
         raise _http(400, "Base64 图片解码失败")
     if len(payload) > MAX_THUMB_BYTES:
         raise _http(413, "缩略图体积超过 3MB 上限")
+    if Image is not None:
+        try:
+            Image.open(io.BytesIO(payload)).verify()
+        except Exception:
+            raise _http(400, "缩略图内容损坏或非有效图片")
     os.makedirs(storage.vault_thumbs_dir(), exist_ok=True)
     filename = f"th_{datetime.now().strftime('%y%m%d_%H%M%S')}_{secrets.token_hex(3)}.{ext}"
     storage.atomic_write_bytes(storage.vault_thumb_path(filename), payload)

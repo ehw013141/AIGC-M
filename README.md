@@ -173,7 +173,7 @@ AIGC_M_MAX_OUTPUT_FILES=2000
 
 > **BYOK 即用即焚**：前端可临时填入自有 Key，经请求头 `X-Image-Api-Key`（生图）与 `X-Deepseek-Api-Key`（DeepSeek）透传，**优先级高于 `.env`**，用后即焚、不落盘、不回显。
 >
-> **安全盾**：配置 `AIGC_M_ADMIN_TOKEN` 后，所有写端点（生图、资产 CRUD、DLC 启停等）须携带 `X-Admin-Token` 请求头方可访问；`AIGC_M_MAX_OUTPUT_FILES` 限制 `output/` 归档文件上限，超出时拒绝写入。未配置 Token 时仅限本地回环使用。
+> **安全盾**：配置 `AIGC_M_ADMIN_TOKEN` 后，资产写端点（packs / faces / contrast-b 等 CRUD）须携带 `X-Admin-Token` 请求头；生图（`POST /api/generate`）与 AI 辅助（`POST /api/prior/*`）为**选项 A 二选一**——正确管理员口令，或自带 `X-Image-Api-Key` / `X-Deepseek-Api-Key`，两者皆无时返回 403 `ADMIN_AUTH_REQUIRED`。`AIGC_M_MAX_OUTPUT_FILES` 是 `output/` 的 **FIFO 滚动清理上限**：**设为正整数后，每次新出图归档超出上限将按修改时间永久删除最旧的成图、同名 .json 侧车与缩略图并重写 index.jsonl；设为 0（默认）表示不删除任何历史作品**。未配置 Token 时仅限本地回环使用。
 >
 > **`.env.example`** 已提供四 provider 与安全盾变量占位模板，复制为 `.env` 后按需填写即可；`.env` 严格隔离，已被 `.gitignore` 忽略，禁止提交。
 
@@ -253,7 +253,7 @@ npm run build
 
 * **插件化三层架构**：资产重构为 `core` 底座 / `packs` 风格包 / `vault` 全局仓库三层，新增风格包大厅与 DLC 启停管理；9 包含 97 套装 / 69 场景，默认启用 urban_chic / intimate_boudoir / ethnic_exotic / neo_chinese 四包，其余 5 包 disabled 但数据完整。
 * **背面视野过滤器**：新增背面视野过滤器，规避背面视角下的穿帮与遮挡失真。
-* **BYOK 4 模网关与安全盾**：生图接入 Seedream 5.5（默认）/ MiniMax H3-Image / Nano Banana / GPT-Image 四路 BYOK，Key 经 `X-Image-Api-Key` / `X-Deepseek-Api-Key` 即用即焚；新增 `security.py` 安全盾（`AIGC_M_ADMIN_TOKEN`、`AIGC_M_MAX_OUTPUT_FILES` 与写端点守卫）。
+* **BYOK 4 模网关与安全盾**：生图接入 Seedream 5.5（默认）/ MiniMax H3-Image / Nano Banana / GPT-Image 四路 BYOK，Key 经 `X-Image-Api-Key` / `X-Deepseek-Api-Key` 即用即焚；新增 `security.py` 安全盾（`AIGC_M_ADMIN_TOKEN` 口令锁 + 自有 Key 旁路，`AIGC_M_MAX_OUTPUT_FILES` FIFO 滚动清理与写端点守卫）。
 * **统一创意中心**：聚合 AI 解构 / AB 反差双拍 / 2D 拼豆 / 看图说话，新增 `POST /api/prior/image-story`，下线小红书文案浮层。
 * **右栏双列 48px 卡片对齐**：右栏视觉库卡片改为双列 48px 对齐栅格，浏览更紧凑一致。
 * **旧路由与旧数据清零**：移除 `/api/styles*`、`/api/wardrobe*`、`/api/assets*`、`/api/prior/xhs-copy` 等旧路由与旧资产数据，统一由 `/api/core`、`/api/packs*`、`/api/vault*` 承载。

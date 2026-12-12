@@ -4,7 +4,7 @@
 - **智能体名称**：`wardrobe-director`（定义位于 `.opencode/agents/wardrobe_director.md`）
 - **绑定技能**：`aigc-m-wardrobe-director`
 - **触发范围**：凡涉及以下任一改动，均须启用 `wardrobe-director`：
-  1. 新增或修订 `api/data/assets/photography/wardrobe.json`、`clothing.json`、`contrast_b.json`、`scenes.json` 等穿搭 / 套装 / 场景资产数据；
+  1. 新增或修订 `api/data/core/*.json`、`api/data/packs/*/{wardrobe,sets,scenes,manifest}.json`、`api/data/vault/*.json` 等穿搭 / 套装 / 场景资产数据；
   2. 修改 `frontend/src/prompt/builders/photography/colorDye.ts`、`frontend/src/prompt/lint.ts`、`frontend/src/config/promptEffects.ts`、`traces.ts` 等染色 / 校验 / 特效 / 痕迹造型逻辑；
   3. 调整纸娃娃六槽位穿搭、可视化染色、主题套装与配套场景联动、AB 反差 B 面锁衣等服饰审美相关交互；
   4. 排查服饰穿搭一致性、物理穿帮、配色失真或装扮风格冲突问题。
