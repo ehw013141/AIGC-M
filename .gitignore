@@ -21,10 +21,8 @@ output/
 # --- runtime local data (人脸人设库原图与元数据) ---
 api/data/faces/
 
-# --- agent / tooling config (not required at runtime) ---
-.opencode/*
-!.opencode/agents/
-!.opencode/skills/
+# --- agent / tooling config (local only, not required at runtime) ---
+.opencode/
 sync_ai_audit.ps1
 
 # --- frontend build output (vite outDir ../public) ---
