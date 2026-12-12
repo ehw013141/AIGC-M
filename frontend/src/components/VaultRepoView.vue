@@ -23,6 +23,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: "packs-changed"): void
   (e: "open-copy-to-pack"): void
+  (e: "open-deconstruct"): void
 }>()
 
 const api = createVaultApi(props.apiBase)
@@ -322,6 +323,12 @@ onMounted(load)
     <div v-if="errorMsg" class="vault-toast err">⚠️ {{ errorMsg }}</div>
 
     <div v-if="loading && vault.stats.items + vault.stats.scenes === 0" class="vault-empty">正在加载 Vault…</div>
+    <div v-else-if="vault.stats.items + vault.stats.scenes === 0" class="vault-empty vault-empty--guide">
+      <div class="vault-empty-mark" aria-hidden="true">🗄️</div>
+      <p class="vault-empty-title">全局 Vault 是空的</p>
+      <p class="vault-empty-desc">Vault 是全流程复用的公共资产仓库。用「AI 解构」从图片 / 文本 / 场景中抽取单品，即可沉淀到这里跨包复用。</p>
+      <button type="button" class="vault-empty-cta" @click="emit('open-deconstruct')">✨ 打开 AI 解构</button>
+    </div>
     <div v-else-if="visibleItems.length === 0 && visibleScenes.length === 0" class="vault-empty">
       暂无匹配资产
     </div>
@@ -538,6 +545,48 @@ onMounted(load)
   text-align: center;
   color: var(--text-muted, #94a3b8);
   font-size: 0.8rem;
+}
+
+/* A15：空仓引导态 */
+.vault-empty--guide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 54px 16px;
+}
+.vault-empty-mark {
+  font-size: 2rem;
+  line-height: 1;
+  opacity: 0.9;
+}
+.vault-empty-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #e2e8f0;
+}
+.vault-empty-desc {
+  margin: 0;
+  max-width: 440px;
+  line-height: 1.55;
+  color: var(--text-sec, #cbd5e1);
+  font-size: 0.8rem;
+}
+.vault-empty-cta {
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 9px;
+  border: 1px solid rgba(129, 140, 248, 0.7);
+  background: rgba(99, 102, 241, 0.42);
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+.vault-empty-cta:hover {
+  background: rgba(99, 102, 241, 0.62);
 }
 
 .vault-grid {

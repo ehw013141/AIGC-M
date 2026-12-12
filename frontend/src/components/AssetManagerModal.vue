@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from "vue"
+import { createPacksApi } from "../api/packsApi"
 import type {
   WardrobeCatalog,
   WardrobeItem,
@@ -517,6 +518,8 @@ const onDraftSlotChange = () => {
 }
 
 // --- API 操作封装 ---
+const packsApi = createPacksApi(props.apiBase)
+
 const syncCatalogResponse = (data: any) => {
   if (data?.slots || data?.outfits) {
     emit("catalog-updated", {
@@ -532,6 +535,41 @@ const syncCatalogResponse = (data: any) => {
       outfits: Array.isArray(data.outfits) ? data.outfits : props.catalog.outfits || [],
     })
   }
+}
+
+/** 统一从 ApiError / 原始 detail 提取可读中文错误 */
+const errText = (e: any, fallback: string): string => {
+  const d = e?.detail
+  if (typeof d === "string" && d) return d
+  if (d && typeof d === "object" && typeof d.message === "string" && d.message) return d.message
+  if (typeof e?.message === "string" && e.message) return e.message
+  return fallback
+}
+
+/** 包内纸娃娃写操作必须有激活包作为数据容器 */
+const requirePackId = (): string | null => {
+  const pid = (props.activePackId || "").trim()
+  if (!pid) {
+    errorMsg.value = "请先进入一个风格包后再编辑纸娃娃资产"
+    return null
+  }
+  return pid
+}
+
+/**
+ * 写成功后重取 pack payload 回填目录（瘦契约：写响应不回完整衣柜）。
+ * 加载层 custom_outfits → outfits 已对齐，此处同样只读 payload.wardrobe.custom_outfits。
+ */
+const refreshPackCatalog = async () => {
+  const pid = (props.activePackId || "").trim()
+  if (!pid) return
+  const payload = await packsApi.getPack(pid)
+  const doc: any = payload?.wardrobe || {}
+  syncCatalogResponse({
+    slots: doc.slots,
+    categories: doc.categories,
+    outfits: Array.isArray(doc.custom_outfits) ? doc.custom_outfits : [],
+  })
 }
 
 const submitDrawer = async () => {
@@ -569,40 +607,25 @@ const submitDrawer = async () => {
   busy.value = true
   errorMsg.value = ""
   try {
-    let res: Response
+    const pid = requirePackId()
+    if (!pid) return
     if (drawerMode.value === "create") {
-      res = await fetch(`${props.apiBase}/api/wardrobe/${props.styleId}/items`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          slot: draft.target_slot,
-          item: itemPayload,
-        }),
-      })
+      await packsApi.createItem(pid, draft.target_slot, itemPayload)
     } else {
-      res = await fetch(
-        `${props.apiBase}/api/wardrobe/${props.styleId}/items/${editingOriginalSlot.value}/${encodeURIComponent(editingOriginalId.value)}`,
-        {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            item: itemPayload,
-            target_slot: draft.target_slot,
-          }),
-        }
+      await packsApi.updateItem(
+        pid,
+        editingOriginalSlot.value,
+        editingOriginalId.value,
+        itemPayload,
+        draft.target_slot
       )
     }
-    const data = await res.json()
-    if (!res.ok || data?.status !== "success") {
-      errorMsg.value = data?.detail || data?.message || "保存失败"
-      return
-    }
-    syncCatalogResponse(data)
+    await refreshPackCatalog()
     activeSlot.value = draft.target_slot
     drawerOpen.value = false
     flashStatus(drawerMode.value === "create" ? "✅ 新单品已入库" : "✅ 单品已保存更新")
   } catch (e: any) {
-    errorMsg.value = `网络异常：${e?.message || e}`
+    errorMsg.value = errText(e, "保存失败")
   } finally {
     busy.value = false
   }
@@ -610,23 +633,17 @@ const submitDrawer = async () => {
 
 const toggleFavoriteQuick = async (item: WardrobeItem) => {
   if (busy.value) return
+  const pid = requirePackId()
+  if (!pid) return
   busy.value = true
   try {
-    const res = await fetch(
-      `${props.apiBase}/api/wardrobe/${props.styleId}/items/${activeSlot.value}/${encodeURIComponent(item.id)}`,
-      {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          item: { ...item, favorite: !item.favorite },
-          target_slot: activeSlot.value,
-        }),
-      }
-    )
-    const data = await res.json()
-    if (res.ok && data?.status === "success") {
-      syncCatalogResponse(data)
-    }
+    await packsApi.updateItem(pid, activeSlot.value, item.id, {
+      ...item,
+      favorite: !item.favorite,
+    })
+    await refreshPackCatalog()
+  } catch (e: any) {
+    errorMsg.value = errText(e, "收藏操作失败")
   } finally {
     busy.value = false
   }
@@ -648,6 +665,10 @@ const onCascadeDeleted = (payload: {
 }) => {
   const label = deleteTarget.value?.label || payload.assetId
   deleteTarget.value = null
+  // 被删单品正是抽屉编辑对象时，关闭抽屉避免悬空编辑
+  if (payload.assetType === "item" && drawerOpen.value && editingOriginalId.value === payload.assetId) {
+    drawerOpen.value = false
+  }
   const bits: string[] = []
   if (payload.cleanedSets.length) bits.push(`清理套组引用 ${payload.cleanedSets.length} 处`)
   if (payload.cleanedOutfits.length) bits.push(`清理穿搭引用 ${payload.cleanedOutfits.length} 处`)
@@ -659,42 +680,16 @@ const onCascadeDeleted = (payload: {
 }
 
 const deleteSingleItem = async (item: WardrobeItem) => {
-  // 包内资产删除统一走 packsApi 两阶段级联删除（409 → force → 摘要）
-  if (props.activePackId) {
-    deleteTarget.value = {
-      assetType: "item",
-      assetId: item.id,
-      label: item.label,
-      slot: activeSlot.value,
-    }
+  // 包内单品删除统一走 packsApi 两阶段级联删除（409 → force → 摘要）
+  if (!props.activePackId) {
+    errorMsg.value = "请先进入一个风格包后再删除纸娃娃单品"
     return
   }
-  if (confirmDeleteItemId.value !== item.id) {
-    confirmDeleteItemId.value = item.id
-    return
-  }
-  if (busy.value) return
-  busy.value = true
-  try {
-    const res = await fetch(
-      `${props.apiBase}/api/wardrobe/${props.styleId}/items/${activeSlot.value}/${encodeURIComponent(item.id)}`,
-      { method: "DELETE" }
-    )
-    const data = await res.json()
-    if (!res.ok || data?.status !== "success") {
-      errorMsg.value = data?.detail || "删除失败"
-      return
-    }
-    confirmDeleteItemId.value = null
-    if (drawerOpen.value && editingOriginalId.value === item.id) {
-      drawerOpen.value = false
-    }
-    syncCatalogResponse(data)
-    flashStatus(`🗑️ 已删除「${item.label}」`)
-  } catch (e: any) {
-    errorMsg.value = `删除异常：${e?.message || e}`
-  } finally {
-    busy.value = false
+  deleteTarget.value = {
+    assetType: "item",
+    assetId: item.id,
+    label: item.label,
+    slot: activeSlot.value,
   }
 }
 
@@ -702,20 +697,17 @@ const deleteSingleItem = async (item: WardrobeItem) => {
 const addCategory = async () => {
   const name = newCatName.value.trim()
   if (!name || busy.value) return
+  const pid = requirePackId()
+  if (!pid) return
   busy.value = true
   try {
-    const res = await fetch(`${props.apiBase}/api/wardrobe/${props.styleId}/categories`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ slot: activeSlot.value, action: "add", name }),
-    })
-    const data = await res.json()
-    if (res.ok && data?.status === "success") {
-      newCatName.value = ""
-      syncCatalogResponse(data)
-      activeCategory.value = name
-      flashStatus(`✅ 已新建分类「${name}」`)
-    }
+    await packsApi.manageCategories(pid, { slot: activeSlot.value, action: "add", name })
+    await refreshPackCatalog()
+    newCatName.value = ""
+    activeCategory.value = name
+    flashStatus(`✅ 已新建分类「${name}」`)
+  } catch (e: any) {
+    errorMsg.value = errText(e, "新建分类失败")
   } finally {
     busy.value = false
   }
@@ -733,25 +725,22 @@ const submitRenameCat = async (oldName: string) => {
     renamingCat.value = null
     return
   }
+  const pid = requirePackId()
+  if (!pid) return
   busy.value = true
   try {
-    const res = await fetch(`${props.apiBase}/api/wardrobe/${props.styleId}/categories`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        slot: activeSlot.value,
-        action: "rename",
-        name: oldName,
-        new_name: nextName,
-      }),
+    await packsApi.manageCategories(pid, {
+      slot: activeSlot.value,
+      action: "rename",
+      name: oldName,
+      new_name: nextName,
     })
-    const data = await res.json()
-    if (res.ok && data?.status === "success") {
-      if (activeCategory.value === oldName) activeCategory.value = nextName
-      renamingCat.value = null
-      syncCatalogResponse(data)
-      flashStatus(`✅ 已重命名为「${nextName}」`)
-    }
+    await refreshPackCatalog()
+    if (activeCategory.value === oldName) activeCategory.value = nextName
+    renamingCat.value = null
+    flashStatus(`✅ 已重命名为「${nextName}」`)
+  } catch (e: any) {
+    errorMsg.value = errText(e, "重命名失败")
   } finally {
     busy.value = false
   }
@@ -763,20 +752,17 @@ const deleteCategory = async (cat: string) => {
     return
   }
   if (busy.value) return
+  const pid = requirePackId()
+  if (!pid) return
   busy.value = true
   try {
-    const res = await fetch(`${props.apiBase}/api/wardrobe/${props.styleId}/categories`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ slot: activeSlot.value, action: "delete", name: cat }),
-    })
-    const data = await res.json()
-    if (res.ok && data?.status === "success") {
-      if (activeCategory.value === cat) activeCategory.value = "ALL"
-      confirmDeleteCat.value = null
-      syncCatalogResponse(data)
-      flashStatus(`已移除分类「${cat}」（原单品保留在未分类中）`)
-    }
+    await packsApi.manageCategories(pid, { slot: activeSlot.value, action: "delete", name: cat })
+    await refreshPackCatalog()
+    if (activeCategory.value === cat) activeCategory.value = "ALL"
+    confirmDeleteCat.value = null
+    flashStatus(`已移除分类「${cat}」（原单品保留在未分类中）`)
+  } catch (e: any) {
+    errorMsg.value = errText(e, "删除分类失败")
   } finally {
     busy.value = false
   }
@@ -794,45 +780,40 @@ const runBulkAction = async (
   }
   busy.value = true
   errorMsg.value = ""
+  const pid = requirePackId()
+  if (!pid) {
+    busy.value = false
+    return
+  }
   try {
-    const res = await fetch(`${props.apiBase}/api/wardrobe/${props.styleId}/items/bulk`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        slot: activeSlot.value,
-        item_ids: selectedIds.value,
-        action,
-        category: action === "set_category" ? bulkCategoryTarget.value : undefined,
-        target_slot: action === "move_slot" ? bulkMoveSlotTarget.value : undefined,
-        favorite: action === "set_favorite" ? Boolean(favVal) : undefined,
-      }),
+    const res = await packsApi.bulkItems(pid, {
+      slot: activeSlot.value,
+      item_ids: selectedIds.value,
+      action,
+      category: action === "set_category" ? bulkCategoryTarget.value : undefined,
+      target_slot: action === "move_slot" ? bulkMoveSlotTarget.value : undefined,
+      favorite: action === "set_favorite" ? Boolean(favVal) : undefined,
     })
-    const data = await res.json()
-    if (!res.ok || data?.status !== "success") {
-      errorMsg.value = data?.detail || "批量操作失败"
-      return
-    }
-    syncCatalogResponse(data)
+    const affected = Number(res?.affected || 0)
+    await refreshPackCatalog()
     selectedIds.value = []
     confirmBulkDelete.value = false
     const msgMap = {
-      set_category: `✅ 已批量归类 ${data.affected} 件单品`,
-      move_slot: `✅ 已迁移 ${data.affected} 件单品至目标槽位`,
-      set_favorite: favVal ? `⭐ 已批量星标 ${data.affected} 件` : `☆ 已取消星标 ${data.affected} 件`,
-      delete: `🗑️ 已批量删除 ${data.affected} 件单品`,
+      set_category: `✅ 已批量归类 ${affected} 件单品`,
+      move_slot: `✅ 已迁移 ${affected} 件单品至目标槽位`,
+      set_favorite: favVal ? `⭐ 已批量星标 ${affected} 件` : `☆ 已取消星标 ${affected} 件`,
+      delete: `🗑️ 已批量删除 ${affected} 件单品`,
     }
     flashStatus(msgMap[action])
   } catch (e: any) {
-    errorMsg.value = `批量操作异常：${e?.message || e}`
+    errorMsg.value = errText(e, "批量操作失败")
   } finally {
     busy.value = false
   }
 }
 // --- 缩略图压缩、上传与 URL 解析 ---
 const getThumbUrl = (thumb?: string) =>
-  thumb
-    ? `${props.apiBase}/api/wardrobe/${props.styleId}/thumbs/${encodeURIComponent(thumb)}`
-    : ""
+  thumb ? packsApi.thumbUrl((props.activePackId || "").trim(), thumb) : ""
 
 const compressFileToThumb = (file: File, maxEdge = 360): Promise<string> =>
   new Promise((resolve, reject) => {
@@ -870,23 +851,20 @@ const uploadThumbFile = async (file: File): Promise<string | null> => {
     errorMsg.value = "请选择 JPG / PNG / WebP 图片文件"
     return null
   }
+  const pid = requirePackId()
+  if (!pid) return null
   uploadingThumb.value = true
   errorMsg.value = ""
   try {
     const dataUrl = await compressFileToThumb(file, 360)
-    const res = await fetch(`${props.apiBase}/api/wardrobe/${props.styleId}/thumbs`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ image_data_url: dataUrl }),
-    })
-    const data = await res.json()
-    if (!res.ok || data?.status !== "success" || !data?.thumb) {
-      errorMsg.value = data?.detail || "缩略图上传失败"
+    const data = await packsApi.uploadThumb(pid, dataUrl)
+    if (!data?.thumb) {
+      errorMsg.value = "缩略图上传失败"
       return null
     }
     return String(data.thumb)
   } catch (e: any) {
-    errorMsg.value = `上传失败：${e?.message || e}`
+    errorMsg.value = errText(e, "缩略图上传失败")
     return null
   } finally {
     uploadingThumb.value = false
@@ -938,21 +916,15 @@ const resolveOutfitItemLabels = (outfit: WardrobeOutfitPreset): string[] => {
 
 const updateOutfitField = async (outfitId: string, payload: Record<string, any>, toastText?: string) => {
   if (busy.value) return
+  const pid = requirePackId()
+  if (!pid) return
   busy.value = true
   try {
-    const res = await fetch(
-      `${props.apiBase}/api/wardrobe/${props.styleId}/outfits/${encodeURIComponent(outfitId)}`,
-      {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      }
-    )
-    const data = await res.json()
-    if (res.ok && data?.status === "success") {
-      syncCatalogResponse(data)
-      if (toastText) flashStatus(toastText)
-    }
+    await packsApi.updateOutfit(pid, outfitId, payload)
+    await refreshPackCatalog()
+    if (toastText) flashStatus(toastText)
+  } catch (e: any) {
+    errorMsg.value = errText(e, "套装更新失败")
   } finally {
     busy.value = false
   }
@@ -987,18 +959,16 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
     return
   }
   if (busy.value) return
+  const pid = requirePackId()
+  if (!pid) return
   busy.value = true
   try {
-    const res = await fetch(
-      `${props.apiBase}/api/wardrobe/${props.styleId}/outfits/${encodeURIComponent(outfit.id)}`,
-      { method: "DELETE" }
-    )
-    const data = await res.json()
-    if (res.ok && data?.status === "success") {
-      confirmDeleteOutfitId.value = null
-      syncCatalogResponse(data)
-      flashStatus(`🗑️ 已删除套装「${outfit.label}」`)
-    }
+    await packsApi.deleteOutfit(pid, outfit.id)
+    confirmDeleteOutfitId.value = null
+    await refreshPackCatalog()
+    flashStatus(`🗑️ 已删除套装「${outfit.label}」`)
+  } catch (e: any) {
+    errorMsg.value = errText(e, "删除套装失败")
   } finally {
     busy.value = false
   }
@@ -1057,7 +1027,8 @@ const deleteOutfitPreset = async (outfit: WardrobeOutfitPreset) => {
 
         <!-- 作用域 2：全局 Vault 仓库 -->
         <VaultRepoView v-else-if="activeScope === 'vault'" :api-base="apiBase" :active-pack-id="activePackId"
-          @packs-changed="emit('packs-changed')" />
+          @packs-changed="emit('packs-changed')"
+          @open-deconstruct="emit('open-ai-deconstruct', { slot: activeSlot })" />
 
         <!-- 作用域 3：Core 底座（全局面人设 + 反差母版，不随包切换） -->
         <template v-else-if="activeScope === 'core'">

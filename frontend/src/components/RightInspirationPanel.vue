@@ -19,6 +19,7 @@ import type {
   WardrobeSlotKey,
 } from "../prompt/builders/photography/wardrobe"
 import { compressDataUrlToThumb } from "../utils/imageUtils"
+import { createPacksApi } from "../api/packsApi"
 import WardrobeDyePopover from "./WardrobeDyePopover.vue"
 
 interface SlotGroup {
@@ -40,6 +41,8 @@ type AtomicLockInput = Record<string, { locked: boolean; reason?: string } | boo
 const props = defineProps<{
   apiBase: string
   styleId: string
+  /** 当前激活风格包 id（packs 数据容器；为空时禁止写回包资产） */
+  activePackId?: string
   visibleVisualTabs: Array<{ key: VisualSlotKey; icon: string; label: string }>
   activeVisualSlot: VisualSlotKey
   activeCategoryMap: Record<VisualSlotKey, string>
@@ -88,9 +91,23 @@ const emit = defineEmits<{
   (e: "select-set", setId: string): void
 }>()
 
+const packsApi = createPacksApi(props.apiBase)
+
 const packSets = computed<PackSetListItem[]>(() =>
   Array.isArray(props.packSetList) ? props.packSetList : []
 )
+
+/**
+ * 影楼套组卡片文案减负（Phase 3E）：
+ * 卡片上方已有分组筛选胶囊，卡内不再重复「分组全名 + 套组名」双行全文，
+ * 主标题只留干净套组名，副行只留去英文括号后的分组短名；完整名称保留在 title 属性。
+ */
+const stripBracketSuffix = (text: string): string =>
+  String(text || "").split(/[\(（]/)[0].trim()
+
+const packSetCardTitle = (label: string): string => stripBracketSuffix(label) || label
+
+const packSetGroupShort = (groupLabel?: string): string => stripBracketSuffix(groupLabel || "")
 
 /** 原子锁判定：兼容 boolean 与 {locked} 两种入参 */
 const isSlotLocked = (slot: string): boolean => {
@@ -341,9 +358,7 @@ const outfitSaveUseCanvas = ref(true)
 const savingOutfit = ref(false)
 
 const getWardrobeThumbUrl = (thumb?: string) =>
-  thumb
-    ? `${props.apiBase}/api/wardrobe/${props.styleId || "photography"}/thumbs/${encodeURIComponent(thumb)}`
-    : ""
+  thumb ? packsApi.thumbUrl((props.activePackId || "").trim(), thumb) : ""
 
 const sortedOutfitPresets = computed<WardrobeOutfitPreset[]>(() =>
   (props.wardrobeCatalog.outfits || [])
@@ -364,15 +379,12 @@ const openQuickSaveOutfit = () => {
 }
 
 const uploadWardrobeThumbDataUrl = async (dataUrl: string): Promise<string | null> => {
+  const pid = (props.activePackId || "").trim()
+  if (!pid) return null
   try {
     const small = await compressDataUrlToThumb(dataUrl, 360)
-    const res = await fetch(`${props.apiBase}/api/wardrobe/${props.styleId || "photography"}/thumbs`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ image_data_url: small }),
-    })
-    const data = await res.json()
-    return res.ok && data?.status === "success" && data?.thumb ? String(data.thumb) : null
+    const data = await packsApi.uploadThumb(pid, small)
+    return data?.thumb ? String(data.thumb) : null
   } catch {
     return null
   }
@@ -381,6 +393,8 @@ const uploadWardrobeThumbDataUrl = async (dataUrl: string): Promise<string | nul
 const saveCurrentAsOutfitPreset = async () => {
   const label = outfitSaveName.value.trim()
   if (!label || savingOutfit.value) return
+  const pid = (props.activePackId || "").trim()
+  if (!pid) return
   savingOutfit.value = true
   try {
     const mw = props.modularWardrobe
@@ -388,29 +402,27 @@ const saveCurrentAsOutfitPreset = async () => {
     if (outfitSaveUseCanvas.value && props.generatedImage?.startsWith("data:")) {
       thumbName = await uploadWardrobeThumbDataUrl(props.generatedImage)
     }
-    const res = await fetch(`${props.apiBase}/api/wardrobe/${props.styleId || "photography"}/outfits`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        label,
-        thumb: thumbName,
-        support_mode: mw.support_mode,
-        outerwear_state: mw.outerwear ? mw.outerwear_state : "none",
-        tuck_state: mw.tuck_state,
-        inner_top_id: mw.inner_top?.id || null,
-        outerwear_id: mw.outerwear?.id || null,
-        bottom_id: mw.bottom?.id || null,
-        hosiery_id: mw.hosiery?.id || null,
-        footwear_id: mw.footwear?.id || null,
-        accessory_ids: (mw.accessories || []).map(a => a.id),
-        color_overrides: mw.color_overrides || {},
-      }),
+    await packsApi.createOutfit(pid, {
+      label,
+      thumb: thumbName,
+      support_mode: mw.support_mode,
+      outerwear_state: mw.outerwear ? mw.outerwear_state : "none",
+      tuck_state: mw.tuck_state,
+      inner_top_id: mw.inner_top?.id || null,
+      outerwear_id: mw.outerwear?.id || null,
+      bottom_id: mw.bottom?.id || null,
+      hosiery_id: mw.hosiery?.id || null,
+      footwear_id: mw.footwear?.id || null,
+      accessory_ids: (mw.accessories || []).map(a => a.id),
+      color_overrides: mw.color_overrides || {},
     })
-    const data = await res.json()
-    if (res.ok && data?.status === "success" && Array.isArray(data.outfits)) {
-      outfitSaveOpen.value = false
-      emit("outfit-saved", { outfits: data.outfits, label })
-    }
+    // 瘦契约：写响应只回 {outfit}，重取 pack 的 custom_outfits 作为权威 outfits
+    const payload = await packsApi.getPack(pid)
+    const outfits = Array.isArray(payload?.wardrobe?.custom_outfits)
+      ? (payload.wardrobe.custom_outfits as WardrobeOutfitPreset[])
+      : []
+    outfitSaveOpen.value = false
+    emit("outfit-saved", { outfits, label })
   } finally {
     savingOutfit.value = false
   }
@@ -666,6 +678,7 @@ defineExpose({ openQuickSaveOutfit })
           <div class="options-grid-2col" v-else>
             <button v-for="item in filteredWardrobeItems" :key="item.id" type="button" :class="[
               'option-card',
+              'is-fixed-card',
               {
                 selected: isWardrobeItemSelected(activeWardrobeSubSlot, item),
                 'has-thumb': !!item.thumb,
@@ -695,13 +708,18 @@ defineExpose({ openQuickSaveOutfit })
               <span v-if="packSets.length" class="pack-set-count">{{ packSets.length }}</span>
             </div>
             <div v-if="!packSets.length" class="pack-set-empty">本包暂无套组</div>
-            <div v-else class="modular-cat-strip pack-set-strip">
+            <div v-else class="options-grid-2col pack-set-strip">
               <button v-for="set in packSets" :key="set.id" type="button"
-                :class="['mc-pill', 'pack-set-pill', { active: set.id === selectedSetId }]"
+                :class="['option-card', 'is-fixed-card', { selected: set.id === selectedSetId }]"
                 :title="set.group_label ? `${set.group_label} · ${set.label}` : set.label"
                 @click="emit('select-set', set.id)">
-                <span v-if="set.group_label" class="ps-group">{{ set.group_label }}</span>
-                <span class="ps-label">{{ set.label }}</span>
+                <div class="opt-card-top">
+                  <span class="opt-main-title">{{ packSetCardTitle(set.label) }}</span>
+                  <span v-if="set.id === selectedSetId" class="opt-check">✓</span>
+                </div>
+                <span v-if="packSetGroupShort(set.group_label)" class="opt-sub-title">
+                  {{ packSetGroupShort(set.group_label) }}
+                </span>
               </button>
             </div>
           </div>
@@ -885,6 +903,11 @@ defineExpose({ openQuickSaveOutfit })
   border: 1px solid rgba(226, 232, 240, 0.16);
   flex-shrink: 0;
 }
+/* A7：输入框吸收剩余宽度并可省略，不挤压右侧按钮 */
+.visual-search-input {
+  min-width: 0;
+  text-overflow: ellipsis;
+}
 .search-ic {
   font-size: 0.8rem;
 }
@@ -928,12 +951,12 @@ defineExpose({ openQuickSaveOutfit })
 }
 .options-grid-2col {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 7px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 .option-card {
   text-align: left;
-  padding: 9px 10px;
+  padding: 8px 9px;
   border-radius: 10px;
   border: 1px solid rgba(226, 232, 240, 0.13);
   background: rgba(35, 44, 64, 0.78);
@@ -942,6 +965,7 @@ defineExpose({ openQuickSaveOutfit })
   display: flex;
   flex-direction: column;
   gap: 3px;
+  min-height: 56px;
   transition: all 0.14s ease;
 }
 .option-card:hover {
@@ -955,6 +979,20 @@ defineExpose({ openQuickSaveOutfit })
       rgba(56, 189, 248, 0.22));
   border-color: #818cf8;
   box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
+}
+/* Phase 3E：影楼套组 / 纸娃娃单品共用 48px 单卡锚点，两模式切换体量完全一致 */
+.option-card.is-fixed-card {
+  height: 48px;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  gap: 2px;
+  justify-content: center;
+  overflow: hidden;
+}
+.option-card.is-fixed-card .opt-main-title,
+.option-card.is-fixed-card .opt-sub-title {
+  line-height: 1.25;
 }
 .opt-card-top {
   display: flex;
@@ -1009,11 +1047,12 @@ defineExpose({ openQuickSaveOutfit })
   align-items: center;
   gap: 3px;
 }
-/* 上半区：类目条改 wrap 后最多 2 行，内容增高约 27px，原 44% 上限会被顶破并溢出压住下半区。
-   放宽到 56% 容纳两行类目；overflow-y 作为安全阀，内容再多时在区内滚动而不是溢出重叠。 */
+/* 上半区：按内容自适应高度（flex-basis:auto + 允许收缩），52% 上限作安全阀防止极端内容挤压下半区。
+   与下半区 flex:1 1 0 配合，确保两模式（影楼套组 / 纸娃娃单品）滚动选框容器始终填满至卡片底边。 */
 .visual-top-zone {
-  flex: 0 0 auto !important;
-  max-height: 56%;
+  flex: 0 1 auto !important;
+  min-height: 0;
+  max-height: 52%;
   overflow-y: auto;
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -1022,7 +1061,8 @@ defineExpose({ openQuickSaveOutfit })
   display: none;
 }
 .right-options-scroll {
-  flex: 1 1 auto !important;
+  flex: 1 1 0 !important;
+  min-height: 0;
 }
 .sub-dot {
   width: 6px;
@@ -1049,8 +1089,25 @@ defineExpose({ openQuickSaveOutfit })
 .visual-tools-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-shrink: 0;
+}
+/* A5-A8：开关组与搜索框统一 32px 高，避免高度参差 */
+.visual-tools-row .wm-switch-group {
+  height: 32px;
+  align-items: center;
+  flex-shrink: 0;
+}
+.visual-tools-row .wm-pill {
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+}
+.visual-tools-row .visual-search-bar {
+  height: 32px;
+  box-sizing: border-box;
+  padding-top: 0;
+  padding-bottom: 0;
 }
 .modular-sub-grid {
   display: grid;
@@ -1130,7 +1187,7 @@ defineExpose({ openQuickSaveOutfit })
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
-  flex-shrink: 0;
+  flex-shrink: 0; /* A8：资产库按钮不参与收缩，避免与搜索框交叠 */
   transition: all 0.14s ease;
 }
 .wm-manage-btn:hover {
@@ -1212,25 +1269,12 @@ defineExpose({ openQuickSaveOutfit })
   color: var(--text-muted);
   padding: 6px 2px;
 }
+/* 影楼套组列表：与纸娃娃单品共用 2 列网格 + 8px 间距 + 48px 单卡，
+   随下半区滚动容器正常垂直滚动（不再自成滚动条或压制高度）。 */
 .pack-set-strip {
-  max-height: 88px;
-}
-.pack-set-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  max-width: 100%;
-}
-.ps-group {
-  font-size: 0.6rem;
-  font-weight: 700;
-  color: #a5b4fc;
-  opacity: 0.9;
-}
-.ps-label {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 .opt-fav-star {
   margin-right: 3px;
@@ -1333,11 +1377,12 @@ defineExpose({ openQuickSaveOutfit })
   flex-direction: row;
   align-items: center;
   gap: 8px;
-  padding: 7px 8px;
+  padding: 6px 8px;
+  min-height: 48px;
 }
 .opt-item-thumb {
-  width: 34px;
-  height: 44px;
+  width: 32px;
+  height: 32px;
   object-fit: cover;
   border-radius: 6px;
   border: 1px solid rgba(255, 255, 255, 0.16);

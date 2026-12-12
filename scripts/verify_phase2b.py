@@ -4,11 +4,10 @@
     python -X utf8 scripts/verify_phase2b.py
 
 断言对象：`api/data/core/`、`api/data/packs/`、`api/data/vault/` 三层产物。
-旧 `api/data/assets/photography/`、`api/data/faces/` 必须保持 Git 干净（零改动）。
+`api/data/faces/` 必须保持 Git 干净（零改动）；旧 `assets/photography/`、`styles/` 已于 Batch 4 退役删除。
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import re
@@ -19,11 +18,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CORE = os.path.join(ROOT, "api", "data", "core")
 PACKS = os.path.join(ROOT, "api", "data", "packs")
 VAULT = os.path.join(ROOT, "api", "data", "vault")
-OLD_ASSETS = os.path.join(ROOT, "api", "data", "assets", "photography")
 
 SLOTS = ["inner_top", "outerwear", "bottom", "hosiery", "footwear", "accessories"]
 CORE_FILES = ["pose.json", "makeup.json", "lighting.json", "camera.json", "contrast_b.json"]
-ENABLED = {"urban_chic", "intimate_boudoir", "ethnic_exotic"}
+ENABLED = {"urban_chic", "intimate_boudoir", "ethnic_exotic", "neo_chinese"}
 NO_BOTTOM_SETS = {
     "rs_set_wet_silk_shirt_over_black_bikini",
     "hc_set_feather_angel_wing_corset",
@@ -64,24 +62,13 @@ def read_json(path):
         return json.load(fh)
 
 
-def sha256(path):
-    digest = hashlib.sha256()
-    with open(path, "rb") as fh:
-        for chunk in iter(lambda: fh.read(65536), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def main():
     # ---------------- core ----------------
     for name in CORE_FILES:
         path = os.path.join(CORE, name)
         check(os.path.isfile(path), f"core 缺少 {name}")
-        src = os.path.join(OLD_ASSETS, name)
-        if os.path.isfile(path) and os.path.isfile(src):
-            check(sha256(path) == sha256(src), f"core/{name} 与旧资产字节不一致")
     if all(os.path.isfile(os.path.join(CORE, n)) for n in CORE_FILES):
-        ok(f"core 5 文件齐全且与旧资产字节一致（{', '.join(CORE_FILES)}）")
+        ok(f"core 5 文件齐全（{', '.join(CORE_FILES)}）")
 
     # ---------------- packs ----------------
     total_items = total_sets = total_scene_copies = 0
@@ -111,7 +98,11 @@ def main():
         # manifest
         check(manifest.get("id") == pack_id, f"{pack_id}: manifest.id 不符")
         check(manifest.get("schema_version") == "2.0.0", f"{pack_id}: manifest.schema_version 非 2.0.0")
-        check(manifest.get("cover") is None, f"{pack_id}: manifest.cover 非 null")
+        cover = manifest.get("cover")
+        check(
+            cover is None or (isinstance(cover, str) and cover.strip() != ""),
+            f"{pack_id}: manifest.cover 非法 {cover!r}",
+        )
         check(
             isinstance(manifest.get("enabled"), bool),
             f"{pack_id}: manifest.enabled 非布尔",
@@ -266,10 +257,10 @@ def main():
     check(len(set(set_ids_seen)) == 97, "套装 id 存在跨包重复")
     check(total_scene_copies == 69, f"场景副本总数 {total_scene_copies} != 69")
     check(len(all_scene_labels) == 65, f"唯一场景数 {len(all_scene_labels)} != 65")
-    check(enabled_true == ["urban_chic", "intimate_boudoir", "ethnic_exotic"],
+    check(enabled_true == ["urban_chic", "intimate_boudoir", "ethnic_exotic", "neo_chinese"],
           f"enabled 包集合不符: {enabled_true}")
     check(sorted(orders) == list(range(10, 100, 10)), f"pack order 序列不符: {orders}")
-    ok(f"全库对账：643 items / 97 sets / 69 场景副本（65 唯一）/ enabled 3 包")
+    ok(f"全库对账：643 items / 97 sets / 69 场景副本（65 唯一）/ enabled 4 包")
 
     # atomic_set 总数 54
     atomic_total = 0
@@ -288,15 +279,14 @@ def main():
     check(os.path.isfile(os.path.join(VAULT, "thumbs", ".gitkeep")), "vault/thumbs/.gitkeep 缺失")
     ok("vault 空结构 + thumbs/.gitkeep 就位")
 
-    # ---------------- 旧资产零改动 ----------------
-    for path in ("api/data/assets", "api/data/faces"):
-        result = subprocess.run(
-            ["git", "status", "--porcelain", "--", path],
-            cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
-        )
-        check(result.returncode == 0, f"git status 对 {path} 失败")
-        check(result.stdout.strip() == "", f"{path} 存在未提交改动: {result.stdout.strip()[:200]}")
-    ok("旧 assets/photography 与 faces 保持 Git 干净（零改动）")
+    # ---------------- faces 零改动（红线）----------------
+    result = subprocess.run(
+        ["git", "status", "--porcelain", "--", "api/data/faces"],
+        cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+    )
+    check(result.returncode == 0, "git status 对 api/data/faces 失败")
+    check(result.stdout.strip() == "", f"api/data/faces 存在未提交改动: {result.stdout.strip()[:200]}")
+    ok("faces 保持 Git 干净（零改动）")
 
     print("-" * 72)
     if failures:

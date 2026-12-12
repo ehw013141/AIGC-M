@@ -17,16 +17,17 @@ import os
 import re
 import secrets
 from datetime import datetime
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Literal, Optional, Tuple
 
-from fastapi import APIRouter, File, HTTPException, Query, Response, UploadFile
+from fastapi import APIRouter, File, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 try:
-    from . import storage
+    from . import security, storage
     from .deepseek_prior import IMAGE_STORY_TONES, generate_image_story, image_story_tone_options
 except ImportError:  # pragma: no cover - 兼容 `python api/index.py` 直接运行
+    import security  # type: ignore
     import storage  # type: ignore
     from deepseek_prior import (  # type: ignore
         IMAGE_STORY_TONES,
@@ -327,6 +328,23 @@ class ItemCreateRequest(BaseModel):
 
 class ItemUpdateRequest(BaseModel):
     item: Dict[str, Any]
+    target_slot: Optional[str] = None
+
+
+class BulkItemsRequest(BaseModel):
+    slot: str
+    item_ids: List[str] = Field(default_factory=list)
+    action: Literal["set_category", "move_slot", "set_favorite", "delete"]
+    category: Optional[str] = None
+    target_slot: Optional[str] = None
+    favorite: Optional[bool] = None
+
+
+class CategoryPatchRequest(BaseModel):
+    slot: str
+    action: Literal["add", "rename", "delete"]
+    name: str
+    new_name: Optional[str] = None
 
 
 class ThumbUploadRequest(BaseModel):
@@ -555,13 +573,44 @@ def update_pack_item(pack_id: str, slot: str, item_id: str, req: ItemUpdateReque
     except ValueError as exc:
         raise _slot_error(exc)
     wardrobe = pack["wardrobe"]
-    entries = (wardrobe.get("slots") or {}).get(slot) or []
+    slots = wardrobe.setdefault("slots", {})
+    entries = slots.get(slot) or []
     index = next((i for i, x in enumerate(entries) if isinstance(x, dict) and x.get("id") == item_id), -1)
     if index < 0:
         raise _http(404, f"未找到单品: {slot}/{item_id}")
     previous = entries[index]
     merged_raw = dict(previous)
     merged_raw.update(req.item or {})
+
+    # 跨槽移动：生成目标槽新 ID、旧槽清理、旧引用同步（旧槽位置置空/移除）
+    target_raw = (req.target_slot or "").strip()
+    if target_raw:
+        try:
+            dest_slot = storage.guard_slot(target_raw)
+        except ValueError as exc:
+            raise _slot_error(exc)
+        if dest_slot != slot:
+            all_ids = set().union(*_pack_item_ids(pack).values())
+            new_id = storage.make_item_id(pid, dest_slot, all_ids)
+            moved = _normalize_item(pid, dest_slot, merged_raw, new_id, previous)
+            if previous.get("favorite"):
+                moved["favorite"] = True
+            slots[slot] = [x for i, x in enumerate(entries) if i != index]
+            slots[dest_slot] = [moved] + (slots.get(dest_slot) or [])
+            _touch_categories(wardrobe, dest_slot, moved.get("category"))
+            sets_doc = pack["sets"]
+            outfits = storage.custom_outfits(wardrobe)
+            cleaned_sets, _ = storage.clean_item_references(sets_doc, outfits, slot, item_id)
+            _save_wardrobe(pid, wardrobe)
+            if cleaned_sets:
+                _save_sets(pid, sets_doc)
+            return {
+                "status": "success",
+                "slot": dest_slot,
+                "item": moved,
+                "stats": storage.pack_stats(pack),
+            }
+
     updated = _normalize_item(pid, slot, merged_raw, item_id, previous)
     entries[index] = updated
     _touch_categories(wardrobe, slot, updated.get("category"))
@@ -620,6 +669,165 @@ def delete_pack_item(pack_id: str, slot: str, item_id: str, force: bool = Query(
         "cleaned_sets": cleaned_sets,
         "cleaned_outfits": cleaned_outfits,
         "removed_thumb_file": removed_thumb,
+    }
+
+
+@router.post("/packs/{pack_id}/items/bulk")
+def bulk_pack_items(pack_id: str, req: BulkItemsRequest):
+    """批量操作（对齐旧 wardrobe 批量四操作语义），返回对象 + stats 瘦契约。"""
+    pid = _pack_id(pack_id)
+    pack = _load_pack(pid)
+    try:
+        slot = storage.guard_slot(req.slot)
+    except ValueError as exc:
+        raise _slot_error(exc)
+    id_set = {str(x).strip() for x in (req.item_ids or []) if str(x).strip()}
+    if not id_set:
+        raise _http(400, "请至少勾选一件单品")
+
+    wardrobe = pack["wardrobe"]
+    slots = wardrobe.setdefault("slots", {})
+    src_list = slots.setdefault(slot, [])
+    sets_doc = pack["sets"]
+    outfits = storage.custom_outfits(wardrobe)
+    affected = 0
+    removed_thumbs: List[str] = []
+    cleaned_sets = 0
+    cleaned_outfits = 0
+
+    if req.action == "delete":
+        kept: List[Any] = []
+        for item in src_list:
+            if isinstance(item, dict) and item.get("id") in id_set:
+                if item.get("thumb"):
+                    removed_thumbs.append(str(item["thumb"]))
+                cs, co = storage.clean_item_references(sets_doc, outfits, slot, str(item.get("id")))
+                cleaned_sets += cs
+                cleaned_outfits += co
+                affected += 1
+            else:
+                kept.append(item)
+        slots[slot] = kept
+    elif req.action == "set_category":
+        cat_val = str(req.category or "").strip()[:24]
+        for item in src_list:
+            if isinstance(item, dict) and item.get("id") in id_set:
+                if cat_val:
+                    item["category"] = cat_val
+                else:
+                    item.pop("category", None)
+                affected += 1
+        if cat_val:
+            _touch_categories(wardrobe, slot, cat_val)
+    elif req.action == "set_favorite":
+        fav = bool(req.favorite)
+        for item in src_list:
+            if isinstance(item, dict) and item.get("id") in id_set:
+                if fav:
+                    item["favorite"] = True
+                else:
+                    item.pop("favorite", None)
+                affected += 1
+    elif req.action == "move_slot":
+        target_raw = (req.target_slot or "").strip()
+        if not target_raw:
+            raise _http(400, "请选择目标槽位")
+        try:
+            dest_slot = storage.guard_slot(target_raw)
+        except ValueError as exc:
+            raise _slot_error(exc)
+        if dest_slot == slot:
+            raise _http(400, "请选择不同的目标槽位")
+        dest_list = slots.setdefault(dest_slot, [])
+        all_ids = set().union(*_pack_item_ids(pack).values())
+        kept = []
+        moved: List[Dict[str, Any]] = []
+        for item in src_list:
+            if isinstance(item, dict) and item.get("id") in id_set:
+                old_id = str(item.get("id"))
+                new_id = storage.make_item_id(pid, dest_slot, all_ids)
+                all_ids.add(new_id)
+                new_item = _normalize_item(pid, dest_slot, dict(item), new_id, item)
+                if item.get("favorite"):
+                    new_item["favorite"] = True
+                moved.append(new_item)
+                _touch_categories(wardrobe, dest_slot, new_item.get("category"))
+                cs, co = storage.clean_item_references(sets_doc, outfits, slot, old_id)
+                cleaned_sets += cs
+                cleaned_outfits += co
+                affected += 1
+            else:
+                kept.append(item)
+        slots[slot] = kept
+        slots[dest_slot] = moved + dest_list
+
+    _save_wardrobe(pid, wardrobe)
+    if cleaned_sets:
+        _save_sets(pid, sets_doc)
+    for thumb in removed_thumbs:
+        if storage.thumb_in_use(wardrobe, thumb):
+            continue
+        path = storage.pack_thumb_path(pid, thumb)
+        if os.path.isfile(path):
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+    return {
+        "status": "success",
+        "action": req.action,
+        "affected": affected,
+        "stats": storage.pack_stats(pack),
+    }
+
+
+@router.put("/packs/{pack_id}/categories")
+def manage_pack_categories(pack_id: str, req: CategoryPatchRequest):
+    """分类增删改（对齐旧 wardrobe 分类语义），返回分类与 stats。"""
+    pid = _pack_id(pack_id)
+    pack = _load_pack(pid)
+    try:
+        slot = storage.guard_slot(req.slot)
+    except ValueError as exc:
+        raise _slot_error(exc)
+    wardrobe = pack["wardrobe"]
+    categories = wardrobe.setdefault("categories", {})
+    cat_list = categories.setdefault(slot, [])
+    slot_items = (wardrobe.get("slots") or {}).get(slot) or []
+    name = (req.name or "").strip()[:24]
+    if not name:
+        raise _http(400, "分类名称不能为空")
+
+    if req.action == "add":
+        if name not in cat_list:
+            cat_list.append(name)
+    elif req.action == "rename":
+        new_name = (req.new_name or "").strip()[:24]
+        if not new_name:
+            raise _http(400, "新分类名称不能为空")
+        if name in cat_list:
+            idx = cat_list.index(name)
+            if new_name in cat_list and new_name != name:
+                cat_list.pop(idx)
+            else:
+                cat_list[idx] = new_name
+        elif new_name not in cat_list:
+            cat_list.append(new_name)
+        for item in slot_items:
+            if isinstance(item, dict) and item.get("category") == name:
+                item["category"] = new_name
+    else:  # delete
+        categories[slot] = [c for c in cat_list if c != name]
+        for item in slot_items:
+            if isinstance(item, dict) and item.get("category") == name:
+                item.pop("category", None)
+
+    _save_wardrobe(pid, wardrobe)
+    return {
+        "status": "success",
+        "slot": slot,
+        "categories": wardrobe.get("categories", {}).get(slot, []),
+        "stats": storage.pack_stats(pack),
     }
 
 
@@ -800,6 +1008,35 @@ def _outfit_thumb(pack_id: str, thumb: Optional[str]) -> Optional[str]:
     return safe
 
 
+DYE_COLOR_SLOTS: Tuple[str, ...] = ("inner_top", "outerwear", "bottom", "hosiery", "footwear")
+
+
+def _validate_color_overrides(raw: Any) -> Dict[str, Dict[str, str]]:
+    """染色覆盖严格校验：仅 5 染色槽、hex 必须 #[0-9A-F]{6}、必带 promptColor；非法即 400。"""
+    if not isinstance(raw, dict):
+        raise _http(400, "color_overrides 必须是对象")
+    clean: Dict[str, Dict[str, str]] = {}
+    for slot_key, cfg in raw.items():
+        slot_name = str(slot_key or "").strip()
+        if slot_name not in DYE_COLOR_SLOTS:
+            raise _http(400, f"color_overrides 含非法染色槽位: {slot_name}")
+        if not isinstance(cfg, dict):
+            raise _http(400, f"color_overrides.{slot_name} 必须是对象")
+        hex_val = str(cfg.get("hex") or "").strip().upper()
+        prompt_color = str(cfg.get("promptColor") or "").strip()[:48]
+        label_zh = str(cfg.get("labelZh") or "").strip()[:16]
+        if not re.fullmatch(r"#[0-9A-F]{6}", hex_val):
+            raise _http(400, f"color_overrides.{slot_name} 颜色值必须是 #RRGGBB 格式")
+        if not prompt_color:
+            raise _http(400, f"color_overrides.{slot_name} 缺少 promptColor")
+        clean[slot_name] = {
+            "hex": hex_val,
+            "promptColor": prompt_color,
+            "labelZh": label_zh or hex_val,
+        }
+    return clean
+
+
 def _validate_outfit_refs(pack: Dict[str, Any], payload: OutfitPayload) -> Dict[str, Any]:
     item_ids = _pack_item_ids(pack)
     data: Dict[str, Any] = {
@@ -829,9 +1066,9 @@ def _validate_outfit_refs(pack: Dict[str, Any], payload: OutfitPayload) -> Dict[
             accessories.append(target)
     data["accessory_ids"] = accessories[:4]
     if payload.color_overrides is not None:
-        if not isinstance(payload.color_overrides, dict):
-            raise _http(400, "color_overrides 必须是对象")
-        data["color_overrides"] = payload.color_overrides
+        cleaned_colors = _validate_color_overrides(payload.color_overrides)
+        if cleaned_colors:
+            data["color_overrides"] = cleaned_colors
     return data
 
 
@@ -1526,7 +1763,7 @@ def _story_metadata(date_folder: str, filename: str) -> Dict[str, Any]:
 
 
 @router.post("/prior/image-story")
-async def prior_image_story(req: ImageStoryRequest):
+async def prior_image_story(req: ImageStoryRequest, request: Request):
     if req.tone_preset not in IMAGE_STORY_TONES:
         raise _http(400, f"未知语气档位: {req.tone_preset}")
     gallery_image_path: Optional[Callable[[str, str], str]] = _ctx.get("gallery_image_path")
@@ -1556,6 +1793,7 @@ async def prior_image_story(req: ImageStoryRequest):
         metadata_context=context,
         custom_instruction=req.custom_instruction,
         http_client=http_client,
+        api_key_override=security.resolve_deepseek_key(request.headers),
     )
     recorder = _ctx.get("record_usage")
     if callable(recorder):

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+  applyDeletionCleanupToModular,
   captureSelectionSnapshot,
   planDeletionCleanup,
 } from "../src/utils/assetSelectionCleanup"
@@ -94,5 +95,94 @@ describe("planDeletionCleanup", () => {
     const empty = captureSelectionSnapshot({ sceneValue: "", clothingValue: "", modular: {} })
     const plan = planDeletionCleanup(empty, { sceneValues: [], clothingValues: [], slotIds: {} })
     expect(plan).toEqual({ clearScene: false, clearClothing: false, clearedSlots: [] })
+  })
+})
+
+describe("applyDeletionCleanupToModular（P2-1 清槽：改选后删除零悬空 + 染色同步）", () => {
+  it("手动改选 bottom 后删除该单品 → 清空 bottom 且零悬空", () => {
+    // 模拟用户手动改选后的实时 formState.modular_wardrobe 快照
+    const liveModular = {
+      inner_top: { id: "top-1" },
+      outerwear: null,
+      bottom: { id: "bottom-manual" },
+      hosiery: null,
+      footwear: null,
+      accessories: [],
+      color_overrides: {},
+    }
+    const liveSnapshot = captureSelectionSnapshot({
+      sceneValue: "",
+      clothingValue: "",
+      modular: liveModular,
+    })
+    // 重载后该 bottom 已不在存活集合（被删）
+    const plan = planDeletionCleanup(liveSnapshot, {
+      sceneValues: [],
+      clothingValues: [],
+      slotIds: { inner_top: ["top-1"], bottom: [], accessories: [] },
+    })
+    expect(plan.clearedSlots).toEqual(["bottom"])
+
+    applyDeletionCleanupToModular(liveModular, plan)
+    expect(liveModular.bottom).toBeNull()
+    expect(liveModular.inner_top).toEqual({ id: "top-1" })
+  })
+
+  it("被删槽的 color_overrides 同步清除，未删槽染色保留", () => {
+    const liveModular: any = {
+      inner_top: { id: "top-1" },
+      outerwear: null,
+      bottom: { id: "bottom-1" },
+      hosiery: null,
+      footwear: null,
+      accessories: [],
+      color_overrides: {
+        bottom: { hex: "#A1B2C3", promptColor: "dusty teal", labelZh: "灰青" },
+        inner_top: { hex: "#112233", promptColor: "deep navy", labelZh: "藏蓝" },
+      },
+    }
+    applyDeletionCleanupToModular(liveModular, { clearScene: false, clearClothing: false, clearedSlots: ["bottom"] })
+    expect(liveModular.bottom).toBeNull()
+    expect(liveModular.color_overrides.bottom).toBeUndefined()
+    // 未删槽的染色不得误伤
+    expect(liveModular.color_overrides.inner_top).toEqual({
+      hex: "#112233",
+      promptColor: "deep navy",
+      labelZh: "藏蓝",
+    })
+  })
+
+  it("accessories 置 [] 时同步清除 accessories 的 color_overrides", () => {
+    const liveModular: any = {
+      inner_top: null,
+      outerwear: null,
+      bottom: null,
+      hosiery: null,
+      footwear: null,
+      accessories: [{ id: "acc-1" }],
+      color_overrides: {
+        accessories: { hex: "#000000", promptColor: "black", labelZh: "黑" },
+      },
+    }
+    applyDeletionCleanupToModular(liveModular, {
+      clearScene: false,
+      clearClothing: false,
+      clearedSlots: ["accessories"],
+    })
+    expect(liveModular.accessories).toEqual([])
+    expect(liveModular.color_overrides.accessories).toBeUndefined()
+  })
+
+  it("无 color_overrides 时不抛错（防御性）", () => {
+    const liveModular: any = { bottom: { id: "b" }, accessories: [] }
+    expect(() =>
+      applyDeletionCleanupToModular(liveModular, {
+        clearScene: false,
+        clearClothing: false,
+        clearedSlots: ["bottom", "accessories"],
+      })
+    ).not.toThrow()
+    expect(liveModular.bottom).toBeNull()
+    expect(liveModular.accessories).toEqual([])
   })
 })

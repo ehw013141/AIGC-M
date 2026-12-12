@@ -61,6 +61,8 @@ const emit = defineEmits<{
   (e: "clear-action-error"): void
   /** Phase 3B：设为风格包封面（仅内部坐标 {date_folder, filename}） */
   (e: "set-cover", item: GalleryItem): void
+  /** Phase 3E：以该历史作品图为源打开创意中心 */
+  (e: "open-creative", item: GalleryItem): void
 }>()
 
 const FILTERS: Array<{ key: FilterType; label: string }> = [
@@ -380,6 +382,12 @@ const emitSetCover = (item: GalleryItem | null) => {
   emit("set-cover", item)
 }
 
+// Phase 3E：以该作品图为源打开创意中心
+const emitOpenCreative = (item: GalleryItem | null) => {
+  if (!item) return
+  emit("open-creative", item)
+}
+
 // ==================== 侦听 ====================
 watch(searchInput, (value) => {
   if (searchTimer) clearTimeout(searchTimer)
@@ -505,6 +513,10 @@ onBeforeUnmount(() => {
               <button type="button" class="card-cover-btn" title="设为风格包封面"
                 :aria-label="`将 ${group.root.filename} 设为风格包封面`" @click.stop="emitSetCover(group.root)">
                 🖼️
+              </button>
+              <button type="button" class="card-creative-btn" title="✨ 用此图打开创意中心"
+                :aria-label="`用 ${group.root.filename} 打开创意中心`" @click.stop="emitOpenCreative(group.root)">
+                ✨
               </button>
 
               <div class="card-thumbs">
@@ -886,7 +898,7 @@ onBeforeUnmount(() => {
 
 .card-badge {
   position: absolute;
-  top: 6px;
+  top: 34px;
   right: 6px;
   padding: 1px 7px;
   border-radius: 999px;
@@ -928,6 +940,39 @@ onBeforeUnmount(() => {
 .card-cover-btn:hover {
   border-color: #818cf8;
   background: rgba(99, 102, 241, 0.35);
+}
+
+/* Phase 3E：作品卡快捷「✨ 创意中心」（右上角，hover 显示） */
+.card-creative-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 3;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  line-height: 1;
+  cursor: pointer;
+  color: #e0e7ff;
+  background: rgba(15, 21, 34, 0.75);
+  border: 1px solid var(--border-highlight);
+  opacity: 0;
+  transition: opacity 150ms ease-out, border-color 150ms ease-out;
+}
+
+.gallery-card:hover .card-creative-btn,
+.card-creative-btn:focus-visible {
+  opacity: 1;
+}
+
+.card-creative-btn:hover {
+  border-color: #818cf8;
+  background: rgba(99, 102, 241, 0.4);
 }
 
 /* 衍生缩略条 52px */
@@ -1236,46 +1281,51 @@ onBeforeUnmount(() => {
   margin: 4px 0 0;
 }
 
-/* 底部操作行 52px */
+/* 底部操作行：主钮跨整行 + 三枚次钮各占 1 列（A9-A10） */
 .insp-actions {
-  height: 52px;
   flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 10px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  row-gap: 8px;
+  column-gap: 6px;
+  padding: 8px 10px;
   border-top: 1px solid var(--border-subtle);
 }
 
 .act-primary,
 .act-sub,
 .act-ghost {
-  height: 30px;
+  min-width: 0;
   padding: 0 9px;
   border-radius: 8px;
   font-size: 0.7rem;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .act-primary {
-  flex: 1;
-  min-width: 0;
+  grid-column: 1 / -1;
+  height: 32px;
   border: 1px solid rgba(129, 140, 248, 0.65);
   background: rgba(99, 102, 241, 0.42);
   color: #ffffff;
 }
 
+.act-sub,
+.act-ghost {
+  height: 30px;
+}
+
 .act-sub {
-  flex-shrink: 0;
   border: 1px solid rgba(56, 189, 248, 0.5);
   background: rgba(56, 189, 248, 0.16);
   color: #e0f2fe;
 }
 
 .act-ghost {
-  flex-shrink: 0;
   border: 1px solid var(--border-subtle);
   background: transparent;
   color: var(--text-sec);

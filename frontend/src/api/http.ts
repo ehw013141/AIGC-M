@@ -3,8 +3,12 @@
  *
  * - 只做三件事：URL 拼接、超时/取消、错误归一化（含 409 ASSET_IN_USE 结构化 detail）；
  * - 不吞异常、不静默降级：非 2xx 一律抛 ApiError，由调用方决定 UI 兜底；
- * - 错误 detail 真源：api/packs_api.py::_http -> HTTPException(detail={message, code, ...})。
+ * - 错误 detail 真源：api/packs_api.py::_http -> HTTPException(detail={message, code, ...})；
+ * - Phase 3D Batch 3：自动附带网关 Header；写操作命中 403 ADMIN_AUTH_REQUIRED 时
+ *   经注册的解锁处理器取口令后自动重试一次（__adminRetried 防死循环）。
  * ========================================================================== */
+
+import { gatewayHeaders } from "../composables/useGatewayConfig"
 
 export interface ApiErrorDetail {
   message?: string
@@ -56,9 +60,21 @@ export interface RequestOptions {
   timeoutMs?: number
   /** 传 FormData 时不设置 Content-Type，交由浏览器生成 boundary */
   rawBody?: BodyInit
+  /** 内部：管理员口令解锁后已重试过一次，防止 403 死循环 */
+  __adminRetried?: boolean
 }
 
 export const DEFAULT_TIMEOUT_MS = 30000
+
+/** 管理员口令解锁处理器：返回解锁后的口令；取消返回 null */
+type AdminUnlockHandler = () => Promise<string | null>
+
+let adminUnlockHandler: AdminUnlockHandler | null = null
+
+/** App.vue 注册：403 ADMIN_AUTH_REQUIRED 时弹出解锁弹窗并解析口令 */
+export function setAdminUnlockHandler(handler: AdminUnlockHandler | null): void {
+  adminUnlockHandler = handler
+}
 
 const parseJsonLoose = (raw: string): any => {
   if (!raw) return null
@@ -104,6 +120,7 @@ export async function requestJson<T>(apiBase: string, path: string, options: Req
     method,
     signal: controller.signal,
     headers: {
+      ...gatewayHeaders(),
       Accept: "application/json",
       ...(rawBody ? {} : body !== undefined ? { "Content-Type": "application/json" } : {}),
       ...headers,
@@ -123,7 +140,24 @@ export async function requestJson<T>(apiBase: string, path: string, options: Req
     }
     return data as T
   } catch (e: any) {
-    if (e instanceof ApiError) throw e
+    if (e instanceof ApiError) {
+      // 管理员口令锁：弹解锁 → 拿到口令后自动重试原操作（仅一次）
+      if (
+        e.code === "ADMIN_AUTH_REQUIRED" &&
+        adminUnlockHandler &&
+        !options.__adminRetried
+      ) {
+        const token = await adminUnlockHandler()
+        if (token) {
+          return requestJson<T>(apiBase, path, {
+            ...options,
+            headers: { ...headers, "X-Admin-Token": token },
+            __adminRetried: true,
+          })
+        }
+      }
+      throw e
+    }
     if (isAbortError(e)) {
       const aborted = signal?.aborted === true
       throw new ApiError(0, { message: aborted ? "请求已取消" : `请求超时（${timeoutMs}ms）` })

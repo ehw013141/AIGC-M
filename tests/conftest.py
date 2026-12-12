@@ -21,11 +21,24 @@ if str(ROOT) not in sys.path:
 from fastapi.testclient import TestClient  # noqa: E402
 
 from api import index as api_index  # noqa: E402
+from api import security  # noqa: E402
 from api import storage  # noqa: E402
 from api.index import app  # noqa: E402
 
 REAL_DATA_ROOT = os.path.join(str(ROOT), "api", "data")
 REAL_OUTPUT_DIR = os.path.join(str(ROOT), "output")
+
+
+@pytest.fixture(autouse=True)
+def _reset_security_state(monkeypatch):
+    """每个测试前清空限流/并发状态，并确保安全盾开关回到默认（未配置）。"""
+    monkeypatch.delenv(security.ADMIN_TOKEN_ENV, raising=False)
+    monkeypatch.delenv(security.MAX_OUTPUT_FILES_ENV, raising=False)
+    security.reset_rate_limits()
+    security.reset_image_semaphores()
+    yield
+    security.reset_rate_limits()
+    security.reset_image_semaphores()
 
 def _tiny_jpeg_bytes() -> bytes:
     from PIL import Image

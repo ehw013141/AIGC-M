@@ -21,9 +21,20 @@ const emit = defineEmits<{
   (e: "refresh"): void
   (e: "return-lobby"): void
   (e: "open-view", view: "gallery" | "asset"): void
+  (e: "open-gateway-config"): void
 }>()
 
 const isLobby = computed(() => props.mode === "lobby")
+
+/** 大厅胶囊：当前激活生图模型的简称徽章（overview.providers[].active） */
+const activeProviderLabel = computed(() => {
+  const list = Array.isArray(props.gatewayOverview?.providers) ? props.gatewayOverview.providers : []
+  const active = list.find((p: any) => p && p.active) || list[0]
+  return String(active?.label || "未配置")
+})
+
+/** 大厅胶囊状态灯：image_connected=true 为绿，否则红（#f43f5e） */
+const imageConnected = computed(() => props.gatewayOverview?.image_connected === true)
 </script>
 
 <template>
@@ -43,14 +54,20 @@ const isLobby = computed(() => props.mode === "lobby")
           <span class="pack-name" :title="activePack || '未入包'">{{ activePack || "未入包" }}</span>
         </span>
         <button type="button" class="topbar-btn" @click="emit('return-lobby')">返回大厅</button>
-        <button type="button" class="topbar-btn" @click="emit('return-lobby')" title="回大厅重新选题即切换主题">
-          切换主题
-        </button>
       </template>
     </div>
 
-    <!-- 顶栏中央：全网关配置状态、额度与会话用量中心 -->
+    <!-- 顶栏中央：大厅态单一网关监控胶囊 / 工作台态全网关状态与用量中心 -->
     <div class="topbar-gateway-wrap">
+      <!-- 大厅态（A3）：单一「网关监控」胶囊，点击打开网关配置弹窗 -->
+      <button v-if="isLobby" type="button" class="gw-monitor-pill" @click="emit('open-gateway-config')"
+        title="点击打开网关配置">
+        <span class="gw-status-dot" :class="imageConnected ? 'ok' : 'bad'"></span>
+        <span class="gw-monitor-label">网关监控</span>
+        <span class="gw-model-badge">{{ activeProviderLabel }}</span>
+      </button>
+
+      <template v-else>
       <button type="button" class="gw-pill" @click="emit('toggle-popover')"
         title="点击展开查看 Agent Plan 与 DeepSeek 网关详情">
         <span class="gw-dot" :class="gatewayOverview?.ark?.status === 'ready' ? 'ok' : 'warn'"></span>
@@ -127,19 +144,11 @@ const isLobby = computed(() => props.mode === "lobby")
           </div>
         </div>
       </Transition>
+      </template>
     </div>
 
     <div class="topbar-actions">
-      <!-- 大厅态：作品库 / 人设库 / 网关监控三入口 -->
-      <template v-if="isLobby">
-        <button type="button" class="topbar-btn" @click="emit('open-view', 'gallery')">📚 作品库</button>
-        <button type="button" class="topbar-btn" @click="emit('open-view', 'asset')">🧑 人设库</button>
-        <button type="button" class="topbar-btn" @click="emit('toggle-popover')" title="展开查看 Agent Plan 与 DeepSeek 网关详情">
-          🌐 网关监控
-        </button>
-      </template>
-
-      <template v-else>
+      <template v-if="!isLobby">
         <div class="status-pill">
           <span class="status-dot" :class="{
             busy: loading || arbitratingPrior,
@@ -155,7 +164,7 @@ const isLobby = computed(() => props.mode === "lobby")
                   : "就绪 Ready"
           }}</span>
         </div>
-        <div class="ver-pill">v0.3.0</div>
+        <div class="ver-pill">v1.0 preview</div>
       </template>
     </div>
   </header>
@@ -284,6 +293,7 @@ const isLobby = computed(() => props.mode === "lobby")
 .topbar-actions {
   display: flex;
   align-items: center;
+  flex-wrap: nowrap;
   gap: 10px;
   justify-self: end;
 }
@@ -328,6 +338,8 @@ const isLobby = computed(() => props.mode === "lobby")
   padding: 3px 9px;
   border-radius: 6px;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* 响应式窄屏适配 */
@@ -405,6 +417,54 @@ const isLobby = computed(() => props.mode === "lobby")
 .gw-refresh-btn:hover:not(:disabled) {
   border-color: #38bdf8;
   color: #ffffff;
+}
+
+/* 大厅态单一「网关监控」胶囊（A3）：高 30px、radius 999、字号 0.74rem */
+.gw-monitor-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(226, 232, 240, 0.16);
+  background: rgba(30, 39, 56, 0.82);
+  color: var(--text-main);
+  font-size: 0.74rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s, background 0.15s;
+}
+.gw-monitor-pill:hover {
+  border-color: rgba(129, 140, 248, 0.55);
+  background: rgba(45, 58, 84, 0.92);
+}
+.gw-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.gw-status-dot.ok {
+  background: var(--accent-emerald);
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.8);
+}
+.gw-status-dot.bad {
+  background: #f43f5e;
+  box-shadow: 0 0 8px rgba(244, 63, 94, 0.8);
+}
+.gw-monitor-label {
+  font-weight: 700;
+  color: #e2e8f0;
+}
+.gw-model-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #bae6fd;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.35);
 }
 
 .gateway-popover {

@@ -41,6 +41,7 @@ import TopbarGatewayHeader from "./components/TopbarGatewayHeader.vue"
 import CanvasViewportStage from "./components/CanvasViewportStage.vue"
 import PromptIslandBar from "./components/PromptIslandBar.vue"
 import DeconstructModal from "./components/DeconstructModal.vue"
+import CreativeCenterModal from "./components/CreativeCenterModal.vue"
 import LeftControlPanel from "./components/LeftControlPanel.vue"
 import RightInspirationPanel from "./components/RightInspirationPanel.vue"
 import {
@@ -92,9 +93,20 @@ import { NO_EFFECT_ID, findPromptEffect } from "./config/promptEffects"
 import { getStyleManifest } from "./config/styleManifest"
 import { synthesizeCurrentSlots } from "./utils/slotSynthesis"
 import {
+  applyDeletionCleanupToModular,
   captureSelectionSnapshot,
   planDeletionCleanup,
 } from "./utils/assetSelectionCleanup"
+import GatewayConfigModal from "./components/GatewayConfigModal.vue"
+import AdminUnlockModal from "./components/AdminUnlockModal.vue"
+import {
+  gatewayConfig,
+  gatewayHeaders,
+  resolveDeepseekConnected,
+  setAdminToken,
+} from "./composables/useGatewayConfig"
+import { decidePackEntry, resolvePendingEntry } from "./utils/packEntryGate"
+import { setAdminUnlockHandler } from "./api/http"
 
 // 兼容开发模式 (Vite 5173 -> 8000) 与生产单端口托管模式
 const API_BASE =
@@ -256,6 +268,47 @@ const galleryMounted = ref(false)
 const gatewayOverview = ref<any>(null)
 const checkingGateway = ref(false)
 const gatewayPopoverOpen = ref(false)
+
+// ==================== Phase 3D Batch 3：网关配置 / 连通门禁 / 管理员解锁 ====================
+const gatewayConfigOpen = ref(false)
+// 未连通时点击主题：记住目标包，保存连通后自动进入
+const pendingPackId = ref<string | null>(null)
+const adminUnlockOpen = ref(false)
+let adminUnlockResolve: ((token: string | null) => void) | null = null
+
+// 注册 403 ADMIN_AUTH_REQUIRED 解锁处理器：弹窗 → 解析口令 → http.ts 自动重试
+setAdminUnlockHandler(
+  () =>
+    new Promise<string | null>(resolve => {
+      adminUnlockResolve = resolve
+      adminUnlockOpen.value = true
+    })
+)
+
+const handleAdminUnlocked = (token: string) => {
+  adminUnlockOpen.value = false
+  setAdminToken(token)
+  adminUnlockResolve?.(token)
+  adminUnlockResolve = null
+}
+
+const handleAdminCancel = () => {
+  adminUnlockOpen.value = false
+  adminUnlockResolve?.(null)
+  adminUnlockResolve = null
+}
+
+/** DeepSeek 依赖动作守卫：未连通时友好引导开网关配置弹窗，不白屏不报错 */
+const ensureDeepseekReady = (): boolean => {
+  if (resolveDeepseekConnected(gatewayOverview.value, gatewayConfig.deepseekApiKey)) return true
+  gatewayConfigOpen.value = true
+  return false
+}
+
+/** 传给 CanvasViewportStage：看图说话面板开启前的 DeepSeek 连通态 */
+const deepseekReady = computed(() =>
+  resolveDeepseekConnected(gatewayOverview.value, gatewayConfig.deepseekApiKey)
+)
 // ==================== 全方位错误诊断系统 ====================
 const renderError = ref<RenderErrorState | null>(null)
 
@@ -711,6 +764,7 @@ const setWardrobeMode = (mode: "preset" | "modular") => {
 
 const runDeepSeekPriorArbitration = async () => {
   if (arbitratingPrior.value) return
+  if (!ensureDeepseekReady()) return
   arbitratingPrior.value = true
   try {
     const mw = formState.modular_wardrobe as ModularWardrobeSelection
@@ -780,6 +834,7 @@ const deconstructInitialTab = ref<"image" | "text" | "scene">("image")
 const deconstructInitialSlot = ref<WardrobeSlotKey>("inner_top")
 
 const openDeconstructModal = (initialTab?: "image" | "text" | "scene" | MouseEvent) => {
+  if (!ensureDeepseekReady()) return
   const tab =
     initialTab === "image" || initialTab === "text" || initialTab === "scene"
       ? initialTab
@@ -1574,7 +1629,7 @@ const handleGlobalKeydown = (e: KeyboardEvent) => {
 const fetchGatewayOverview = async () => {
   checkingGateway.value = true
   try {
-    const res = await fetch(`${API_BASE}/api/gateway/overview`)
+    const res = await fetch(`${API_BASE}/api/gateway/overview`, { headers: gatewayHeaders() })
     if (!res.ok) return
     gatewayOverview.value = await res.json()
   } catch {
@@ -1851,13 +1906,12 @@ const {
   derivativeArchivedPath,
   sourceImage,
   sourceFilename,
-  activeRecipe,
-  uploadSourceIndex,
+  historyGalleryRef,
+  setHistorySource,
   contrastPresetTabs: contrastTabs,
   contrastPresetTab: contrastTab,
   contrastSelectedId,
   contrastCustomText,
-  selectedContrastMaster,
   xhsReady,
   fetchContrastBPresets,
   runContrastB,
@@ -1883,16 +1937,76 @@ const {
 
 const derivativeStageLabel = computed(() => derivativeStage.value || "编译衍生提示词")
 
-// 画布衍生工坊上抛的生成入口
-const handleGenerateContrastB = () =>
-  runContrastB(selectedContrastMaster.value, contrastCustomText.value)
+// ==================== ✨ 创意中心接线（Phase 3E 子单②） ====================
+const creativeCenterOpen = ref(false)
+const creativeCenterRef = ref<InstanceType<typeof CreativeCenterModal> | null>(null)
+/** 自增信号：请求 CanvasViewportStage 打开既有「看图说话」面板（不重复挂载） */
+const copyOpenSignal = ref(0)
 
-const handleGeneratePixelBead = () =>
-  runPixelBead(uploadSourceIndex.value < 0 ? "canvas" : "upload")
+const openCreativeCenter = () => {
+  creativeCenterOpen.value = true
+}
 
-// 看图说话：只接受内部作品库坐标（B 面衍生图优先，回落当前成片归档）
-const galleryRefForCopy = computed(() =>
-  parseArchivedPath(derivativeArchivedPath.value) || parseArchivedPath(lastArchivedPath.value)
+// 本地历史图选中 → 同步 pipeline 历史源（clear 时传 null）
+const handleCreativeSelectHistory = (ref: { date_folder: string; filename: string; dataUrl?: string } | null) => {
+  setHistorySource(ref)
+}
+
+// AB 反差：沿用 DeepSeek 门禁；生成期间保持创意中心打开，失败原因在面板内可见
+const handleCreativeGenerateContrast = (payload: { master: any; custom: string } | null) => {
+  if (!ensureDeepseekReady()) return
+  runContrastB(payload?.master ?? null, payload?.custom ?? "")
+}
+
+const handleCreativeGeneratePixel = (source: "canvas" | "history") => runPixelBead(source)
+
+// AI 解构：关闭创意中心，复用既有 DeconstructModal 全量逻辑
+const handleCreativeOpenDeconstruct = () => {
+  creativeCenterOpen.value = false
+  openDeconstructModal()
+}
+
+// 看图说话：确保历史源已同步，再驱动既有面板打开
+const handleCreativeOpenCopywriting = (ref: { date_folder: string; filename: string; dataUrl?: string } | null) => {
+  if (ref) setHistorySource(ref)
+  creativeCenterOpen.value = false
+  nextTick(() => {
+    copyOpenSignal.value += 1
+  })
+}
+
+// 作品库 / 灯箱 ✨ 快捷入口：预选该历史图并直达「看图说话」
+const handleOpenCreativeWithHistory = (ref: { date_folder: string; filename: string } | null) => {
+  if (!ref) return
+  creativeCenterOpen.value = true
+  nextTick(() => {
+    creativeCenterRef.value?.openWithHistory({
+      date_folder: ref.date_folder,
+      filename: ref.filename,
+    })
+  })
+}
+
+const handleGalleryOpenCreative = (item: GalleryItem) => {
+  handleOpenCreativeWithHistory(item)
+}
+
+const handleLightboxOpenCreative = () => {
+  if (!lightboxGalleryRef.value) return
+  const ref = { ...lightboxGalleryRef.value }
+  lightboxOpen.value = false
+  lightboxTarget.value = null
+  lightboxFilename.value = ""
+  lightboxGalleryRef.value = null
+  handleOpenCreativeWithHistory(ref)
+}
+
+// 看图说话：只接受内部作品库坐标（历史图源优先，其次 B 面衍生图，回落当前成片归档）
+const galleryRefForCopy = computed(
+  () =>
+    historyGalleryRef.value ||
+    parseArchivedPath(derivativeArchivedPath.value) ||
+    parseArchivedPath(lastArchivedPath.value)
 )
 
 
@@ -1922,7 +2036,7 @@ const handleGenerate = async () => {
 
     const res = await fetch(`${API_BASE}/api/generate`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...gatewayHeaders() },
       signal: activeAbortController.signal,
       body: JSON.stringify({
         prompt: promptToSend,
@@ -2173,7 +2287,7 @@ const openView = (view: AppView) => {
 }
 
 // 进入插件包：加载 → 入口套组水合 → 影楼套组态写回表单（preset + clothing = set.value）
-const enterPack = async (packId: string) => {
+const enterPackNow = async (packId: string) => {
   lobbyEntryError.value = ""
   const outcome = await enterPackSession(packSession, packId)
   if (!outcome.set) {
@@ -2186,6 +2300,39 @@ const enterPack = async (packId: string) => {
   if (sceneValue) formState.scene = sceneValue
   clearPriorOverride()
   activeView.value = "studio"
+}
+
+// 启动连通门禁：大厅浏览不拦截；点主题卡进包前查 image_connected（overview + 本地 Key）
+const enterPack = async (packId: string) => {
+  const decision = decidePackEntry(packId, gatewayOverview.value, gatewayConfig.imageApiKey)
+  if (decision.action === "gate") {
+    pendingPackId.value = decision.packId
+    gatewayConfigOpen.value = true
+    return
+  }
+  await enterPackNow(decision.packId)
+}
+
+// 网关配置弹窗回调：保存并测试连通 → 自动进入刚才所选主题
+const handleGatewaySaved = async () => {
+  gatewayConfigOpen.value = false
+  await fetchGatewayOverview()
+  const decision = resolvePendingEntry(pendingPackId.value)
+  pendingPackId.value = null
+  if (decision.action === "enter") await enterPackNow(decision.packId)
+}
+
+// 「暂不配置，仅预览进入」：允许先浏览目标主题
+const handleGatewaySkip = async () => {
+  gatewayConfigOpen.value = false
+  const decision = resolvePendingEntry(pendingPackId.value)
+  pendingPackId.value = null
+  if (decision.action === "enter") await enterPackNow(decision.packId)
+}
+
+const handleGatewayClose = () => {
+  gatewayConfigOpen.value = false
+  pendingPackId.value = null
 }
 
 // 返回大厅：只卸载 Pack 会话（Core 底座与工作台表单原样保留）
@@ -2223,7 +2370,9 @@ const handleAssetDeleted = async (payload: {
   const snapshot = captureSelectionSnapshot({
     sceneValue: String(formState.scene || ""),
     clothingValue: String(formState.clothing || ""),
-    modular: packSession.modular_wardrobe.value,
+    // P2-1 清槽修复：读取实时工作台选区（用户手动改选后的真值），
+    // 不再读 packSession.modular_wardrobe（切包/水合后才更新，手动改选会滞后）。
+    modular: formState.modular_wardrobe as ModularWardrobeSelection,
   })
   await handlePacksChanged()
   const surviving = {
@@ -2239,10 +2388,7 @@ const handleAssetDeleted = async (payload: {
   const plan = planDeletionCleanup(snapshot, surviving)
   if (plan.clearScene) formState.scene = ""
   if (plan.clearClothing) formState.clothing = ""
-  const mw: any = formState.modular_wardrobe
-  for (const slot of plan.clearedSlots) {
-    mw[slot] = slot === "accessories" ? [] : null
-  }
+  applyDeletionCleanupToModular(formState.modular_wardrobe, plan)
 }
 
 // 右栏影楼套组列表：包内 sets 按 group 附带分组名（packSetList 仅供展示，水合仍走 hydrateSet）
@@ -2498,12 +2644,13 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
         @refresh="fetchGatewayOverview"
         @return-lobby="returnToLobby"
         @open-view="openView($event)"
+        @open-gateway-config="gatewayConfigOpen = true"
       />
 
       <!-- 主体区：左侧 Activity Rail + 大厅 / 创作台三栏 / 全屏资产中心 -->
       <div class="workbench-main">
-        <ActivityRail :active-view="activeView" @update:active-view="openView($event)"
-          @open-deconstruct="openDeconstructModal()" />
+        <ActivityRail v-if="activeView !== 'lobby'" :active-view="activeView" @update:active-view="openView($event)"
+          @open-creative-center="openCreativeCenter" />
 
         <!-- 大厅：插件包卡片流（进入后切创作台） -->
         <div v-if="activeView === 'lobby'" class="lobby-host">
@@ -2572,7 +2719,6 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
               :model-display-label="getStaticDropdownLabel(globalConfig?.models, formState.model)"
               @update:prompt-value="displayedPrompt = $event"
               @trigger-import="triggerImportArchive"
-              @open-deconstruct="openDeconstructModal()"
               @run-arbitrate="runDeepSeekPriorArbitration"
               @reset-manual="resetManualPrompt"
               @generate="handleGenerate"
@@ -2608,17 +2754,12 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
               :source-image="sourceImage"
               :derivative-loading="derivativeLoading"
               :derivative-stage-label="derivativeStageLabel"
-              :ref-images="refImages"
-              :upload-source-index="uploadSourceIndex"
-              :active-recipe="activeRecipe"
               :xhs-ready="xhsReady"
               :api-base="API_BASE"
               :xhs-gallery-ref="galleryRefForCopy"
-              :contrast-tabs="contrastTabs"
-              :contrast-tab="contrastTab"
-              :contrast-selected-id="contrastSelectedId"
-              :contrast-custom-text="contrastCustomText"
               :derivative-error="derivativeError"
+              :deepseek-ready="deepseekReady"
+              :open-copy-signal="copyOpenSignal"
               @cancel="cancelGeneration"
               @retry="handleGenerate"
               @switch-model-retry="switchModelAndRetry"
@@ -2628,15 +2769,9 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
               @download="downloadGeneratedImage"
               @clear-image="handleClearImage"
               @clear-replay-msg="importReplayMsg = ''"
-              @generate-contrast-b="handleGenerateContrastB"
-              @generate-pixel-bead="handleGeneratePixelBead"
               @cancel-derivative="cancelDerivative"
-              @select-contrast-tab="contrastTab = $event"
-              @select-contrast-master="contrastSelectedId = $event"
-              @update-contrast-custom-text="contrastCustomText = $event"
-              @update-active-recipe="activeRecipe = $event"
-              @update-upload-source-index="uploadSourceIndex = $event"
               @toggle-xhs-popover="() => {}"
+              @need-gateway="gatewayConfigOpen = true"
               @export-collage="exportCollage"
               @download-both="downloadBoth"
               @back-to-single="backToSingle"
@@ -2669,6 +2804,7 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
           :selected-set-id="packSession.selectedSetId.value"
           :atomic-lock-map="atomicLockMap"
           :pack-active="!!packSession.activePackId.value"
+          :active-pack-id="packSession.activePackId.value"
           @update:active-visual-slot="activeVisualSlot = $event; visualSearchQuery = ''"
           @update:active-wardrobe-sub-slot="activeWardrobeSubSlot = $event"
           @update:search-query="visualSearchQuery = $event"
@@ -2722,6 +2858,7 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
           @close="activeView = 'studio'" @preview="handleGalleryPreview"
           @apply-params="handleGalleryApplyParams" @load-to-canvas="handleGalleryLoadToCanvas"
           @set-cover="handleGallerySetCover"
+          @open-creative="handleGalleryOpenCreative"
           @clear-action-error="galleryActionError = ''" />
       </div>
     </div>
@@ -2730,7 +2867,36 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
     <LightboxModal :open="lightboxOpen" :image-url="lightboxTarget || generatedImage"
       :gallery-ref="lightboxGalleryRef"
       @close="lightboxOpen = false; lightboxTarget = null; lightboxFilename = ''; lightboxGalleryRef = null"
-      @download="downloadLightboxImage" @set-cover="handleLightboxSetCover" />
+      @download="downloadLightboxImage" @set-cover="handleLightboxSetCover"
+      @open-creative="handleLightboxOpenCreative" />
+
+    <!-- ==================== ✨ 创意中心（统一承载解构 / AB 反差 / 拼豆 / 看图说话） ==================== -->
+    <CreativeCenterModal
+      ref="creativeCenterRef"
+      :open="creativeCenterOpen"
+      :api-base="API_BASE"
+      :has-canvas-image="Boolean(generatedImage)"
+      :deepseek-ready="deepseekReady"
+      :contrast-tabs="contrastTabs"
+      :contrast-tab="contrastTab"
+      :contrast-selected-id="contrastSelectedId"
+      :contrast-custom-text="contrastCustomText"
+      :derivative-loading="derivativeLoading"
+      :derivative-type="derivativeType"
+      :derivative-stage="derivativeStage"
+      :derivative-elapsed="derivativeElapsed"
+      :derivative-error="derivativeError"
+      @close="creativeCenterOpen = false"
+      @select-history="handleCreativeSelectHistory"
+      @select-tab="contrastTab = $event"
+      @select-master="contrastSelectedId = $event"
+      @update:custom-text="contrastCustomText = $event"
+      @generate-contrast="handleCreativeGenerateContrast"
+      @generate-pixel="handleCreativeGeneratePixel"
+      @cancel="cancelDerivative"
+      @open-deconstruct="handleCreativeOpenDeconstruct"
+      @open-copywriting="handleCreativeOpenCopywriting"
+    />
 
     <!-- Phase 3B：作品 → 风格包封面选择器（内部坐标，绝无上传 / 外链） -->
     <PackCoverPickerModal v-if="coverPickerOpen && coverPickerRef" :api-base="API_BASE" :gallery-ref="coverPickerRef"
@@ -2751,6 +2917,24 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
       @vault-saved="handleDeconstructVaultSaved"
       @open-vault="openVaultScope"
       @gateway-used="fetchGatewayOverview"
+    />
+
+    <!-- Phase 3D Batch 3：网关配置弹窗（大厅网关监控胶囊 / 连通门禁 / DeepSeek 降级引导） -->
+    <GatewayConfigModal
+      :open="gatewayConfigOpen"
+      :api-base="API_BASE"
+      :overview="gatewayOverview"
+      @close="handleGatewayClose"
+      @saved="handleGatewaySaved"
+      @skip="handleGatewaySkip"
+    />
+
+    <!-- Phase 3D Batch 3：管理员口令解锁小弹窗（403 ADMIN_AUTH_REQUIRED 触发） -->
+    <AdminUnlockModal
+      :open="adminUnlockOpen"
+      :api-base="API_BASE"
+      @unlocked="handleAdminUnlocked"
+      @cancel="handleAdminCancel"
     />
   </div>
 </template>

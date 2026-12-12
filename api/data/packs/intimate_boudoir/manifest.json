@@ -6,7 +6,7 @@
   "description": "私房氛围的针织、蕾丝与鱼骨束腰，聚焦曲线张力与柔软居家光。",
   "enabled": true,
   "order": 20,
-  "cover": null,
+  "cover": "cover.webp",
   "default_set_id": "ib_set_sweetheart_rib_knit_dress",
   "tags": [
     "私房",
@@ -15,5 +15,5 @@
     "蕾丝",
     "曲线"
   ],
-  "updated_at": "2026-12-11T00:00:00"
+  "updated_at": "2026-12-11T21:58:55"
 }

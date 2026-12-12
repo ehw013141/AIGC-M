@@ -87,3 +87,18 @@ export function planDeletionCleanup(
 
   return { clearScene, clearClothing, clearedSlots }
 }
+
+/**
+ * 应用清理计划到纸娃娃选区实参（就地修改）：
+ * - 被清槽设空（accessories → []，其余 → null），消除悬空引用；
+ * - 同步删除该槽 color_overrides，避免被删单品的旧染色继续污染提示词。
+ */
+export function applyDeletionCleanupToModular(modular: any, plan: DeletionCleanupPlan): void {
+  if (!modular || typeof modular !== "object") return
+  for (const slot of plan.clearedSlots) {
+    modular[slot] = slot === "accessories" ? [] : null
+    if (modular.color_overrides && modular.color_overrides[slot]) {
+      delete modular.color_overrides[slot]
+    }
+  }
+}

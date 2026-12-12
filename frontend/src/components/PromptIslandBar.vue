@@ -34,7 +34,6 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: "update:promptValue", value: string): void
   (e: "trigger-import"): void
-  (e: "open-deconstruct"): void
   (e: "run-arbitrate"): void
   (e: "reset-manual"): void
   (e: "generate"): void
@@ -128,10 +127,6 @@ onUnmounted(() => {
       <button type="button" class="hd-tool-btn import" @click="emit('trigger-import')"
         title="导入 output/ 下的归档 .json 或带元数据 .png，一键复现搭配">
         📂 导入
-      </button>
-      <button type="button" class="hd-tool-btn add" @click="emit('open-deconstruct')"
-        title="DeepSeek 看图拆衣 / 解析实拍场景入库">
-        ✨ AI 解构
       </button>
       <button v-if="canArbitrate" type="button" class="hd-tool-btn prior" :class="{ done: hasPriorOverride }"
         :disabled="arbitratingPrior" @click="emit('run-arbitrate')"

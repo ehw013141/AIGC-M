@@ -6,7 +6,7 @@
   "description": "都市御姐、通勤制服与西装裙的锋利剪裁，强调贴身廓形与高跟气场。",
   "enabled": true,
   "order": 10,
-  "cover": null,
+  "cover": "cover.webp",
   "default_set_id": "uc_set_vacuum_double_breasted_blazer_dress",
   "tags": [
     "都市",
@@ -15,5 +15,5 @@
     "西装",
     "街拍"
   ],
-  "updated_at": "2026-12-11T00:00:00"
+  "updated_at": "2026-12-11T21:58:21"
 }

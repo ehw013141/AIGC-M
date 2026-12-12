@@ -615,7 +615,7 @@ def test_image_story_rejects_unsafe_paths_and_unknown_tone(tmp_env, fake_deepsee
     assert fake_deepseek.calls == []
 
 
-def test_image_story_without_api_key_falls_back_without_network(tmp_env, monkeypatch):
+def test_image_story_without_api_key_returns_400_without_network(tmp_env, monkeypatch):
     class ExplodingClient:
         async def post(self, *args, **kwargs):
             raise AssertionError("无 Key 时不应发起任何网络调用")
@@ -627,10 +627,10 @@ def test_image_story_without_api_key_falls_back_without_network(tmp_env, monkeyp
 
     client = tmp_env["client"]
     r = client.post("/api/prior/image-story", json=_story_request_body())
-    assert r.status_code == 200
+    assert r.status_code == 400
     body = r.json()
-    assert body["status"] == "fallback"
-    assert "DEEPSEEK_API_KEY" in body["reason"]
+    assert body["code"] == "DEEPSEEK_KEY_REQUIRED"
+    assert "DeepSeek Key" in body["message"]
 
 
 # ------------------------------------------------------------------ Phase 3B 白名单补齐
@@ -782,3 +782,218 @@ def test_delete_default_set_requires_force_and_switches_default(tmp_env):
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert manifest["default_set_id"] is None
     assert json.loads((pack_dir / "sets.json").read_text(encoding="utf-8"))["sets"] == []
+
+
+# ------------------------------------------------------------------ Phase 3D Batch 2：分类 / 批量 / 跨槽 / 染色校验
+
+
+def _create_bottom(client, label, value):
+    r = client.post(
+        "/api/packs/test_pack/items",
+        json={"slot": "bottom", "item": {"label": label, "value": value}},
+    )
+    assert r.status_code == 200, r.text
+    return r.json()["item"]["id"]
+
+
+def test_categories_add_rename_delete(tmp_env):
+    client = tmp_env["client"]
+    manifest_wardrobe = tmp_env["pack_dir"] / "wardrobe.json"
+    item_id = tmp_env["item_id"]
+
+    # add
+    r = client.put(
+        "/api/packs/test_pack/categories",
+        json={"slot": "bottom", "action": "add", "name": "牛仔"},
+    )
+    assert r.status_code == 200, r.text
+    assert "牛仔" in r.json()["categories"]
+
+    # rename：同步迁移单品 category
+    r = client.put(
+        "/api/packs/test_pack/categories",
+        json={"slot": "bottom", "action": "rename", "name": "长裙", "new_name": "半身长裙"},
+    )
+    assert r.status_code == 200, r.text
+    assert "半身长裙" in r.json()["categories"]
+    assert "长裙" not in r.json()["categories"]
+    wardrobe = json.loads(manifest_wardrobe.read_text(encoding="utf-8"))
+    bottom_item = next(x for x in wardrobe["slots"]["bottom"] if x["id"] == item_id)
+    assert bottom_item["category"] == "半身长裙"
+
+    # delete：清空分类并从单品移除该 category
+    r = client.put(
+        "/api/packs/test_pack/categories",
+        json={"slot": "bottom", "action": "delete", "name": "半身长裙"},
+    )
+    assert r.status_code == 200, r.text
+    assert "半身长裙" not in r.json()["categories"]
+    wardrobe = json.loads(manifest_wardrobe.read_text(encoding="utf-8"))
+    bottom_item = next(x for x in wardrobe["slots"]["bottom"] if x["id"] == item_id)
+    assert "category" not in bottom_item
+
+    # 空名 / 非法槽位 -> 400
+    assert client.put(
+        "/api/packs/test_pack/categories",
+        json={"slot": "bottom", "action": "add", "name": "  "},
+    ).status_code == 400
+    assert client.put(
+        "/api/packs/test_pack/categories",
+        json={"slot": "nope", "action": "add", "name": "x"},
+    ).status_code == 400
+
+
+def test_bulk_set_category_and_favorite(tmp_env):
+    client = tmp_env["client"]
+    id_a = _create_bottom(client, "A 裙", "a skirt")
+    id_b = _create_bottom(client, "B 裙", "b skirt")
+
+    r = client.post(
+        "/api/packs/test_pack/items/bulk",
+        json={"slot": "bottom", "item_ids": [id_a, id_b], "action": "set_category", "category": "半裙"},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["affected"] == 2
+    assert "半裙" in json.loads(
+        (tmp_env["pack_dir"] / "wardrobe.json").read_text(encoding="utf-8")
+    )["categories"]["bottom"]
+
+    r = client.post(
+        "/api/packs/test_pack/items/bulk",
+        json={"slot": "bottom", "item_ids": [id_a], "action": "set_favorite", "favorite": True},
+    )
+    assert r.status_code == 200, r.text
+    wardrobe = json.loads((tmp_env["pack_dir"] / "wardrobe.json").read_text(encoding="utf-8"))
+    item_a = next(x for x in wardrobe["slots"]["bottom"] if x["id"] == id_a)
+    assert item_a.get("favorite") is True
+
+    # 空 item_ids -> 400
+    assert client.post(
+        "/api/packs/test_pack/items/bulk",
+        json={"slot": "bottom", "item_ids": [], "action": "delete"},
+    ).status_code == 400
+
+
+def test_bulk_delete_cleans_refs_and_thumb(tmp_env):
+    client = tmp_env["client"]
+    item_id = tmp_env["item_id"]
+    thumb_path = tmp_env["pack_dir"] / "thumbs" / "th_test_0001.jpg"
+    assert thumb_path.is_file()
+
+    r = client.post(
+        "/api/packs/test_pack/items/bulk",
+        json={"slot": "bottom", "item_ids": [item_id], "action": "delete"},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["affected"] == 1
+
+    wardrobe = json.loads((tmp_env["pack_dir"] / "wardrobe.json").read_text(encoding="utf-8"))
+    assert wardrobe["slots"]["bottom"] == []
+    sets_doc = json.loads((tmp_env["pack_dir"] / "sets.json").read_text(encoding="utf-8"))
+    assert sets_doc["sets"][0]["recipe"]["bottom_id"] is None
+    assert not thumb_path.exists()
+
+
+def test_bulk_move_slot_rewrites_id_and_cleans_old_refs(tmp_env):
+    client = tmp_env["client"]
+    item_id = tmp_env["item_id"]
+
+    r = client.post(
+        "/api/packs/test_pack/items/bulk",
+        json={"slot": "bottom", "item_ids": [item_id], "action": "move_slot", "target_slot": "footwear"},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["affected"] == 1
+
+    wardrobe = json.loads((tmp_env["pack_dir"] / "wardrobe.json").read_text(encoding="utf-8"))
+    assert wardrobe["slots"]["bottom"] == []
+    moved = wardrobe["slots"]["footwear"]
+    assert len(moved) == 1
+    assert moved[0]["id"].startswith(storage.pack_prefix("test_pack") + "_fo_")
+    assert moved[0]["id"] != item_id
+    sets_doc = json.loads((tmp_env["pack_dir"] / "sets.json").read_text(encoding="utf-8"))
+    assert sets_doc["sets"][0]["recipe"]["bottom_id"] is None
+
+    # 相同目标槽 / 缺目标槽 -> 400
+    assert client.post(
+        "/api/packs/test_pack/items/bulk",
+        json={"slot": "footwear", "item_ids": [moved[0]["id"]], "action": "move_slot", "target_slot": "footwear"},
+    ).status_code == 400
+    assert client.post(
+        "/api/packs/test_pack/items/bulk",
+        json={"slot": "footwear", "item_ids": [moved[0]["id"]], "action": "move_slot"},
+    ).status_code == 400
+
+
+def test_update_item_target_slot_moves_and_cleans_refs(tmp_env):
+    client = tmp_env["client"]
+    item_id = tmp_env["item_id"]
+
+    r = client.put(
+        f"/api/packs/test_pack/items/bottom/{item_id}",
+        json={"item": {"label": "迁移长裙"}, "target_slot": "footwear"},
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["slot"] == "footwear"
+    assert body["item"]["id"] != item_id
+
+    wardrobe = json.loads((tmp_env["pack_dir"] / "wardrobe.json").read_text(encoding="utf-8"))
+    assert wardrobe["slots"]["bottom"] == []
+    assert wardrobe["slots"]["footwear"][0]["id"] == body["item"]["id"]
+    sets_doc = json.loads((tmp_env["pack_dir"] / "sets.json").read_text(encoding="utf-8"))
+    assert sets_doc["sets"][0]["recipe"]["bottom_id"] is None
+
+    # 同槽 target_slot 等价普通更新，不移动
+    r = client.put(
+        f"/api/packs/test_pack/items/footwear/{body['item']['id']}",
+        json={"item": {"label": "改个名"}, "target_slot": "footwear"},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["item"]["id"] == body["item"]["id"]
+    assert r.json()["item"]["label"] == "改个名"
+
+    # 非法目标槽 -> 400
+    assert client.put(
+        f"/api/packs/test_pack/items/footwear/{body['item']['id']}",
+        json={"item": {"label": "x"}, "target_slot": "nope"},
+    ).status_code == 400
+
+
+def test_outfit_color_overrides_strict_validation(tmp_env):
+    client = tmp_env["client"]
+    item_id = tmp_env["item_id"]
+    base = {
+        "label": "染色套装",
+        "bottom_id": item_id,
+        "color_overrides": {"bottom": {"hex": "#a1b2c3", "promptColor": "dusty teal"}},
+    }
+    r = client.post("/api/packs/test_pack/outfits", json=base)
+    assert r.status_code == 200, r.text
+    outfit = r.json()["outfit"]
+    assert outfit["color_overrides"]["bottom"] == {
+        "hex": "#A1B2C3",
+        "promptColor": "dusty teal",
+        "labelZh": "#A1B2C3",
+    }
+
+    # 非法 hex
+    bad_hex = dict(base)
+    bad_hex["color_overrides"] = {"bottom": {"hex": "red", "promptColor": "x"}}
+    r = client.post("/api/packs/test_pack/outfits", json=bad_hex)
+    assert r.status_code == 400
+    assert "#RRGGBB" in r.json()["detail"]["message"]
+
+    # 缺 promptColor
+    bad_prompt = dict(base)
+    bad_prompt["color_overrides"] = {"bottom": {"hex": "#112233"}}
+    r = client.post("/api/packs/test_pack/outfits", json=bad_prompt)
+    assert r.status_code == 400
+    assert "promptColor" in r.json()["detail"]["message"]
+
+    # 非法染色槽（accessories 不在 5 染色槽内）
+    bad_slot = dict(base)
+    bad_slot["color_overrides"] = {"accessories": {"hex": "#112233", "promptColor": "x"}}
+    r = client.post("/api/packs/test_pack/outfits", json=bad_slot)
+    assert r.status_code == 400
+    assert "非法染色槽位" in r.json()["detail"]["message"]
