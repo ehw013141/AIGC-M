@@ -15,7 +15,7 @@ import json
 import logging
 import os
 import re
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Literal, Optional
 
 import requests
 from pydantic import BaseModel, Field, ValidationError, model_validator
@@ -62,7 +62,7 @@ Inspect the uploaded reference photo and return ONE valid JSON object with exact
 ### OUTPUT REQUIREMENTS
 - `diorama_prompt`: A 45-degree high-angle 3D pixel-art diorama of the scene/environment. ABSOLUTE RED LINE: NO humans, NO human silhouettes, NO NPC / living characters anywhere. Keep a flat, empty, walkable landing area in the lower-middle focal plane (the center-bottom must stay flat and unobstructed for the sprite). To match the original scene's mood, explicitly describe static, non-human environment micro-props and life details on BOTH sides and in the mid/far ground, e.g. warm noren curtains, signboards and lantern lightboxes, wooden benches, potted plants, parked bicycles, eaves hanging lanterns, or a small cat in a corner — never people. Strictly forbid tilt-shift blur, strong depth-of-field, heavy vignette, and overexposed bloom.
 - `sprite_prompt`: A 32-bit flat 2D pixel-art full-body chibi character in a slightly top-down 3/4 view, about 2.8 head-to-body proportion. Flat cel shading, crisp pixel clusters, no 3D clay or glossy render. Even neutral diffuse lighting. NO baked-in ground shadow, contact shadow, or cast shadow. Preserve hairstyle, outfit cuts, color blocks and accessories verbatim.
-- `turnaround_prompt`: Three identical-proportion 32-bit 2D pixel sprites on ONE transparent canvas, arranged horizontally at equal spacing: front view, side view, back view. Same hairstyle, same outfit, same color blocks, same proportions. All three share the SAME foot baseline. Even neutral light, no shadow.
+- `turnaround_prompt`: A strict orthographic 3-view character turnaround sheet on ONE transparent canvas, arranged horizontally at equal spacing with identical proportions: front view, side view, back view. All three MUST be in a neutral upright standing posture with arms naturally relaxed at sides, ignoring any seated, leaning, crouching or twisted / looking-back pose from the source photo. Angles are locked: front view = strict 0-degree straight front view; side view = strict 90-degree pure side profile view facing left with a full flat profile silhouette (nose and toes pointing strictly horizontally to the left, NOT a 3/4 angle, head NOT turned toward camera); back view = strict 180-degree straight back view. Same hairstyle, same outfit, same color blocks, same proportions. All three share the SAME foot baseline. Even neutral light, no shadow.
 - `lighting_hint`: {"light_angle_deg": 0-360, "ambient_hex": "#RRGGBB", "rim_hex": "#RRGGBB", "shadow_opacity": 0.1-0.8}. Choose values that match the reference lighting direction and color temperature.
 
 ### JSON SCHEMA (return ONLY this object, no markdown fences)
@@ -77,6 +77,46 @@ Inspect the uploaded reference photo and return ONE valid JSON object with exact
     "shadow_opacity": 0.35
   }
 }"""
+
+
+# ------------------------------------------------------------------ 姿态双态（pose_mode）
+#
+# 词权红线：pose 归一化只调整身体姿态与剥离承重家具，
+# 绝不删减 / 降级 / 篡改原图发型、穿搭款式、露肤剪裁、配饰与审美描述。
+
+POSE_STANDING_DIRECTIVE = (
+    'POSE_MODE = "standing" (default): Regardless of whether the reference subject is '
+    "seated, leaning, crouching, twisting or looking back over the shoulder, render the "
+    "character in `sprite_prompt` in a natural upright RPG idle standing pose with both "
+    "feet planted flat on the ground. Keep small hand-held props (folding fan, umbrella, "
+    "teacup, lantern, etc.). Strip weight-bearing furniture such as chairs, stools and "
+    "tables — do not render them. If the lower body or shoes are occluded, complete "
+    "reasonable shoes / socks that match the visible outfit style and color palette — "
+    "never substitute footwear that clashes with the garment genre. "
+    "POSE NORMALIZATION ONLY adjusts body posture and removes furniture; it NEVER removes, "
+    "downgrades or alters the hairstyle, outfit style, skin exposure / cut, accessories or "
+    "aesthetic attributes. The `turnaround_prompt` ALWAYS uses the strict standard standing "
+    "turnaround described above, regardless of pose_mode."
+)
+
+POSE_PRESERVE_DIRECTIVE = (
+    'POSE_MODE = "preserve": Preserve the reference subject\'s original pose exactly in '
+    "`sprite_prompt` (e.g. sitting, crossing legs, leaning), reserving depth-occlusion needs "
+    "for a later stage; keep the implied seat / furniture as part of the pose for depth "
+    "compositing. Still keep a pure transparent background, even neutral diffuse light, "
+    "NO ground / contact / cast shadow, and a flat 2D pixel-art spec. Do not alter hairstyle, "
+    "outfit style, skin exposure / cut, accessories or aesthetic attributes. The "
+    "`turnaround_prompt` ALWAYS uses the strict standard standing turnaround described above, "
+    "regardless of pose_mode."
+)
+
+
+def build_hd2d_system_prompt(pose_mode: str = "standing") -> str:
+    """按 pose_mode 组装系统提示词；缺省/非法值安全回落 standing。"""
+    directive = (
+        POSE_PRESERVE_DIRECTIVE if pose_mode == "preserve" else POSE_STANDING_DIRECTIVE
+    )
+    return f"{HD2D_EXTRACT_SYSTEM_PROMPT}\n\n### POSE MODE\n{directive}"
 
 
 class Hd2dLightingHint(BaseModel):
@@ -117,6 +157,7 @@ class Hd2dExtractedPrompts(BaseModel):
 class Hd2dExtractRequest(BaseModel):
     image_data_url: str
     sidecar_context: Optional[Dict[str, Any]] = None
+    pose_mode: Literal["standing", "preserve"] = "standing"
 
 
 def _error(
@@ -179,7 +220,7 @@ async def extract_hd2d_prompts(
         "max_tokens": 1600,
         "response_format": {"type": "json_object"},
         "messages": [
-            {"role": "system", "content": HD2D_EXTRACT_SYSTEM_PROMPT},
+            {"role": "system", "content": build_hd2d_system_prompt(req.pose_mode)},
             {
                 "role": "user",
                 "content": [

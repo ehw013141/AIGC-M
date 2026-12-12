@@ -34,6 +34,7 @@ const {
   lightingHint,
   sourceFilename,
   followSourceAspect,
+  poseMode,
   dioramaAspectRatio,
   diorama,
   sprite,
@@ -105,6 +106,10 @@ const toAbsolute = (url: string): string => {
 
 const setFollowAspect = (value: boolean) => {
   followSourceAspect.value = value
+}
+
+const setPoseMode = (mode: "standing" | "preserve") => {
+  poseMode.value = mode
 }
 
 const setPreviewTab = (tab: PreviewTab) => {
@@ -196,7 +201,7 @@ const downloadDiorama = async () => {
   clearActionState()
   actionBusy.value = true
   try {
-    const dataUrl = await stage.exportPng(1280, 720)
+    const dataUrl = await stage.exportPng()
     const lighting = stage.getLightingMetadata()
     await saveComposite(dataUrl, "hd2d_diorama", {
       ...lighting,
@@ -404,6 +409,26 @@ onBeforeUnmount(() => {
         <span class="hd2d-note-inline">当前画幅 · {{ dioramaAspectRatio }}</span>
       </div>
 
+      <div class="hd2d-actions">
+        <span class="hd2d-note-inline">姿态</span>
+        <button
+          type="button"
+          class="hd2d-ghost"
+          :aria-pressed="poseMode === 'standing'"
+          @click="setPoseMode('standing')"
+        >
+          自动站立（推荐）
+        </button>
+        <button
+          type="button"
+          class="hd2d-ghost"
+          :aria-pressed="poseMode === 'preserve'"
+          @click="setPoseMode('preserve')"
+        >
+          保留原图姿态
+        </button>
+      </div>
+
       <div class="hd2d-route-grid">
         <article class="hd2d-route">
           <div class="hd2d-route-head">
@@ -463,7 +488,7 @@ onBeforeUnmount(() => {
     <section class="hd2d-block" aria-label="打光台">
       <header class="hd2d-block-head">
         <span class="hd2d-block-title">③ 打光台</span>
-        <span class="hd2d-note-inline">WebGL2 · 16:9 · 拖动小人调整落脚点</span>
+        <span class="hd2d-note-inline">WebGL2 · 跟随箱庭画幅 · 拖动小人调整落脚点</span>
       </header>
 
       <Hd2dLightingStage

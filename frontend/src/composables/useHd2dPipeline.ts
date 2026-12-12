@@ -188,6 +188,8 @@ export function useHd2dPipeline(deps: Hd2dPipelineDeps) {
   const sourceReady = ref(false)
   /** 跟随源图画幅（默认开）；关闭则固定 16:9 宽屏箱庭 */
   const followSourceAspect = ref(true)
+  /** 姿态模式（默认自动站立）；preserve 保留原图姿态供 M3 深度遮挡预留 */
+  const poseMode = ref<"standing" | "preserve">("standing")
   /** 箱庭路实际生效画幅（跟随源图映射结果 / 固定 16:9），供 UI 展示 */
   const dioramaAspectRatio = ref("16:9")
 
@@ -270,7 +272,7 @@ export function useHd2dPipeline(deps: Hd2dPipelineDeps) {
         deps.apiBase,
         source.image_data_url,
         source.sidecar_context || null,
-        { signal: controller.signal }
+        { signal: controller.signal, poseMode: poseMode.value }
       )
       if (seq !== extractSeq) return false
       applyExtract(data)
@@ -595,6 +597,7 @@ export function useHd2dPipeline(deps: Hd2dPipelineDeps) {
     sourceFilename,
     sourceReady,
     followSourceAspect,
+    poseMode,
     dioramaAspectRatio,
     diorama,
     sprite,

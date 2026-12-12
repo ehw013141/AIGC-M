@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import {
   DEFAULT_LIGHTING_HINT,
+  Hd2dRenderer,
   clampScale,
   defaultRenderSettings,
   lightVectorForAngle,
@@ -137,5 +138,94 @@ describe("defaultRenderSettings 默认观感参数", () => {
     expect(settings.tiltShift).toBe(0.45)
     expect(settings.bloom).toBe(0.45)
     expect(settings.vignette).toBe(0.35)
+  })
+})
+
+/* ==========================================================================
+ * 画幅自适应：无 WebGL 环境用 2D Canvas 假上下文验证画布 resize 与导出尺寸。
+ * 不触碰真实浏览器 / 真实 GL 上下文。
+ * ========================================================================== */
+
+const makeCtxStub = () => ({
+  clearRect() {},
+  fillRect() {},
+  drawImage() {},
+  save() {},
+  restore() {},
+  translate() {},
+  scale() {},
+  ellipse() {},
+  beginPath() {},
+  fill() {},
+  createLinearGradient() {
+    return { addColorStop() {} }
+  },
+  createRadialGradient() {
+    return { addColorStop() {} }
+  },
+})
+
+const makeFakeCanvas = () => {
+  const ctx = makeCtxStub()
+  return {
+    width: 0,
+    height: 0,
+    getContext(type: string) {
+      return type === "2d" ? ctx : null
+    },
+    toDataURL() {
+      return `data:image/png;base64,W${this.width}H${this.height}`
+    },
+  }
+}
+
+class DimImage {
+  naturalWidth = 2
+  naturalHeight = 2
+  onload: (() => void) | null = null
+  onerror: (() => void) | null = null
+  crossOrigin = ""
+  private _src = ""
+  set src(value: string) {
+    this._src = value
+    const dims: Record<string, [number, number]> = {
+      dio: [900, 1200],
+      spr: [64, 96],
+    }
+    const [w, h] = dims[value] || [100, 100]
+    this.naturalWidth = w
+    this.naturalHeight = h
+    Promise.resolve().then(() => this.onload && this.onload())
+  }
+  get src() {
+    return this._src
+  }
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe("画幅自适应：加载 3:4 箱庭图后画布与导出尺寸", () => {
+  it("画布逻辑尺寸跟随箱庭图自然画幅（偶数），导出为 3:4 而非 1280×720", async () => {
+    vi.stubGlobal("Image", DimImage as any)
+    const canvas = makeFakeCanvas()
+    const renderer = new Hd2dRenderer(canvas as any, { width: 1024, height: 576 })
+    expect(renderer.mode).toBe("canvas2d")
+
+    renderer.setSettings({ bloom: 0, vignette: 0, tiltShift: 0 })
+    await renderer.setAssets("dio", "spr")
+
+    // 900×1200 = 3:4，且为偶数尺寸
+    expect(canvas.width).toBe(900)
+    expect(canvas.height).toBe(1200)
+    expect(canvas.width % 2).toBe(0)
+    expect(canvas.height % 2).toBe(0)
+    expect(canvas.width).not.toBe(1280)
+    expect(canvas.height).not.toBe(720)
+
+    const dataUrl = await renderer.exportPng()
+    expect(dataUrl).toBe("data:image/png;base64,W900H1200")
+    renderer.dispose()
   })
 })

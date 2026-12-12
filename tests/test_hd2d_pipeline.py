@@ -368,6 +368,64 @@ def test_hd2d_extract_success_mock_deepseek(tmp_env, monkeypatch):
     assert "black bob" in json.dumps(content_parts, ensure_ascii=False)
 
 
+def test_hd2d_extract_pose_mode_defaults_standing(tmp_env, monkeypatch):
+    """缺省 pose_mode 安全回落 standing；系统提示含站立归一指令，且词权红线仍在。"""
+    fake = FakeChatClient(content=json.dumps(_extract_payload(), ensure_ascii=False))
+    monkeypatch.setattr(api_index, "http_client", fake)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-key-not-real")
+
+    response = tmp_env["client"].post(
+        "/api/hd2d/extract", json={"image_data_url": _png_data_url(_single_figure())}
+    )
+    assert response.status_code == 200, response.text
+    system_prompt = fake.calls[-1]["json"]["messages"][0]["content"]
+    assert 'POSE_MODE = "standing"' in system_prompt
+    assert "natural upright RPG idle standing pose" in system_prompt
+    assert "Strip weight-bearing furniture" in system_prompt
+    for keyword in ("hairstyle", "outfit", "accessories"):
+        assert keyword in system_prompt
+
+    from api.hd2d_prompts import Hd2dExtractRequest
+
+    assert Hd2dExtractRequest.model_validate({"image_data_url": "x"}).pose_mode == "standing"
+
+
+def test_hd2d_extract_pose_mode_preserve_differs(tmp_env, monkeypatch):
+    """standing 与 preserve 系统指令必须不同，且各自含对应姿态关键词。"""
+    fake = FakeChatClient(content=json.dumps(_extract_payload(), ensure_ascii=False))
+    monkeypatch.setattr(api_index, "http_client", fake)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-key-not-real")
+
+    tmp_env["client"].post(
+        "/api/hd2d/extract", json={"image_data_url": _png_data_url(_single_figure())}
+    )
+    standing_prompt = fake.calls[-1]["json"]["messages"][0]["content"]
+
+    response = tmp_env["client"].post(
+        "/api/hd2d/extract",
+        json={"image_data_url": _png_data_url(_single_figure()), "pose_mode": "preserve"},
+    )
+    assert response.status_code == 200, response.text
+    preserve_prompt = fake.calls[-1]["json"]["messages"][0]["content"]
+    assert preserve_prompt != standing_prompt
+    assert 'POSE_MODE = "preserve"' in preserve_prompt
+    assert "Preserve the reference subject" in preserve_prompt
+
+
+def test_hd2d_system_prompt_turnaround_strict_orthographic():
+    """三视图提示词须含严格 90° 正侧、禁 3/4 角、禁看镜头、180° 正背硬约束。"""
+    from api.hd2d_prompts import HD2D_EXTRACT_SYSTEM_PROMPT
+
+    prompt = HD2D_EXTRACT_SYSTEM_PROMPT
+    assert "strict orthographic 3-view character turnaround" in prompt
+    assert "neutral upright standing posture" in prompt
+    assert "strict 0-degree straight front view" in prompt
+    assert "strict 90-degree pure side profile view" in prompt
+    assert "NOT a 3/4 angle" in prompt
+    assert "head NOT turned toward camera" in prompt
+    assert "strict 180-degree straight back view" in prompt
+
+
 def test_hd2d_extract_bad_json_returns_422(tmp_env, monkeypatch):
     fake = FakeChatClient(content="这不是 JSON")
     monkeypatch.setattr(api_index, "http_client", fake)

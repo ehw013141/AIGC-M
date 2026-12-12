@@ -125,13 +125,21 @@ export const HD2D_SAVE_TIMEOUT_MS = 30000
 
 type SignalOption = Pick<RequestOptions, "signal">
 
+/** extract 可选姿态模式：缺省 "standing"（后端同名缺省回落一致） */
+export interface Hd2dExtractOptions extends SignalOption {
+  poseMode?: "standing" | "preserve"
+}
+
 export function requestHd2dExtract(
   apiBase: string,
   image_data_url: string,
   sidecar_context?: Record<string, any> | null,
-  options: SignalOption = {}
+  options: Hd2dExtractOptions = {}
 ): Promise<Hd2dExtractResponse> {
-  const body: Record<string, any> = { image_data_url }
+  const body: Record<string, any> = {
+    image_data_url,
+    pose_mode: options.poseMode ?? "standing",
+  }
   if (sidecar_context) body.sidecar_context = sidecar_context
   return requestJson<Hd2dExtractResponse>(apiBase, "/api/hd2d/extract", {
     method: "POST",

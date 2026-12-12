@@ -34,6 +34,8 @@ const canvasRef = ref<HTMLCanvasElement | null>(null)
 const renderer = ref<Hd2dRenderer | null>(null)
 const renderMode = ref<"webgl2" | "canvas2d" | "unsupported" | "">("")
 const assetError = ref("")
+// 舞台外框宽高比：初始 16:9 兜底，箱庭图加载后跟随实际画幅
+const stageAspect = ref("16 / 9")
 let disposed = false
 let assetSeq = 0
 let dragging = false
@@ -93,7 +95,8 @@ onMounted(() => {
   const canvas = canvasRef.value
   if (!canvas) return
   try {
-    const instance = new Hd2dRenderer(canvas, { width: 1280, height: 720 })
+    // 初始渲染用 16:9 合理默认；箱庭图加载后 setAssets 会按实际画幅 resize
+    const instance = new Hd2dRenderer(canvas, { width: 1024, height: 576 })
     renderer.value = instance
     renderMode.value = instance.mode
     instance.setSettings(settings)
@@ -120,6 +123,11 @@ watch(
     try {
       await instance.setAssets(diorama, sprite)
       if (seq !== assetSeq || disposed) return
+      // 箱庭图加载后画布逻辑尺寸已跟随自然画幅，同步舞台外框宽高比
+      const canvas = canvasRef.value
+      if (canvas && canvas.width > 0 && canvas.height > 0) {
+        stageAspect.value = `${canvas.width} / ${canvas.height}`
+      }
       syncRenderer()
     } catch (error: any) {
       if (seq !== assetSeq) return
@@ -180,12 +188,10 @@ defineExpose({ exportPng, getLightingMetadata })
 
 <template>
   <section class="hd2d-light" aria-label="HD-2D 打光台">
-    <div class="hd2d-stage-shell">
+    <div class="hd2d-stage-shell" :style="{ aspectRatio: stageAspect }">
       <canvas
         ref="canvasRef"
         class="hd2d-stage-canvas"
-        width="1280"
-        height="720"
         aria-label="HD-2D 箱庭打光预览"
         @pointerdown="onPointerDown"
         @pointermove="onPointerMove"

@@ -535,12 +535,44 @@ export class Hd2dRenderer {
     if (diorama.status === "fulfilled") {
       this.dioramaImage = diorama.value
       this.uploadImage(this.dioramaTex, diorama.value, this.gl?.LINEAR ?? 0)
+      // 画幅自适应：箱庭图加载成功后按自然宽高比重设画布逻辑尺寸（跟随箱庭图自然尺寸（偶数取整），不额外缩放）
+      this.applyDioramaSize(diorama.value)
     }
     if (sprite.status === "fulfilled") {
       this.spriteImage = sprite.value
       this.uploadImage(this.spriteTex, sprite.value, this.gl?.NEAREST ?? 0)
     }
     this.renderFrame(this.phase)
+  }
+
+  /** 以箱庭图自然尺寸重设画布逻辑尺寸；WebGL 主路径同步重建 FBO / viewport。 */
+  private applyDioramaSize(image: HTMLImageElement): void {
+    const naturalWidth = image.naturalWidth || image.width
+    const naturalHeight = image.naturalHeight || image.height
+    if (
+      !Number.isFinite(naturalWidth) ||
+      !Number.isFinite(naturalHeight) ||
+      naturalWidth < 1 ||
+      naturalHeight < 1
+    ) {
+      return
+    }
+    const size = normalizeEvenSize(naturalWidth, naturalHeight, {
+      width: this.canvas.width,
+      height: this.canvas.height,
+    })
+    if (size.width === this.canvas.width && size.height === this.canvas.height) return
+    this.canvas.width = size.width
+    this.canvas.height = size.height
+    if (this.gl) {
+      this.gl.viewport(0, 0, size.width, size.height)
+      try {
+        this.ensureTargets(this.gl)
+      } catch (error) {
+        // FBO 重建失败不阻断后续渲染：renderFrame 内会再尝试一次
+        console.warn("HD-2D FBO 重建失败，renderFrame 将重试：", error)
+      }
+    }
   }
 
   setSettings(partial: Partial<Hd2dRenderSettings>): void {

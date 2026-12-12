@@ -372,3 +372,38 @@ describe("三视图完成 → 预览态数据契约", () => {
     stop()
   })
 })
+
+describe("pose_mode 双态透传", () => {
+  it("默认 standing；切换 preserve 后正确透传至 /api/hd2d/extract", async () => {
+    const pipeline = makePipeline()
+    await pipeline.extractPrompts()
+    expect(pipeline.poseMode.value).toBe("standing")
+    expect(callsTo("/api/hd2d/extract")[0].body.pose_mode).toBe("standing")
+
+    pipeline.poseMode.value = "preserve"
+    await pipeline.extractPrompts()
+    expect(callsTo("/api/hd2d/extract")[1].body.pose_mode).toBe("preserve")
+  })
+})
+
+describe("源图画幅透传到箱庭生图请求", () => {
+  it("3:4 竖图源应携带 aspect_ratio=3:4", async () => {
+    class StubImage {
+      naturalWidth = 1080
+      naturalHeight = 1440
+      onload: (() => void) | null = null
+      onerror: (() => void) | null = null
+      crossOrigin = ""
+      set src(_value: string) {
+        Promise.resolve().then(() => this.onload && this.onload())
+      }
+    }
+    vi.stubGlobal("Image", StubImage as any)
+    const pipeline = makePipeline()
+    await pipeline.extractPrompts()
+    expect(await pipeline.generateDiorama()).toBe(true)
+    const gen = callsTo("/api/generate").find(c => c.body.prompt === "DIORAMA P")
+    expect(gen?.body.aspect_ratio).toBe("3:4")
+    expect(pipeline.dioramaAspectRatio.value).toBe("3:4")
+  })
+})
