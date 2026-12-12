@@ -26,7 +26,7 @@ const makeDeps = (hasCanvasInitial = true): DepsHandle => {
     getContrastMaster: () => ({ id: "eat-1", label: "吃面" }),
     getContrastCustom: () => "",
     runContrastB: vi.fn(),
-    runPixelBead: vi.fn(),
+    disposeHd2d: vi.fn(),
     openCopywriting: vi.fn(),
     openDeconstruct: vi.fn(),
   }
@@ -41,12 +41,12 @@ afterEach(() => {
 })
 
 describe("创意中心 4 标签切换", () => {
-  it("setTab 依次切换 deconstruct / contrast / pixel / copy", () => {
+  it("setTab 依次切换 deconstruct / contrast / hd2d / copy", () => {
     const { deps } = makeDeps()
     const center = useCreativeCenter(deps)
     expect(center.activeTab.value).toBe("deconstruct")
 
-    for (const tab of ["contrast", "pixel", "copy", "deconstruct"] as const) {
+    for (const tab of ["contrast", "hd2d", "copy", "deconstruct"] as const) {
       center.setTab(tab)
       expect(center.activeTab.value).toBe(tab)
     }
@@ -79,7 +79,7 @@ describe("无当前成图时不死锁", () => {
 })
 
 describe("选历史图后的调用链", () => {
-  it("selectHistory 同步 pipeline 源图，并驱动 AB / 拼豆 / 看图说话", () => {
+  it("selectHistory 同步 pipeline 源图，并驱动 AB / 看图说话", () => {
     const { deps } = makeDeps(true)
     const center = useCreativeCenter(deps)
     const ref = item("2026-01-01", "a.png")
@@ -92,30 +92,29 @@ describe("选历史图后的调用链", () => {
     center.generateContrast()
     expect(deps.runContrastB).toHaveBeenCalledWith({ id: "eat-1", label: "吃面" }, "")
 
-    center.generatePixel()
-    expect(deps.runPixelBead).toHaveBeenCalledWith("history")
-
     center.startCopywriting()
     expect(deps.openCopywriting).toHaveBeenCalledWith({ date_folder: "2026-01-01", filename: "a.png" })
   })
 
-  it("当前画布源时 generatePixel 走 canvas，切回画布会清除历史源", () => {
+  it("切回画布会清除历史源，看图说话回落当前画布", () => {
     const { deps } = makeDeps(true)
     const center = useCreativeCenter(deps)
     center.selectHistory(item("2026-01-01", "a.png"))
-
-    center.generatePixel()
-    expect(deps.runPixelBead).toHaveBeenLastCalledWith("history")
 
     center.selectSegment("canvas")
     expect(center.selectedHistory.value).toBeNull()
     expect(deps.setHistorySource).toHaveBeenLastCalledWith(null)
 
-    center.generatePixel()
-    expect(deps.runPixelBead).toHaveBeenLastCalledWith("canvas")
-
     center.startCopywriting()
     expect(deps.openCopywriting).toHaveBeenLastCalledWith(null)
+  })
+
+  it("close 先清理 HD-2D 在途请求再交由宿主关闭", () => {
+    const { deps } = makeDeps(true)
+    const center = useCreativeCenter(deps)
+
+    center.close()
+    expect(deps.disposeHd2d).toHaveBeenCalledTimes(1)
   })
 })
 

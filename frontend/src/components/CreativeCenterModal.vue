@@ -6,10 +6,12 @@ import {
   type CreativeHistoryRef,
   type CreativeTab,
 } from "../composables/useCreativeCenter"
+import type { Hd2dPipelineApi } from "../composables/useHd2dPipeline"
+import Hd2dStudioPanel from "./Hd2dStudioPanel.vue"
 
 /* ==========================================================================
  * ✨ 创意中心（居中 Modal）
- * 统一入口承载 AI 解构 / AB 反差双拍 / 2D 拼豆 / 看图说话。
+ * 统一入口承载 AI 解构 / AB 反差双拍 / HD-2D 箱庭 / 看图说话。
  * 图源分「当前画布作品 / 历史作品库」，历史库直连 /api/gallery。
  * 所有配色复用全局 workbench.css Token，不新增色值。
  * ========================================================================== */
@@ -22,6 +24,7 @@ const props = defineProps<{
   apiBase: string
   hasCanvasImage: boolean
   deepseekReady: boolean
+  hd2d: Hd2dPipelineApi
   contrastTabs: ContrastTab[]
   contrastTab: string
   contrastSelectedId: string
@@ -40,7 +43,7 @@ const emit = defineEmits<{
   (e: "select-master", id: string): void
   (e: "update:custom-text", text: string): void
   (e: "generate-contrast", payload: { master: ContrastOption | null; custom: string }): void
-  (e: "generate-pixel", source: "canvas" | "history"): void
+  (e: "hd2d-archived"): void
   (e: "cancel"): void
   (e: "open-deconstruct"): void
   (e: "open-copywriting", ref: CreativeHistoryRef | null): void
@@ -49,7 +52,7 @@ const emit = defineEmits<{
 const TABS: Array<{ key: CreativeTab; label: string }> = [
   { key: "deconstruct", label: "AI 解构" },
   { key: "contrast", label: "AB 反差双拍" },
-  { key: "pixel", label: "2D 拼豆" },
+  { key: "hd2d", label: "HD-2D 箱庭" },
   { key: "copy", label: "看图说话" },
 ]
 
@@ -65,7 +68,7 @@ const center = useCreativeCenter({
   },
   getContrastCustom: () => props.contrastCustomText,
   runContrastB: (master, custom) => emit("generate-contrast", { master, custom }),
-  runPixelBead: source => emit("generate-pixel", source),
+  disposeHd2d: () => props.hd2d.dispose(),
   openCopywriting: ref => emit("open-copywriting", ref),
   openDeconstruct: () => emit("open-deconstruct"),
 })
@@ -88,13 +91,19 @@ const mediaUrl = (url?: string) => {
 const isSelected = (item: CreativeGalleryItem) =>
   selectedItemKey.value === `${item.date_folder}/${item.filename}`
 
+/** 所有关闭路径统一走这里：先清理 HD-2D 在途请求，再请求宿主关闭 */
+const requestClose = () => {
+  center.close()
+  emit("close")
+}
+
 const onInput = (e: Event) => {
   const val = (e.target as HTMLInputElement).value
   emit("update:custom-text", val)
 }
 
 const onKeydown = (e: KeyboardEvent) => {
-  if (e.key === "Escape" && props.open) emit("close")
+  if (e.key === "Escape" && props.open) requestClose()
 }
 
 onMounted(() => window.addEventListener("keydown", onKeydown))
@@ -105,6 +114,8 @@ watch(
   open => {
     if (!open) return
     center.syncDefaultSegment()
+    // 打开时若没有显式选中历史图，清掉上一次残留的历史源，避免 HD-2D 误读旧图
+    if (!center.selectedHistory.value) emit("select-history", null)
     center.loadGallery()
   }
 )
@@ -123,11 +134,11 @@ defineExpose({ openWithHistory, selectHistory: center.selectHistory, setTab: cen
 
 <template>
   <Transition name="cc-fade">
-    <div v-if="open" class="cc-backdrop" @click.self="emit('close')">
-      <div class="cc-modal" role="dialog" aria-label="创意中心">
+    <div v-if="open" class="cc-backdrop" @click.self="requestClose">
+      <div class="cc-modal" :class="{ 'cc-modal-wide': center.activeTab.value === 'hd2d' }" role="dialog" aria-label="创意中心">
         <header class="cc-head">
           <span class="cc-title">✨ 创意中心</span>
-          <button type="button" class="cc-close" title="关闭" @click="emit('close')">×</button>
+          <button type="button" class="cc-close" title="关闭" @click="requestClose">×</button>
         </header>
 
         <div class="cc-body">
@@ -211,14 +222,15 @@ defineExpose({ openWithHistory, selectHistory: center.selectHistory, setTab: cen
               </div>
             </template>
 
-            <!-- 2D 拼豆 -->
-            <template v-else-if="center.activeTab.value === 'pixel'">
-              <p class="cc-hint">单图源直出，不改动左栏任何参数。</p>
-              <div class="cc-row">
-                <button type="button" class="cc-primary" :disabled="derivativeLoading"
-                  @click="center.generatePixel()">🧩 生成拼豆</button>
-                <button v-if="derivativeLoading" type="button" class="cc-cancel" @click="emit('cancel')">取消</button>
-              </div>
+            <!-- HD-2D 箱庭 -->
+            <template v-else-if="center.activeTab.value === 'hd2d'">
+              <Hd2dStudioPanel
+                :api-base="apiBase"
+                :hd2d="hd2d"
+                :has-canvas-image="hasCanvasImage"
+                :has-history-source="Boolean(center.selectedHistory.value)"
+                @archived="emit('hd2d-archived')"
+              />
             </template>
 
             <!-- 看图说话 -->
@@ -230,11 +242,11 @@ defineExpose({ openWithHistory, selectHistory: center.selectHistory, setTab: cen
               </button>
             </template>
 
-            <!-- 进度与错误：沿用 pipeline 的 derivativeStage / derivativeError -->
-            <p v-if="derivativeLoading" class="cc-status">
+            <!-- 进度与错误：沿用 pipeline 的 derivativeStage / derivativeError（HD-2D 面板自带状态） -->
+            <p v-if="center.activeTab.value !== 'hd2d' && derivativeLoading" class="cc-status">
               {{ derivativeStage || "生成中" }} · {{ derivativeElapsed.toFixed(1) }}s
             </p>
-            <p v-if="derivativeError" class="cc-error">{{ derivativeError }}</p>
+            <p v-if="center.activeTab.value !== 'hd2d' && derivativeError" class="cc-error">{{ derivativeError }}</p>
             <p v-if="center.localError.value" class="cc-error">{{ center.localError.value }}</p>
           </div>
         </div>
@@ -265,6 +277,12 @@ defineExpose({ openWithHistory, selectHistory: center.selectHistory, setTab: cen
   border: 1px solid var(--border-highlight);
   box-shadow: 0 24px 64px rgba(7, 11, 20, 0.72);
   overflow: hidden;
+  transition: width 200ms ease-out;
+}
+
+.cc-modal-wide {
+  width: min(920px, 95vw);
+  max-height: min(90vh, 980px);
 }
 
 .cc-head {

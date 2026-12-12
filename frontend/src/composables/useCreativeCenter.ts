@@ -11,7 +11,7 @@ import { computed, ref } from "vue"
  * 状态与守卫全部内聚于此，便于在无 @vue/test-utils 的 node 环境下按方法层测试。
  * ========================================================================== */
 
-export type CreativeTab = "deconstruct" | "contrast" | "pixel" | "copy"
+export type CreativeTab = "deconstruct" | "contrast" | "hd2d" | "copy"
 export type CreativeSourceSegment = "canvas" | "history"
 
 export interface CreativeGalleryItem {
@@ -56,7 +56,8 @@ export interface CreativeCenterDeps {
   getContrastMaster: () => ContrastMasterLike
   getContrastCustom: () => string
   runContrastB: (master: ContrastMasterLike, custom: string) => void
-  runPixelBead: (source: "canvas" | "history") => void
+  /** HD-2D 管线清理（关闭弹窗 / 切走时 abort 在途请求） */
+  disposeHd2d?: () => void
   openCopywriting: (ref: CreativeHistoryRef | null) => void
   openDeconstruct: () => void
 }
@@ -209,12 +210,9 @@ export function useCreativeCenter(deps: CreativeCenterDeps) {
     return true
   }
 
-  const generatePixel = () => {
-    localError.value = ""
-    const source: "canvas" | "history" = sourceSegment.value === "history" ? "history" : "canvas"
-    if (source === "history" && !ensureHistoryReady()) return false
-    deps.runPixelBead(source)
-    return true
+  /** 关闭弹窗：先清理 HD-2D 在途请求，再交由宿主关闭 */
+  const close = () => {
+    deps.disposeHd2d?.()
   }
 
   const canCopy = computed(() =>
@@ -266,7 +264,7 @@ export function useCreativeCenter(deps: CreativeCenterDeps) {
     openWithHistory,
     loadGallery,
     generateContrast,
-    generatePixel,
+    close,
     startCopywriting,
     openDeconstruct,
   }

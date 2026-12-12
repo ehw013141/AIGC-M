@@ -9,7 +9,6 @@
  * ========================================================================== */
 
 import { computed, onUnmounted, ref } from "vue"
-import { findPromptEffect } from "../config/promptEffects"
 import {
   downloadImageUri,
   getDownloadFilename as buildDownloadFilename,
@@ -38,8 +37,6 @@ export type DerivativePresetTab = {
   label: string
   options: DerivativePresetOption[]
 }
-
-const PIXEL_BEAD_EFFECT_ID = "pixel-bead"
 
 export interface DerivativePipelineDeps {
   /** 后端基地址 */
@@ -364,135 +361,6 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
     }
   }
 
-  // ==================== 2D 拼豆（单图源，独立提示词） ====================
-  const runPixelBead = async (source: DerivativeSource) => {
-    if (!canStartDerivative()) return
-    const fx = findPromptEffect(PIXEL_BEAD_EFFECT_ID)
-    if (!fx) {
-      derivativeError.value = "拼豆预设缺失，无法生成"
-      return
-    }
-    const history = source === "history" ? historySource.value : null
-    if (source === "history" && !history) {
-      derivativeError.value = "请先选择一张历史图"
-      return
-    }
-
-    derivativeType.value = "pixel_bead"
-    derivativeLoading.value = true
-    derivativeError.value = ""
-    derivativeImage.value = null
-    derivativeFilename.value = ""
-    derivativeArchivedPath.value = ""
-    derivativeLabel.value = "2D 拼豆"
-    derivativePrompt.value = fx.promptBlock
-    derivativeStage.value = source === "history" ? "读取历史图源" : "生成 2D 拼豆图像"
-    startDerivativeTimer()
-
-    const controller = new AbortController()
-    derivativeAbortController = controller
-    const seq = ++requestSeq
-
-    // 分辨率回落只作用于本次请求参数，不回写 formState
-    const requestedSize =
-      deps.formState.image_size === "2K" ? fx.preferredImageSize : deps.formState.image_size
-
-    try {
-      let lockedSource = ""
-      let lockedFilename = ""
-      let lockedPath = ""
-      if (source === "history" && history) {
-        lockedSource =
-          history.dataUrl ||
-          (await resolveGalleryMediaDataUrl(history, deps.apiBase, { signal: controller.signal }))
-        lockedFilename = history.filename
-        lockedPath = `output/${history.date_folder}/${history.filename}`
-      } else if (source === "canvas") {
-        lockedSource = deps.generatedImage() || ""
-        lockedFilename = deps.lastArchivedFilename()
-        lockedPath = deps.lastArchivedPath()
-        if (!lockedSource) {
-          derivativeError.value = "请先生成画布成片，或选择一张上传图"
-          return
-        }
-      } else {
-        const pool = deps.refImages()
-        const idx = uploadSourceIndex.value
-        lockedSource = pool[idx] || ""
-        if (!lockedSource) {
-          derivativeError.value = "请先选择一张上传图"
-          return
-        }
-      }
-      if (seq !== requestSeq) return
-
-      // 锁存源图，供对比态左图使用
-      sourceImage.value = lockedSource
-      sourceFilename.value = lockedFilename
-      sourceArchivedPath.value = lockedPath
-      sourcePrompt.value = deps.resolvePrompt()
-      sourceSceneLabel.value = deps.getShortLabel("scene")
-      sourceClothingLabel.value = deps.getShortLabel("clothing")
-      sourcePoseLabel.value = deps.getShortLabel("pose")
-      derivativeStage.value = "生成 2D 拼豆图像"
-
-      const res = await fetch(`${deps.apiBase}/api/generate`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...gatewayHeaders() },
-        signal: controller.signal,
-        body: JSON.stringify({
-          prompt: fx.promptBlock,
-          model: deps.formState.model,
-          aspect_ratio: deps.formState.aspect_ratio,
-          image_size: requestedSize,
-          images: [lockedSource],
-          style_config: deps.currentManifest()?.controller,
-          disable_backend_physics: true,
-          metadata: {
-            ...deps.buildRenderMetadata(),
-            derivative_type: "pixel_bead",
-            // 与 AB 一致的锁存语义：用开跑前锁存的文件名，不读实时归档字段
-            parent_filename: source === "upload" ? "" : lockedFilename,
-          },
-        }),
-      })
-
-      let data: any = null
-      const rawText = await res.text()
-      try {
-        data = rawText ? JSON.parse(rawText) : null
-      } catch {
-        data = null
-      }
-      if (seq !== requestSeq) return
-
-      if (!res.ok || data?.status !== "success" || !data?.url) {
-        derivativeError.value =
-          data?.message || data?.detail || `拼豆生成失败（HTTP ${res.status}）`
-        return
-      }
-
-      derivativeImage.value = data.url
-      derivativeFilename.value = data.filename || ""
-      derivativeArchivedPath.value = data.archived_path || ""
-      derivativeStage.value = "已生成"
-      deps.onGatewayRefresh()
-    } catch (e: any) {
-      if (seq !== requestSeq) return
-      if (e?.name === "AbortError") {
-        derivativeError.value = "已取消本次衍生生成"
-        return
-      }
-      derivativeError.value = e?.message ? String(e.message) : String(e)
-    } finally {
-      if (seq === requestSeq) {
-        derivativeLoading.value = false
-        stopDerivativeTimer()
-      }
-      if (derivativeAbortController === controller) derivativeAbortController = null
-    }
-  }
-
   const cancelDerivative = () => {
     requestSeq += 1
     if (derivativeAbortController) {
@@ -637,7 +505,6 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
     // 方法
     fetchContrastBPresets,
     runContrastB,
-    runPixelBead,
     cancelDerivative,
     backToSingle,
     downloadBoth,

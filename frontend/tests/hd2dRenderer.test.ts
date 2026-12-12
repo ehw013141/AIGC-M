@@ -1,0 +1,116 @@
+import { describe, expect, it } from "vitest"
+import {
+  DEFAULT_LIGHTING_HINT,
+  clampScale,
+  lightVectorForAngle,
+  normalizeEvenSize,
+  normalizeLightingHint,
+  shadowVectorForAngle,
+} from "../src/utils/hd2dRenderer"
+
+/* ==========================================================================
+ * HD-2D 打光台纯数学辅助函数
+ *
+ * 只覆盖 node 环境可测的独立导出：限幅 / 偶数归一化 / 光向映射 / hint 兜底。
+ * WebGL 渲染路径依赖真实浏览器 GL 上下文，不在单元测试内触碰。
+ * ========================================================================== */
+
+describe("clampScale 缩放限幅", () => {
+  it("限幅到 0.5–1.6，步长 0.1", () => {
+    expect(clampScale(0.01)).toBe(0.5)
+    expect(clampScale(5)).toBe(1.6)
+    expect(clampScale(1.24)).toBe(1.2)
+    expect(clampScale(1.26)).toBe(1.3)
+    expect(clampScale("1.44")).toBe(1.4)
+  })
+
+  it("非法值回落 1.0", () => {
+    expect(clampScale(undefined)).toBe(1)
+    expect(clampScale("abc")).toBe(1)
+    expect(clampScale(NaN)).toBe(1)
+  })
+})
+
+describe("normalizeEvenSize 偶数归一化", () => {
+  it("奇数就近取整到偶数", () => {
+    expect(normalizeEvenSize(1281, 721)).toEqual({ width: 1282, height: 722 })
+    expect(normalizeEvenSize(641, 361)).toEqual({ width: 642, height: 362 })
+  })
+
+  it("偶数原样保留，字符串数字可解析", () => {
+    expect(normalizeEvenSize(100, 50)).toEqual({ width: 100, height: 50 })
+    expect(normalizeEvenSize("800", "600")).toEqual({ width: 800, height: 600 })
+  })
+
+  it("非法值回落默认 1280×720，或调用方传入的 fallback", () => {
+    expect(normalizeEvenSize(0, -4)).toEqual({ width: 1280, height: 720 })
+    expect(normalizeEvenSize(NaN, NaN, { width: 900, height: 600 })).toEqual({ width: 900, height: 600 })
+    // 下限 2px
+    expect(normalizeEvenSize(1, 1)).toEqual({ width: 2, height: 2 })
+  })
+})
+
+describe("lightVectorForAngle / shadowVectorForAngle 角度映射", () => {
+  it("屏幕坐标下 0°→右、90°→上、180°→左、270°→下", () => {
+    const right = lightVectorForAngle(0)
+    expect(right.x).toBeCloseTo(1)
+    expect(right.y).toBeCloseTo(0)
+
+    const up = lightVectorForAngle(90)
+    expect(up.x).toBeCloseTo(0)
+    expect(up.y).toBeCloseTo(-1)
+
+    const left = lightVectorForAngle(180)
+    expect(left.x).toBeCloseTo(-1)
+    expect(left.y).toBeCloseTo(0)
+
+    const down = lightVectorForAngle(270)
+    expect(down.x).toBeCloseTo(0)
+    expect(down.y).toBeCloseTo(1)
+  })
+
+  it("超范围角度按 360° 归一", () => {
+    const a = lightVectorForAngle(450)
+    const b = lightVectorForAngle(90)
+    expect(a.x).toBeCloseTo(b.x)
+    expect(a.y).toBeCloseTo(b.y)
+  })
+
+  it("投影方向与主光相反", () => {
+    for (const deg of [0, 45, 90, 135, 180, 225, 270, 315]) {
+      const light = lightVectorForAngle(deg)
+      const shadow = shadowVectorForAngle(deg)
+      expect(shadow.x).toBeCloseTo(-light.x)
+      expect(shadow.y).toBeCloseTo(-light.y)
+    }
+  })
+})
+
+describe("normalizeLightingHint 非法 lighting_hint 兜底", () => {
+  it("空输入回落默认 hint", () => {
+    expect(normalizeLightingHint(null)).toEqual(DEFAULT_LIGHTING_HINT)
+    expect(normalizeLightingHint(undefined)).toEqual(DEFAULT_LIGHTING_HINT)
+  })
+
+  it("非法字段逐项兜底，合法字段归一化", () => {
+    const hint = normalizeLightingHint({
+      light_angle_deg: -90,
+      ambient_hex: "#ABCDEF",
+      rim_hex: "not-a-hex",
+      shadow_opacity: 2,
+    })
+    expect(hint.light_angle_deg).toBe(270)
+    expect(hint.ambient_hex).toBe("#abcdef")
+    expect(hint.rim_hex).toBe(DEFAULT_LIGHTING_HINT.rim_hex)
+    expect(hint.shadow_opacity).toBe(1)
+  })
+
+  it("非数字角度与字符串浓度", () => {
+    const hint = normalizeLightingHint({
+      light_angle_deg: "abc",
+      shadow_opacity: "0.3",
+    })
+    expect(hint.light_angle_deg).toBe(DEFAULT_LIGHTING_HINT.light_angle_deg)
+    expect(hint.shadow_opacity).toBeCloseTo(0.3)
+  })
+})

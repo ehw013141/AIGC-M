@@ -148,39 +148,6 @@ describe("历史图源驱动 AB 反差", () => {
   })
 })
 
-describe("历史图源驱动 2D 拼豆", () => {
-  it("以历史图为源执行，生图体携带 data URL 与 parent_filename", async () => {
-    const pipeline = useDerivativePipeline(makeDeps())
-    pipeline.setHistorySource({ date_folder: "2026-02-02", filename: "hist.png" })
-
-    await pipeline.runPixelBead("history")
-
-    expect(findCall("/api/gallery/media/2026-02-02/hist.png")).toBeTruthy()
-    const generate = findCall("/api/generate")
-    expect(generate?.init?.headers?.["X-Image-Provider"]).toBe("seedream_5_5")
-    const body = JSON.parse(String(generate?.init?.body))
-    expect(body.images).toEqual([MEDIA_DATA_URL])
-    expect(body.metadata.derivative_type).toBe("pixel_bead")
-    expect(body.metadata.parent_filename).toBe("hist.png")
-    expect(pipeline.derivativeError.value).toBe("")
-  })
-
-  it("已缓存 dataUrl 时不再回源（省一次请求）", async () => {
-    const pipeline = useDerivativePipeline(makeDeps())
-    pipeline.setHistorySource({
-      date_folder: "2026-02-02",
-      filename: "hist.png",
-      dataUrl: "data:image/png;base64,CACHED",
-    })
-
-    await pipeline.runPixelBead("history")
-
-    expect(findCall("/api/gallery/media/")).toBeUndefined()
-    const body = JSON.parse(String(findCall("/api/generate")?.init?.body))
-    expect(body.images).toEqual(["data:image/png;base64,CACHED"])
-  })
-})
-
 describe("historyGalleryRef 看图说话坐标", () => {
   it("设置历史图源后暴露内部坐标，清除后为 null", () => {
     const pipeline = useDerivativePipeline(makeDeps())

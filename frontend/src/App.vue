@@ -60,6 +60,7 @@ import {
   getDownloadFilename as buildDownloadFilename,
   downloadImageUri,
 } from "./utils/imageUtils"
+import { blobToDataUrl, resolveGalleryMediaDataUrl } from "./utils/galleryMedia"
 import {
   extractAigcMetaFromPngBuffer,
   resolveStaticOptionValue,
@@ -79,6 +80,7 @@ import { parseArchivedPath } from "./utils/copywriting"
 import type { GalleryRef } from "./types/packs"
 import { resolveViewBadge } from "./prompt/builders/photography/viewVisibility"
 import { useDerivativePipeline } from "./composables/useDerivativePipeline"
+import { useHd2dPipeline, type Hd2dSourcePayload } from "./composables/useHd2dPipeline"
 import { usePackSession, WARDROBE_SLOT_KEYS } from "./composables/usePackSession"
 import { useCoreState } from "./composables/useCoreState"
 import {
@@ -1906,6 +1908,7 @@ const {
   derivativeArchivedPath,
   sourceImage,
   sourceFilename,
+  historySource,
   historyGalleryRef,
   setHistorySource,
   contrastPresetTabs: contrastTabs,
@@ -1915,7 +1918,6 @@ const {
   xhsReady,
   fetchContrastBPresets,
   runContrastB,
-  runPixelBead,
   cancelDerivative,
   backToSingle,
   downloadBoth,
@@ -1937,6 +1939,43 @@ const {
 
 const derivativeStageLabel = computed(() => derivativeStage.value || "编译衍生提示词")
 
+// ==================== HD-2D 箱庭独立双路管线（与衍生单例锁隔离） ====================
+/** 把画布成片 / 远程 URL 统一解析为 Data URL；历史作品库走内部坐标回源 */
+const resolveHd2dSource = async (): Promise<Hd2dSourcePayload> => {
+  const history = historySource.value
+  if (history) {
+    const image = history.dataUrl || (await resolveGalleryMediaDataUrl(history, API_BASE))
+    return { image_data_url: image, filename: history.filename, sidecar_context: null }
+  }
+  const canvas = generatedImage.value
+  if (!canvas) throw new Error("当前图源不可用，请先选择画布成片或历史作品")
+  if (canvas.startsWith("data:")) {
+    return {
+      image_data_url: canvas,
+      filename: lastArchivedFilename.value,
+      sidecar_context: null,
+    }
+  }
+  const absolute = canvas.startsWith("http")
+    ? canvas
+    : `${API_BASE}${canvas.startsWith("/") ? "" : "/"}${canvas}`
+  const res = await fetch(absolute)
+  if (!res.ok) throw new Error(`画布成片回源失败（HTTP ${res.status}）`)
+  const dataUrl = await blobToDataUrl(await res.blob())
+  return {
+    image_data_url: dataUrl,
+    filename: lastArchivedFilename.value,
+    sidecar_context: null,
+  }
+}
+
+const hd2dPipeline = useHd2dPipeline({
+  apiBase: API_BASE,
+  resolveSource: resolveHd2dSource,
+  onGatewayRefresh: fetchGatewayOverview,
+  model: () => formState.model,
+})
+
 // ==================== ✨ 创意中心接线（Phase 3E 子单②） ====================
 const creativeCenterOpen = ref(false)
 const creativeCenterRef = ref<InstanceType<typeof CreativeCenterModal> | null>(null)
@@ -1947,9 +1986,10 @@ const openCreativeCenter = () => {
   creativeCenterOpen.value = true
 }
 
-// 本地历史图选中 → 同步 pipeline 历史源（clear 时传 null）
+// 本地历史图选中 → 同步 pipeline 历史源（clear 时传 null）；图源变更即清空 HD-2D 旧状态
 const handleCreativeSelectHistory = (ref: { date_folder: string; filename: string; dataUrl?: string } | null) => {
   setHistorySource(ref)
+  hd2dPipeline.resetForSource()
 }
 
 // AB 反差：沿用 DeepSeek 门禁；生成期间保持创意中心打开，失败原因在面板内可见
@@ -1958,7 +1998,16 @@ const handleCreativeGenerateContrast = (payload: { master: any; custom: string }
   runContrastB(payload?.master ?? null, payload?.custom ?? "")
 }
 
-const handleCreativeGeneratePixel = (source: "canvas" | "history") => runPixelBead(source)
+// HD-2D 归档成功：刷新作品库，让新成片尽快在历史作品库出现
+const handleCreativeHd2dArchived = () => {
+  galleryRefreshKey.value++
+}
+
+// 创意中心关闭：先兜底清理 HD-2D 在途请求（面板内部 requestClose 也会 dispose，双保险幂等）
+const handleCreativeClose = () => {
+  hd2dPipeline.dispose()
+  creativeCenterOpen.value = false
+}
 
 // AI 解构：关闭创意中心，复用既有 DeconstructModal 全量逻辑
 const handleCreativeOpenDeconstruct = () => {
@@ -2877,6 +2926,7 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
       :api-base="API_BASE"
       :has-canvas-image="Boolean(generatedImage)"
       :deepseek-ready="deepseekReady"
+      :hd2d="hd2dPipeline"
       :contrast-tabs="contrastTabs"
       :contrast-tab="contrastTab"
       :contrast-selected-id="contrastSelectedId"
@@ -2886,13 +2936,13 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
       :derivative-stage="derivativeStage"
       :derivative-elapsed="derivativeElapsed"
       :derivative-error="derivativeError"
-      @close="creativeCenterOpen = false"
+      @close="handleCreativeClose"
       @select-history="handleCreativeSelectHistory"
       @select-tab="contrastTab = $event"
       @select-master="contrastSelectedId = $event"
       @update:custom-text="contrastCustomText = $event"
       @generate-contrast="handleCreativeGenerateContrast"
-      @generate-pixel="handleCreativeGeneratePixel"
+      @hd2d-archived="handleCreativeHd2dArchived"
       @cancel="cancelDerivative"
       @open-deconstruct="handleCreativeOpenDeconstruct"
       @open-copywriting="handleCreativeOpenCopywriting"
