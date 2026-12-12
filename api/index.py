@@ -74,6 +74,16 @@ except ImportError:
     import security
     import storage
 
+try:
+    from .hd2d_pipeline import Hd2dImageError, clean_sprite_image, load_rgba_image
+    from .hd2d_prompts import (
+        Hd2dExtractRequest,
+        extract_hd2d_prompts,
+    )
+except ImportError:
+    from hd2d_pipeline import Hd2dImageError, clean_sprite_image, load_rgba_image
+    from hd2d_prompts import Hd2dExtractRequest, extract_hd2d_prompts
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(BASE_DIR)
 DATA_ROOT = os.path.join(BASE_DIR, "data")
@@ -205,6 +215,31 @@ async def security_guard_middleware(request: Request, call_next):
                     content={
                         "code": "ADMIN_AUTH_REQUIRED",
                         "message": "已开启管理员口令锁：请输入管理员口令，或填入自有 DeepSeek Key 后使用",
+                    },
+                )
+        elif path == "/api/hd2d/extract":
+            # 与 /api/prior/* 同一口径：口令 或 自带 DeepSeek Key（不认 .env 服务端 Key）
+            has_admin = security.verify_admin_token(request.headers.get("x-admin-token"))
+            has_key = bool(security._clean_api_key(request.headers.get("x-deepseek-api-key")))
+            if not has_admin and not has_key:
+                return JSONResponse(
+                    status_code=403,
+                    content={
+                        "code": "ADMIN_AUTH_REQUIRED",
+                        "message": "已开启管理员口令锁：请输入管理员口令，或填入自有 DeepSeek Key 后使用",
+                    },
+                )
+        elif path == "/api/hd2d/clean-sprite":
+            # 纯本地图像处理：口令 或 任一 BYOK Key（生图 / DeepSeek）二选一
+            has_admin = security.verify_admin_token(request.headers.get("x-admin-token"))
+            has_image_key = bool(gateway_providers.clean_api_key(request.headers.get("x-image-api-key")))
+            has_deepseek_key = bool(security._clean_api_key(request.headers.get("x-deepseek-api-key")))
+            if not has_admin and not has_image_key and not has_deepseek_key:
+                return JSONResponse(
+                    status_code=403,
+                    content={
+                        "code": "ADMIN_AUTH_REQUIRED",
+                        "message": "已开启管理员口令锁：请输入管理员口令，或填入自有生图 / DeepSeek API Key 后使用",
                     },
                 )
 
@@ -1047,6 +1082,38 @@ async def _extract_image_from_json(result: Any) -> Optional[str]:
     return None
 
 
+def _preview_filename(image_uri: str) -> str:
+    """skip_archive 预览模式：仅生成虚拟文件名，绝不落盘。"""
+    mime, _ = sniff_image_mime(image_uri)
+    ext = {
+        "image/jpeg": "jpg",
+        "image/webp": "webp",
+        "image/gif": "gif",
+    }.get(mime, "png")
+    return f"AIGC-M_preview_{datetime.now().strftime('%y%m%d_%H%M%S')}_{secrets.token_hex(2)}.{ext}"
+
+
+def _finalize_generated_image(
+    req: "GenerateRequest",
+    image_uri: str,
+    final_prompt: str,
+    model_name: str,
+    resolved_size: str,
+) -> Tuple[str, Dict[str, str]]:
+    """统一归档入口；skip_archive=True 时返回虚拟文件名且零磁盘写入。"""
+    if req.skip_archive:
+        return image_uri, {"filename": _preview_filename(image_uri)}
+    return archive_and_embed_metadata(
+        image_uri=image_uri,
+        final_prompt=final_prompt,
+        model_name=model_name,
+        aspect_ratio=req.aspect_ratio,
+        image_size=req.image_size,
+        resolved_size=resolved_size,
+        extra_metadata=req.metadata,
+    )
+
+
 async def _generate_image_minimax(req: "GenerateRequest", api_key_override: Optional[str] = None) -> Dict[str, Any]:
     """
     MiniMax 开放平台 H3-Image 分支（文生图 / 参考图编辑），独立于火山方舟流程：
@@ -1184,14 +1251,8 @@ async def _generate_image_minimax(req: "GenerateRequest", api_key_override: Opti
             else await _hydrate_remote_image_url(raw_image)
         )
 
-        image_uri, archive_info = archive_and_embed_metadata(
-            image_uri=image_uri,
-            final_prompt=final_prompt,
-            model_name=model_name,
-            aspect_ratio=req.aspect_ratio,
-            image_size=req.image_size,
-            resolved_size=resolved_size,
-            extra_metadata=req.metadata,
+        image_uri, archive_info = _finalize_generated_image(
+            req, image_uri, final_prompt, model_name, resolved_size
         )
         SESSION_USAGE["minimax"]["requests"] += 1
         SESSION_USAGE["minimax"]["images"] += 1
@@ -1289,14 +1350,8 @@ async def _generate_image_openai(req: "GenerateRequest", api_key: str) -> Dict[s
                 "model": model_name,
             }
         resolved_size = _openai_resolved_size(req.aspect_ratio)
-        image_uri, archive_info = archive_and_embed_metadata(
-            image_uri=image_uri,
-            final_prompt=final_prompt,
-            model_name=model_name,
-            aspect_ratio=req.aspect_ratio,
-            image_size=req.image_size,
-            resolved_size=resolved_size,
-            extra_metadata=req.metadata,
+        image_uri, archive_info = _finalize_generated_image(
+            req, image_uri, final_prompt, model_name, resolved_size
         )
         SESSION_USAGE["gpt_image"]["requests"] += 1
         SESSION_USAGE["gpt_image"]["images"] += 1
@@ -1412,14 +1467,8 @@ async def _generate_image_gemini(req: "GenerateRequest", api_key: str) -> Dict[s
                 "model": model_name,
             }
         resolved_size = _image_dimensions_from_uri(image_uri)
-        image_uri, archive_info = archive_and_embed_metadata(
-            image_uri=image_uri,
-            final_prompt=final_prompt,
-            model_name=model_name,
-            aspect_ratio=req.aspect_ratio,
-            image_size=req.image_size,
-            resolved_size=resolved_size,
-            extra_metadata=req.metadata,
+        image_uri, archive_info = _finalize_generated_image(
+            req, image_uri, final_prompt, model_name, resolved_size
         )
         SESSION_USAGE["nanobanana_3"]["requests"] += 1
         SESSION_USAGE["nanobanana_3"]["images"] += 1
@@ -2452,6 +2501,8 @@ class GenerateRequest(BaseModel):
     layer_max_images: Optional[int] = None  # 2-100（仅5.5图层拆分）
     text_recognition: bool = False  # 富文本OCR（仅5.5图层拆分）
     metadata: Optional[Dict[str, Any]] = None  # 前端创作参数快照（写入图片元数据与归档 JSON）
+    # HD-2D M1 预览链路：True 时仅返回 Base64 / 虚拟文件名，不写 output/ 与 index.jsonl
+    skip_archive: bool = False
 
 
 @app.post("/api/compile")
@@ -2646,14 +2697,8 @@ async def generate_image(req: GenerateRequest, request: Request):
 
         image_uri = await _extract_image_from_json(result)
         if image_uri:
-            image_uri, archive_info = archive_and_embed_metadata(
-                image_uri=image_uri,
-                final_prompt=final_prompt,
-                model_name=model_name,
-                aspect_ratio=req.aspect_ratio,
-                image_size=req.image_size,
-                resolved_size=resolved_size,
-                extra_metadata=req.metadata,
+            image_uri, archive_info = _finalize_generated_image(
+                req, image_uri, final_prompt, model_name, resolved_size
             )
             SESSION_USAGE["ark"]["requests"] += 1
             SESSION_USAGE["ark"]["images"] += 1
@@ -2685,6 +2730,180 @@ async def generate_image(req: GenerateRequest, request: Request):
             "message": friendly,
             "detail": _shorten(str(e)),
         }
+
+# ==================== HD-2D 箱庭 M1 后端链路 ====================
+class Hd2dCleanSpriteRequest(BaseModel):
+    image_data_url: str
+    mode: Literal["single", "turnaround"] = "single"
+    logical_height: int = 96
+    alpha_threshold: int = 180
+    palette_colors: int = 40
+    upscale_factor: int = 4
+    erode_px: int = 1
+
+
+class Hd2dSaveCompositeRequest(BaseModel):
+    image_data_url: str
+    derivative_type: Literal["hd2d_diorama", "hd2d_turnaround"]
+    source_filename: Optional[str] = None
+    metadata: Optional[Dict[str, Any]] = None
+
+
+# extract 错误码 -> HTTP 状态：参数/Key 400、上游 502、超时 504、结构异常 422
+HD2D_EXTRACT_ERROR_STATUS: Dict[str, int] = {
+    "IMAGE_INVALID": 400,
+    "AUTH_INVALID": 400,
+    "INVALID_PARAM": 400,
+    "UPSTREAM_ERROR": 502,
+    "NETWORK_ERROR": 502,
+    "BAD_RESPONSE": 502,
+    "TIMEOUT": 504,
+    "JSON_INVALID": 422,
+    "SCHEMA_INVALID": 422,
+}
+# 归档专用文件名白名单：仅允许纯文件名，拒绝目录分隔符与穿越片段
+HD2D_SOURCE_FILENAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
+HD2D_METADATA_MAX_CHARS = 20_000
+
+
+@app.post("/api/hd2d/extract")
+async def hd2d_extract(req: Hd2dExtractRequest, request: Request):
+    res = await extract_hd2d_prompts(
+        req,
+        http_client=http_client,
+        api_key_override=security.resolve_deepseek_key(request.headers),
+    )
+    _record_deepseek_usage(res)
+    if res.get("status") == "error":
+        status = HD2D_EXTRACT_ERROR_STATUS.get(str(res.get("error_code") or ""), 502)
+        return JSONResponse(status_code=status, content=res)
+    return res
+
+
+@app.post("/api/hd2d/clean-sprite")
+async def hd2d_clean_sprite(req: Hd2dCleanSpriteRequest):
+    try:
+        return await asyncio.to_thread(
+            clean_sprite_image,
+            req.image_data_url,
+            mode=req.mode,
+            logical_height=req.logical_height,
+            alpha_threshold=req.alpha_threshold,
+            palette_colors=req.palette_colors,
+            upscale_factor=req.upscale_factor,
+            erode_px=req.erode_px,
+        )
+    except Hd2dImageError as exc:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "status": "error",
+                "error_code": "IMAGE_INVALID",
+                "message": str(exc),
+            },
+        )
+
+
+@app.post("/api/hd2d/save-composite")
+async def hd2d_save_composite(req: Hd2dSaveCompositeRequest):
+    source_name = ""
+    if req.source_filename:
+        raw_name = req.source_filename.strip()
+        base_name = os.path.basename(raw_name.replace("\\", "/"))
+        if base_name != raw_name or not HD2D_SOURCE_FILENAME_RE.match(base_name) or ".." in base_name:
+            return JSONResponse(
+                status_code=400,
+                content={
+                    "status": "error",
+                    "error_code": "INVALID_FILENAME",
+                    "message": "source_filename 非法：仅允许纯文件名，禁止目录分隔符与路径穿越。",
+                },
+            )
+        source_name = base_name
+
+    metadata = dict(req.metadata or {})
+    try:
+        serialized_meta = json.dumps(metadata, ensure_ascii=False)
+    except (TypeError, ValueError):
+        return JSONResponse(
+            status_code=400,
+            content={
+                "status": "error",
+                "error_code": "INVALID_METADATA",
+                "message": "metadata 必须可 JSON 序列化。",
+            },
+        )
+    if len(serialized_meta) > HD2D_METADATA_MAX_CHARS:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "status": "error",
+                "error_code": "INVALID_METADATA",
+                "message": "metadata 过大，请精简后重试。",
+            },
+        )
+
+    try:
+        image = load_rgba_image(req.image_data_url)
+    except Hd2dImageError as exc:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "status": "error",
+                "error_code": "IMAGE_INVALID",
+                "message": str(exc),
+            },
+        )
+
+    extra_metadata: Dict[str, Any] = {
+        key: value
+        for key, value in metadata.items()
+        if key not in ("derivative_type", "source_filename", "final_prompt")
+    }
+    extra_metadata["derivative_type"] = req.derivative_type
+    extra_metadata["source_filename"] = source_name
+
+    final_prompt = str(metadata.get("final_prompt") or f"HD-2D composite ({req.derivative_type})")
+    model_name = str(metadata.get("model") or "hd2d-composite")
+    try:
+        image_uri, archive_info = archive_and_embed_metadata(
+            image_uri=req.image_data_url,
+            final_prompt=final_prompt,
+            model_name=model_name,
+            aspect_ratio="",
+            image_size="",
+            resolved_size=f"{image.width}x{image.height}",
+            extra_metadata=extra_metadata,
+        )
+    except Exception as exc:  # noqa: BLE001 - 归档异常统一结构化返回
+        logger.warning("HD-2D save-composite failed: %s", exc)
+        return JSONResponse(
+            status_code=500,
+            content={
+                "status": "error",
+                "error_code": "ARCHIVE_FAILED",
+                "message": f"成片归档失败：{exc}",
+            },
+        )
+
+    if not archive_info.get("archived_path"):
+        return JSONResponse(
+            status_code=500,
+            content={
+                "status": "error",
+                "error_code": "ARCHIVE_FAILED",
+                "message": "成片归档失败：output/ 目录不可写或磁盘异常。",
+            },
+        )
+
+    return {
+        "status": "success",
+        "url": image_uri,
+        "filename": archive_info.get("filename"),
+        "archived_path": archive_info.get("archived_path"),
+        "archived_meta_path": archive_info.get("archived_meta_path"),
+    }
+
 
 @app.post("/api/prior/arbitrate")
 async def prior_arbitrate_endpoint(req: WardrobeArbitrateRequest, request: Request):

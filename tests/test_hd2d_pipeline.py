@@ -1,0 +1,659 @@
+# -*- coding: utf-8 -*-
+"""HD-2D 箱庭 M1 后端链路测试（全离线，零真实网络 / 零真实计费）。
+
+覆盖：
+- clean-sprite 单小人：二值 Alpha、无关白边、整数倍放大、主调色板；
+- clean-sprite 三视图：谷底法 3 块分离、脚底基线、3x1 / 4x1 sheet 宽度；
+- 三视图粘连异常：不 500，降级 fallback；
+- 全透明 / 损坏图：400；
+- /api/generate skip_archive：零磁盘写入；默认 False 正常归档；
+- /api/hd2d/extract：Mock DeepSeek 成功 / 坏 JSON / 超时 / 缺 Key；
+- /api/hd2d/save-composite：归档契约、路径穿越与非法图像拒绝。
+"""
+
+import base64
+import io
+import json
+import re
+
+import httpx
+import numpy as np
+import pytest
+from PIL import Image, ImageDraw
+
+from api import index as api_index
+from api import security
+from api.index import app
+
+HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
+SINGLE_FACTOR = 4
+LOGICAL_HEIGHT = 96
+
+
+# ------------------------------------------------------------------ 工具
+
+
+def _png_data_url(image: Image.Image) -> str:
+    buf = io.BytesIO()
+    image.save(buf, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def _decode_data_url(data_url: str) -> Image.Image:
+    assert data_url.startswith("data:image/png;base64,")
+    raw = base64.b64decode(data_url.split(",", 1)[1])
+    return Image.open(io.BytesIO(raw)).convert("RGBA")
+
+
+def _alpha_values(image: Image.Image):
+    return set(np.unique(np.array(image.getchannel("A"))).tolist())
+
+
+def _single_figure() -> Image.Image:
+    """带白色半透明描边（模拟生成图溢色白边）的多色块单小人。"""
+    img = Image.new("RGBA", (160, 260), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    palette = [
+        (200, 48, 48, 255),
+        (40, 160, 80, 255),
+        (50, 80, 200, 255),
+        (230, 200, 60, 255),
+        (120, 60, 160, 255),
+        (30, 170, 180, 255),
+        (240, 130, 40, 255),
+        (90, 90, 210, 255),
+    ]
+    for index, color in enumerate(palette):
+        draw.rectangle([50, 30 + index * 25, 110, 52 + index * 25], fill=color)
+    # 1-2px 半透明白边：清洗后应完全消失，不得留白/灰毛边
+    draw.rectangle([48, 28, 112, 232], outline=(255, 255, 255, 70), width=2)
+    return img
+
+
+def _turnaround_figure(glued: bool = False) -> Image.Image:
+    """三视图合成图：glued=True 时三人水平粘连（无透明间隔）。"""
+    img = Image.new("RGBA", (360, 240), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    color_sets = [
+        [(200, 40, 40, 255), (240, 120, 60, 255)],
+        [(40, 160, 80, 255), (60, 200, 140, 255)],
+        [(50, 80, 200, 255), (90, 130, 240, 255)],
+    ]
+    if glued:
+        spans = [(30, 110), (110, 190), (190, 290)]
+    else:
+        spans = [(30, 90), (140, 190), (250, 320)]
+    for index, (x0, x1) in enumerate(spans):
+        top = 40 + index * 15
+        for offset, color in enumerate(color_sets[index]):
+            draw.rectangle([x0, top + offset * 40, x1, top + 35 + offset * 40], fill=color)
+        draw.rectangle([x0, 196, x1, 210], fill=(30, 30, 30, 255))
+    return img
+
+
+class FakeResponse:
+    def __init__(self, payload, status_code=200):
+        self.payload = payload
+        self.status_code = status_code
+        self.text = json.dumps(payload, ensure_ascii=False)
+
+    def json(self):
+        return self.payload
+
+
+class FakeChatClient:
+    """Mock DeepSeek 客户端：返回固定 content 或抛出指定异常。"""
+
+    def __init__(self, content=None, exc=None):
+        self.content = content
+        self.exc = exc
+        self.calls = []
+
+    async def post(self, url, json=None, headers=None, timeout=None):
+        self.calls.append({"url": url, "json": json, "headers": headers})
+        if self.exc is not None:
+            raise self.exc
+        return FakeResponse(
+            {
+                "choices": [{"message": {"content": self.content}}],
+                "usage": {"prompt_tokens": 10, "completion_tokens": 20, "total_tokens": 30},
+            }
+        )
+
+
+def _extract_payload() -> dict:
+    return {
+        "diorama_prompt": "45-degree high-angle 3D pixel diorama, empty flat landing area, no tilt-shift blur.",
+        "sprite_prompt": "Slightly top-down 3/4 view, 2.8 head-body 32-bit flat pixel full-body chibi, black bob hair, red knit sweater and pleated skirt, white sneakers, no ground shadow.",
+        "turnaround_prompt": "Three equal-proportion 32-bit pixel sprites on one transparent canvas: front, side, back, same foot baseline, same hairstyle/outfit colors, uniform neutral light, no shadow.",
+        "lighting_hint": {
+            "light_angle_deg": 315,
+            "ambient_hex": "#b8c4d6",
+            "rim_hex": "#fff2c9",
+            "shadow_opacity": 0.35,
+        },
+    }
+
+
+# ------------------------------------------------------------------ clean-sprite：单小人
+
+
+def test_clean_single_binary_alpha_scale_and_palette(tmp_env):
+    response = tmp_env["client"].post(
+        "/api/hd2d/clean-sprite",
+        json={
+            "image_data_url": _png_data_url(_single_figure()),
+            "mode": "single",
+            "logical_height": LOGICAL_HEIGHT,
+            "upscale_factor": SINGLE_FACTOR,
+            "alpha_threshold": 180,
+            "palette_colors": 40,
+            "erode_px": 1,
+        },
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["status"] == "success"
+
+    cleaned = _decode_data_url(body["image_url"])
+    assert set(np.unique(np.array(cleaned.getchannel("A"))).tolist()) <= {0, 255}
+    assert 255 in _alpha_values(cleaned)
+
+    # 逻辑尺寸整数倍放大准确
+    assert body["size"]["height"] == LOGICAL_HEIGHT * SINGLE_FACTOR
+    assert body["size"]["width"] % SINGLE_FACTOR == 0
+    assert body["size"]["width"] == body["logical_size"]["width"] * SINGLE_FACTOR
+    assert cleaned.size == (body["size"]["width"], body["size"]["height"])
+
+    # 无白色溢色毛边：不透明像素中不应出现近白像素
+    arr = np.array(cleaned)
+    opaque = arr[..., 3] == 255
+    near_white = opaque & (arr[..., :3] > 245).all(axis=-1)
+    assert int(near_white.sum()) == 0
+
+    assert len(body["palette_hex"]) >= 6
+    for hex_color in body["palette_hex"]:
+        assert HEX_RE.match(hex_color)
+
+
+# ------------------------------------------------------------------ clean-sprite：三视图
+
+
+def test_clean_turnaround_auto_split_and_sheets(tmp_env):
+    response = tmp_env["client"].post(
+        "/api/hd2d/clean-sprite",
+        json={
+            "image_data_url": _png_data_url(_turnaround_figure()),
+            "mode": "turnaround",
+            "logical_height": LOGICAL_HEIGHT,
+            "upscale_factor": SINGLE_FACTOR,
+        },
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["split_confidence"] == "auto"
+    assert set(body["frames"].keys()) == {"front", "side", "back"}
+
+    cell_w = body["cell_size"]["width"]
+    cell_h = body["cell_size"]["height"]
+    bottoms = []
+    for key in ("front", "side", "back"):
+        frame = _decode_data_url(body["frames"][key])
+        assert frame.size == (cell_w, cell_h)
+        alpha = np.array(frame.getchannel("A"))
+        assert set(np.unique(alpha).tolist()) <= {0, 255}
+        rows = np.flatnonzero((alpha > 0).any(axis=1))
+        assert rows.size > 0
+        bottoms.append(int(rows[-1]))
+    # 脚底同一基线
+    assert len(set(bottoms)) == 1
+
+    sheet_3 = _decode_data_url(body["sheet_3x1_url"])
+    sheet_4 = _decode_data_url(body["sheet_4x1_url"])
+    assert sheet_3.size == (cell_w * 3, cell_h)
+    assert sheet_4.size == (cell_w * 4, cell_h)
+    assert len(body["palette_hex"]) >= 6
+    assert all(HEX_RE.match(c) for c in body["palette_hex"])
+
+
+def test_clean_turnaround_glued_fallback_no_500(tmp_env):
+    response = tmp_env["client"].post(
+        "/api/hd2d/clean-sprite",
+        json={
+            "image_data_url": _png_data_url(_turnaround_figure(glued=True)),
+            "mode": "turnaround",
+            "logical_height": LOGICAL_HEIGHT,
+            "upscale_factor": SINGLE_FACTOR,
+        },
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["status"] == "success"
+    assert body["split_confidence"] == "fallback"
+    assert set(body["frames"].keys()) == {"front", "side", "back"}
+    sheet_3 = _decode_data_url(body["sheet_3x1_url"])
+    assert sheet_3.width == body["cell_size"]["width"] * 3
+
+
+# ------------------------------------------------------------------ clean-sprite：非法输入
+
+
+@pytest.mark.parametrize(
+    "image_data_url",
+    [
+        _png_data_url(Image.new("RGBA", (64, 64), (0, 0, 0, 0))),  # 全透明
+        "data:image/png;base64,bm90YXBuZw==",  # 解码成功但非图片
+        "not-a-data-url",
+    ],
+)
+def test_clean_sprite_rejects_invalid_images(tmp_env, image_data_url):
+    response = tmp_env["client"].post(
+        "/api/hd2d/clean-sprite",
+        json={"image_data_url": image_data_url, "mode": "single"},
+    )
+    assert response.status_code == 400
+    body = response.json()
+    assert body["status"] == "error"
+    assert body["error_code"] == "IMAGE_INVALID"
+
+
+def test_clean_sprite_rejects_out_of_range_params(tmp_env):
+    response = tmp_env["client"].post(
+        "/api/hd2d/clean-sprite",
+        json={"image_data_url": _png_data_url(_single_figure()), "logical_height": 300},
+    )
+    assert response.status_code == 400
+    assert response.json()["error_code"] == "IMAGE_INVALID"
+
+
+# ------------------------------------------------------------------ /api/generate skip_archive
+
+
+def _patch_provider(monkeypatch):
+    async def fake_post(url, headers, payload, timeout=None):
+        return FakeResponse({"data": [{"b64_json": _png_b64()}]})
+
+    monkeypatch.setattr(api_index, "_http_post", fake_post)
+
+
+def _png_b64() -> str:
+    buf = io.BytesIO()
+    Image.new("RGB", (32, 48), (90, 60, 40)).save(buf, format="PNG")
+    return base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def test_generate_skip_archive_writes_nothing(tmp_env, monkeypatch):
+    _patch_provider(monkeypatch)
+    output_dir = tmp_env["output_dir"]
+    before = {path for path in output_dir.rglob("*")}
+
+    response = tmp_env["client"].post(
+        "/api/generate",
+        json={"prompt": "x", "skip_archive": True},
+        headers={"X-Image-Provider": "seedream_5_5", "X-Image-Api-Key": "test-key"},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["status"] == "success"
+    assert body["url"].startswith("data:image/png;base64,")
+    assert body["filename"]
+    assert body["archived_path"] is None
+    assert body["archived_meta_path"] is None
+
+    after = {path for path in output_dir.rglob("*")}
+    assert after == before
+    assert not (output_dir / "index.jsonl").exists()
+
+
+def test_generate_default_still_archives(tmp_env, monkeypatch):
+    _patch_provider(monkeypatch)
+    output_dir = tmp_env["output_dir"]
+
+    response = tmp_env["client"].post(
+        "/api/generate",
+        json={"prompt": "x"},
+        headers={"X-Image-Provider": "seedream_5_5", "X-Image-Api-Key": "test-key"},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["status"] == "success"
+    assert body["archived_path"]
+    assert body["filename"]
+
+    index_path = output_dir / "index.jsonl"
+    assert index_path.exists()
+    lines = [json.loads(line) for line in index_path.read_text(encoding="utf-8").splitlines() if line]
+    assert len(lines) == 1
+    assert lines[0]["filename"] == body["filename"]
+
+    archived = output_dir / body["archived_path"].split("/", 1)[1]
+    assert archived.is_file()
+
+
+# ------------------------------------------------------------------ /api/hd2d/extract
+
+
+def test_hd2d_extract_success_mock_deepseek(tmp_env, monkeypatch):
+    fake = FakeChatClient(content=json.dumps(_extract_payload(), ensure_ascii=False))
+    monkeypatch.setattr(api_index, "http_client", fake)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-key-not-real")
+
+    response = tmp_env["client"].post(
+        "/api/hd2d/extract",
+        json={
+            "image_data_url": _png_data_url(_single_figure()),
+            "sidecar_context": {"hairstyle": "black bob", "outfit": "red knit + pleated skirt"},
+        },
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["status"] == "success"
+
+    payload = _extract_payload()
+    # 原样透传：Prompt 不做任何改写
+    assert body["diorama_prompt"] == payload["diorama_prompt"]
+    assert body["sprite_prompt"] == payload["sprite_prompt"]
+    assert body["turnaround_prompt"] == payload["turnaround_prompt"]
+    assert body["lighting_hint"]["ambient_hex"] == "#B8C4D6"
+    assert body["lighting_hint"]["rim_hex"] == "#FFF2C9"
+    assert body["lighting_hint"]["shadow_opacity"] == 0.35
+
+    # 词权红线：系统提示必须显式要求完整保留发型/穿搭/色块/配饰
+    system_prompt = fake.calls[-1]["json"]["messages"][0]["content"]
+    for keyword in ("hairstyle", "outfit", "color blocks", "accessories", "ZERO SELF-REVIEW"):
+        assert keyword in system_prompt
+    # 参考图与 sidecar 上下文均进入请求
+    content_parts = fake.calls[-1]["json"]["messages"][1]["content"]
+    assert any(part.get("type") == "image_url" for part in content_parts)
+    assert "black bob" in json.dumps(content_parts, ensure_ascii=False)
+
+
+def test_hd2d_extract_bad_json_returns_422(tmp_env, monkeypatch):
+    fake = FakeChatClient(content="这不是 JSON")
+    monkeypatch.setattr(api_index, "http_client", fake)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-key-not-real")
+
+    response = tmp_env["client"].post(
+        "/api/hd2d/extract", json={"image_data_url": _png_data_url(_single_figure())}
+    )
+    assert response.status_code == 422
+    body = response.json()
+    assert body["status"] == "error"
+    assert body["error_code"] == "JSON_INVALID"
+
+
+def test_hd2d_extract_schema_invalid_returns_422(tmp_env, monkeypatch):
+    fake = FakeChatClient(content=json.dumps({"diorama_prompt": "only one field"}))
+    monkeypatch.setattr(api_index, "http_client", fake)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-key-not-real")
+
+    response = tmp_env["client"].post(
+        "/api/hd2d/extract", json={"image_data_url": _png_data_url(_single_figure())}
+    )
+    assert response.status_code == 422
+    assert response.json()["error_code"] == "SCHEMA_INVALID"
+
+
+def test_hd2d_extract_timeout_returns_504(tmp_env, monkeypatch):
+    fake = FakeChatClient(exc=httpx.TimeoutException("simulated timeout"))
+    monkeypatch.setattr(api_index, "http_client", fake)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-key-not-real")
+
+    response = tmp_env["client"].post(
+        "/api/hd2d/extract", json={"image_data_url": _png_data_url(_single_figure())}
+    )
+    assert response.status_code == 504
+    body = response.json()
+    assert body["status"] == "error"
+    assert body["error_code"] == "TIMEOUT"
+
+
+def test_hd2d_extract_missing_key_returns_400(tmp_env, monkeypatch):
+    fake = FakeChatClient(content=json.dumps(_extract_payload()))
+    monkeypatch.setattr(api_index, "http_client", fake)
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+
+    response = tmp_env["client"].post(
+        "/api/hd2d/extract", json={"image_data_url": _png_data_url(_single_figure())}
+    )
+    assert response.status_code == 400
+    assert response.json()["error_code"] == "AUTH_INVALID"
+    assert fake.calls == []
+
+
+# ------------------------------------------------------------------ /api/hd2d/save-composite
+
+
+def test_save_composite_archives_with_derivative_type(tmp_env):
+    output_dir = tmp_env["output_dir"]
+    response = tmp_env["client"].post(
+        "/api/hd2d/save-composite",
+        json={
+            "image_data_url": _png_data_url(_turnaround_figure()),
+            "derivative_type": "hd2d_turnaround",
+            "source_filename": "hd2d_turnaround.png",
+            "metadata": {"note": "m1-test", "model": "mock-composite"},
+        },
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["status"] == "success"
+    assert body["filename"]
+    assert body["archived_path"].startswith("output/")
+
+    archived = output_dir / body["archived_path"].split("/", 1)[1]
+    assert archived.is_file()
+
+    meta_path = output_dir / body["archived_meta_path"].split("/", 1)[1]
+    record = json.loads(meta_path.read_text(encoding="utf-8"))
+    assert record["metadata"]["derivative_type"] == "hd2d_turnaround"
+    assert record["metadata"]["source_filename"] == "hd2d_turnaround.png"
+    assert record["metadata"]["note"] == "m1-test"
+
+    index_path = output_dir / "index.jsonl"
+    lines = [json.loads(line) for line in index_path.read_text(encoding="utf-8").splitlines() if line]
+    assert lines[-1]["derivative_type"] == "hd2d_turnaround"
+
+
+def test_save_composite_rejects_path_traversal(tmp_env):
+    output_dir = tmp_env["output_dir"]
+    before = {path for path in output_dir.rglob("*")}
+    response = tmp_env["client"].post(
+        "/api/hd2d/save-composite",
+        json={
+            "image_data_url": _png_data_url(_single_figure()),
+            "derivative_type": "hd2d_diorama",
+            "source_filename": "../../evil.png",
+        },
+    )
+    assert response.status_code == 400
+    assert response.json()["error_code"] == "INVALID_FILENAME"
+    assert {path for path in output_dir.rglob("*")} == before
+
+
+def test_save_composite_rejects_broken_image(tmp_env):
+    response = tmp_env["client"].post(
+        "/api/hd2d/save-composite",
+        json={
+            "image_data_url": "data:image/png;base64,bm90YXBuZw==",
+            "derivative_type": "hd2d_diorama",
+        },
+    )
+    assert response.status_code == 400
+    assert response.json()["error_code"] == "IMAGE_INVALID"
+
+
+def test_save_composite_rejects_invalid_derivative_type(tmp_env):
+    response = tmp_env["client"].post(
+        "/api/hd2d/save-composite",
+        json={
+            "image_data_url": _png_data_url(_single_figure()),
+            "derivative_type": "not-a-type",
+        },
+    )
+    assert response.status_code == 422
+
+
+# ------------------------------------------------------------------ Phase 3D 安全盾：口令锁 / BYOK / 分桶
+
+ADMIN_TOKEN = "test-admin-token-not-real"
+
+
+def _lock_on(monkeypatch) -> None:
+    monkeypatch.setenv(security.ADMIN_TOKEN_ENV, ADMIN_TOKEN)
+
+
+def _save_composite_body() -> dict:
+    return {
+        "image_data_url": _png_data_url(_turnaround_figure()),
+        "derivative_type": "hd2d_turnaround",
+        "source_filename": "hd2d_turnaround.png",
+    }
+
+
+def _clean_sprite_body() -> dict:
+    return {
+        "image_data_url": _png_data_url(_single_figure()),
+        "mode": "single",
+        "logical_height": LOGICAL_HEIGHT,
+        "upscale_factor": SINGLE_FACTOR,
+    }
+
+
+def test_save_composite_requires_admin_token_no_byok_bypass(tmp_env, monkeypatch):
+    """写盘端点只认口令：任何 BYOK Key 都不得旁路，命中锁时零磁盘写入。"""
+    _lock_on(monkeypatch)
+    client = tmp_env["client"]
+    output_dir = tmp_env["output_dir"]
+    before = {path for path in output_dir.rglob("*")}
+
+    for headers in (
+        {},
+        {"X-Image-Api-Key": "sk-image-not-real"},
+        {"X-Deepseek-Api-Key": "sk-deepseek-not-real"},
+        {"X-Image-Api-Key": "sk-image-not-real", "X-Deepseek-Api-Key": "sk-deepseek-not-real"},
+        {"X-Admin-Token": "wrong-token"},
+    ):
+        response = client.post("/api/hd2d/save-composite", json=_save_composite_body(), headers=headers)
+        assert response.status_code == 403, (headers, response.text)
+        assert response.json()["code"] == "ADMIN_AUTH_REQUIRED"
+
+    # 全部被盾拦下：不得产生任何归档文件 / 索引
+    assert {path for path in output_dir.rglob("*")} == before
+
+    ok = client.post(
+        "/api/hd2d/save-composite",
+        json=_save_composite_body(),
+        headers={"X-Admin-Token": ADMIN_TOKEN},
+    )
+    assert ok.status_code == 200, ok.text
+    body = ok.json()
+    assert body["status"] == "success"
+    assert (output_dir / body["archived_path"].split("/", 1)[1]).is_file()
+
+
+def test_extract_lock_admin_token_or_byok_deepseek_key(tmp_env, monkeypatch):
+    """extract：口令 或 自带 DeepSeek Key 二选一，.env 服务端 Key 不构成旁路。"""
+    _lock_on(monkeypatch)
+    fake = FakeChatClient(content=json.dumps(_extract_payload(), ensure_ascii=False))
+    monkeypatch.setattr(api_index, "http_client", fake)
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    client = tmp_env["client"]
+
+    blocked = client.post("/api/hd2d/extract", json={"image_data_url": _png_data_url(_single_figure())})
+    assert blocked.status_code == 403, blocked.text
+    assert blocked.json()["code"] == "ADMIN_AUTH_REQUIRED"
+    assert fake.calls == []
+
+    byok = client.post(
+        "/api/hd2d/extract",
+        json={"image_data_url": _png_data_url(_single_figure())},
+        headers={"X-Deepseek-Api-Key": "sk-byok-not-real"},
+    )
+    assert byok.status_code == 200, byok.text
+    assert byok.json()["status"] == "success"
+    assert fake.calls[-1]["headers"]["Authorization"] == "Bearer sk-byok-not-real"
+
+    # 口令放行：此时沿用服务端 .env Key（管理员获授权使用服务端额度）
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "server-key-not-real")
+    # .env 服务端 Key 不得单独构成旁路：无口令、无 Header Key 仍应 403
+    env_only = client.post("/api/hd2d/extract", json={"image_data_url": _png_data_url(_single_figure())})
+    assert env_only.status_code == 403, env_only.text
+    assert env_only.json()["code"] == "ADMIN_AUTH_REQUIRED"
+
+    admin = client.post(
+        "/api/hd2d/extract",
+        json={"image_data_url": _png_data_url(_single_figure())},
+        headers={"X-Admin-Token": ADMIN_TOKEN},
+    )
+    assert admin.status_code == 200, admin.text
+    assert admin.json()["status"] == "success"
+    assert fake.calls[-1]["headers"]["Authorization"] == "Bearer server-key-not-real"
+
+
+def test_clean_sprite_lock_admin_token_or_any_byok_key(tmp_env, monkeypatch):
+    """clean-sprite：口令 或 任一 BYOK Key（生图 / DeepSeek）放行，全无则 403。"""
+    _lock_on(monkeypatch)
+    client = tmp_env["client"]
+
+    blocked = client.post("/api/hd2d/clean-sprite", json=_clean_sprite_body())
+    assert blocked.status_code == 403, blocked.text
+    assert blocked.json()["code"] == "ADMIN_AUTH_REQUIRED"
+
+    for headers in (
+        {"X-Image-Api-Key": "sk-image-not-real"},
+        {"X-Deepseek-Api-Key": "sk-deepseek-not-real"},
+        {"X-Admin-Token": ADMIN_TOKEN},
+    ):
+        response = client.post("/api/hd2d/clean-sprite", json=_clean_sprite_body(), headers=headers)
+        assert response.status_code == 200, (headers, response.text)
+        assert response.json()["status"] == "success"
+
+
+def test_hd2d_rate_buckets_share_prior_quota():
+    """extract / clean-sprite 的 POST 必须落到既有 prior 桶，不得返回 None。"""
+    assert security.rate_bucket("POST", "/api/hd2d/extract") == "prior"
+    assert security.rate_bucket("POST", "/api/hd2d/clean-sprite") == "prior"
+    # 只读请求不进桶；写盘端点仅口令锁、不额外重复计费
+    assert security.rate_bucket("GET", "/api/hd2d/extract") is None
+    assert security.rate_bucket("POST", "/api/hd2d/save-composite") is None
+
+
+def test_hd2d_extract_rate_limited_by_shared_prior_bucket(tmp_env, monkeypatch):
+    """共用 prior 配额：同一身份第 16 次调用应 429，并带 Retry-After。"""
+    fake = FakeChatClient(content=json.dumps(_extract_payload(), ensure_ascii=False))
+    monkeypatch.setattr(api_index, "http_client", fake)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-key-not-real")
+    client = tmp_env["client"]
+
+    limit, _window = security.RATE_LIMITS["prior"]
+    statuses = [
+        client.post("/api/hd2d/extract", json={"image_data_url": _png_data_url(_single_figure())}).status_code
+        for _ in range(limit + 1)
+    ]
+    assert statuses[:limit] == [200] * limit
+    assert statuses[limit] == 429
+    assert len(fake.calls) == limit
+
+    limited = client.post("/api/hd2d/extract", json={"image_data_url": _png_data_url(_single_figure())})
+    assert limited.status_code == 429
+    assert limited.json()["code"] == "RATE_LIMITED"
+    assert int(limited.headers["Retry-After"]) >= 1
+
+
+def test_hd2d_endpoints_pass_when_admin_lock_disabled(tmp_env, monkeypatch):
+    """锁未开启：三端点均不因安全盾被误拦（无口令 / 无 BYOK 也放行）。"""
+    fake = FakeChatClient(content=json.dumps(_extract_payload(), ensure_ascii=False))
+    monkeypatch.setattr(api_index, "http_client", fake)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-key-not-real")
+    assert security.admin_lock_enabled() is False
+    client = tmp_env["client"]
+
+    extract = client.post("/api/hd2d/extract", json={"image_data_url": _png_data_url(_single_figure())})
+    sprite = client.post("/api/hd2d/clean-sprite", json=_clean_sprite_body())
+    composite = client.post("/api/hd2d/save-composite", json=_save_composite_body())
+
+    assert extract.status_code == 200, extract.text
+    assert sprite.status_code == 200, sprite.text
+    assert composite.status_code == 200, composite.text
+    assert 403 not in {extract.status_code, sprite.status_code, composite.status_code}

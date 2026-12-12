@@ -28,6 +28,8 @@ PROTECTED_WRITE_PREFIXES: Tuple[str, ...] = (
     "/api/vault",
     "/api/faces",
     "/api/contrast-b",
+    # HD-2D 成片写盘端点：仅口令锁，无 BYOK 旁路
+    "/api/hd2d/save-composite",
 )
 WRITE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 # 管理员口令自检接口本身不再套口令锁（否则无法解锁）
@@ -103,6 +105,9 @@ def rate_bucket(method: str, path: str) -> Optional[str]:
     if path == "/api/generate":
         return "generate"
     if path.startswith("/api/prior/"):
+        return "prior"
+    # HD-2D 视觉提取 / 精灵清洗复用 prior 配额（外部模型调用与重算开销同级）
+    if path in ("/api/hd2d/extract", "/api/hd2d/clean-sprite"):
         return "prior"
     return None
 
