@@ -439,10 +439,10 @@ export const photographyBuilder = {
           kind === "swimwear"
             ? "Wearing minimalist metallic-strap resort sandals or bare feet."
             : kind === "sport"
-              ? "Wearing sleek athletic trainers with crew socks and natural ground contact shadow."
+              ? "Wearing footwear naturally matching the outfit and style, with natural ground contact shadow."
               : kind === "formal"
                 ? "Wearing elegant strappy stiletto heels."
-                : "Wearing minimalist strappy heeled sandals."
+                : "Wearing footwear naturally matching the outfit and style, with natural ground contact shadow."
       }
     }
 
@@ -763,7 +763,7 @@ export const photographyBuilder = {
         c.includes("pilates") ||
         c.includes("yoga") ||
         c.includes("ballet") ||
-        s.includes("court") ||
+        /\bcourt\b/.test(s) ||
         s.includes("pilates studio") ||
         s.includes("gym")
       if (isSport) return "sport"
