@@ -129,6 +129,77 @@ export function shadowVectorForAngle(deg: unknown): { x: number; y: number } {
   return { x: -light.x, y: -light.y }
 }
 
+/* ==========================================================================
+ * 阴影软上限映射（与 SCENE_FRAG 内阴影段落常量保持同步）
+ *
+ * 外部 shadowOpacity 契约不变（0–1 输入、uniform 传原值），仅在着色器内部把有效遮蔽
+ * 柔和封顶：接触影 ≤0.62、方向斜影 ≤0.55、非累加并集 ≤0.66，滑杆拉满时地面纹理仍透出。
+ * ========================================================================== */
+
+/** 脚底接触影软上限 */
+export const SHADOW_CONTACT_CAP = 0.62
+/** 方向斜影软上限 */
+export const SHADOW_DIRECTIONAL_CAP = 0.55
+/** 接触影 + 方向斜影非累加并集后的软封顶 */
+export const SHADOW_COMBINED_CAP = 0.66
+
+const smoothStep01 = (value: number): number => {
+  const t = Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0))
+  return t * t * (3 - 2 * t)
+}
+
+/** 单通道覆盖强度：0–1 原始覆盖率平滑映射到 0–cap */
+export function shadowChannelStrength(rawCoverage: unknown, cap: number): number {
+  const capValue = Number.isFinite(cap) && cap > 0 ? cap : 1
+  const coverage = typeof rawCoverage === "number" ? rawCoverage : Number(rawCoverage)
+  return capValue * smoothStep01(coverage)
+}
+
+/**
+ * 有效遮蔽强度：接触影与方向斜影各自软曲线封顶 → 非累加并集 → tanh 软封顶 → 乘 shadowOpacity。
+ * 对 shadowOpacity 单调不减且平滑，最大值不超过 SHADOW_COMBINED_CAP。
+ */
+export function effectiveShadowStrength(
+  contact: unknown,
+  directional: unknown,
+  opacity: unknown
+): number {
+  const contactStrength = shadowChannelStrength(contact, SHADOW_CONTACT_CAP)
+  const directionalStrength = shadowChannelStrength(directional, SHADOW_DIRECTIONAL_CAP)
+  const union = 1 - (1 - contactStrength) * (1 - directionalStrength)
+  const capped = SHADOW_COMBINED_CAP * Math.tanh(union / SHADOW_COMBINED_CAP)
+  return capped * clampNumber(opacity, 0, 1, 0)
+}
+
+/**
+ * 2D fallback 双通道并集分配：先取接触影 / 方向斜影各自单通道有效强度，再等比缩放，
+ * 使二者在 canvas source-over 合成（alpha 并集 = a + b - a*b）下的最坏重叠并集恰等于
+ * `effectiveShadowStrength(1, 1, opacity)`——与 WebGL「先并集再 tanh 封顶」同口径。
+ * 返回的 contact / directional 均已含 opacity，且 union(contact, directional) ≤ 组合封顶，
+ * 杜绝旧版两通道各自封顶后再合成导致的最坏 ≈0.64 > WebGL ≈0.48 的口径漂移。
+ */
+export function twoChannelShadowAlphas(opacity: unknown): {
+  contact: number
+  directional: number
+} {
+  const contact = effectiveShadowStrength(1, 0, opacity)
+  const directional = effectiveShadowStrength(0, 1, opacity)
+  const target = effectiveShadowStrength(1, 1, opacity)
+  const naiveUnion = contact + directional - contact * directional
+  if (naiveUnion <= 1e-6 || target <= 1e-6) {
+    return { contact, directional }
+  }
+  // 解 (c*s) + (d*s) - (c*s)*(d*s) = target 的正根 s∈(0,1]，使最坏叠加并集收敛到组合封顶
+  const sum = contact + directional
+  const prod = contact * directional
+  const discriminant = sum * sum - 4 * prod * target
+  if (discriminant <= 0) {
+    return { contact, directional }
+  }
+  const scale = Math.min(1, (sum - Math.sqrt(discriminant)) / (2 * prod))
+  return { contact: contact * scale, directional: directional * scale }
+}
+
 /** 由 lighting_hint 生成默认打光参数 */
 export function defaultRenderSettings(hint?: Hd2dLightingHintInput | null): Hd2dRenderSettings {
   const normalized = normalizeLightingHint(hint)
@@ -265,20 +336,33 @@ void main() {
   vec2 p = uv * uCanvas;
   vec2 foot = vec2(uSpriteOrigin.x + uSpriteSize.x * 0.5, uSpriteOrigin.y);
 
-  // 随主光角度联动的方向斜影（多重 alpha 采样，避免大块硬边）
-  float directional = 0.0;
-  for (int i = 1; i <= 7; i++) {
-    float t = float(i) / 7.0;
-    vec2 sp = p + uShadowVec * (t * uSpriteSize.y * 0.42);
+  // 随主光角度联动的方向斜影：沿 uShadowVec 密集采样 + 高斯权重连续衰减核。
+  // 归一化后得到平滑的 alpha 覆盖率：脚底根部最实，沿光线自然淡出至零，
+  // 消除旧版 7 点稀疏采样在高不透明度下分裂为错位剪影 / 远端硬轮廓的问题。
+  float dirSum = 0.0;
+  float dirWeight = 0.0;
+  for (int i = 1; i <= 12; i++) {
+    float t = float(i) / 12.0;
+    vec2 sp = p + uShadowVec * (t * uSpriteSize.y * 0.46);
     vec2 local = (sp - uSpriteOrigin) / max(uSpriteSize, vec2(1.0));
-    directional += spriteAt(local).a * (1.0 - t) * 0.16;
+    float w = exp(-2.6 * t * t) * (1.0 - smoothstep(0.78, 1.0, t));
+    dirSum += spriteAt(local).a * w;
+    dirWeight += w;
   }
+  float directional = dirSum / max(dirWeight, 0.0001);
 
   // 脚底软接触影
   float ex = (p.x - foot.x) / max(uSpriteSize.x * 0.55, 1.0);
   float ey = (p.y - foot.y) / max(uSpriteSize.y * 0.075 + 4.0, 1.0);
   float contact = 1.0 - smoothstep(0.25, 1.0, length(vec2(ex, ey)));
-  float shadow = clamp(contact * 0.58 + directional, 0.0, 1.0) * uShadowOpacity;
+
+  // 软上限 + 非累加并集（与 effectiveShadowStrength 同口径）：
+  // 接触影封顶 0.62、方向斜影封顶 0.55，并集再 tanh 软封顶 0.66，
+  // 杜绝脚底双重黑框；滑杆拉满 1.0 时有效遮蔽 ≈0.56*0.86，地面纹理仍透出。
+  float contactShadow = 0.62 * smoothstep(0.0, 1.0, contact);
+  float directionalShadow = 0.55 * smoothstep(0.0, 1.0, directional);
+  float shadowUnion = 1.0 - (1.0 - contactShadow) * (1.0 - directionalShadow);
+  float shadow = 0.66 * tanh(shadowUnion / 0.66) * uShadowOpacity;
   col = mix(col, vec3(0.015, 0.022, 0.04), shadow * 0.86);
 
   // 小人：NEAREST 采样 + Alpha 邻域梯度伪法线轮廓逆光
@@ -751,13 +835,50 @@ export class Hd2dRenderer {
       const left = footX - spriteWidth / 2
       const top = footY - spriteHeight
 
-      ctx.save()
-      ctx.globalAlpha = 0.28 * (0.4 + this.settings.shadowOpacity)
-      ctx.fillStyle = "#000000"
-      ctx.beginPath()
-      ctx.ellipse(footX, footY + spriteHeight * 0.01, spriteWidth * 0.48, spriteHeight * 0.055 + 4, 0, 0, Math.PI * 2)
-      ctx.fill()
-      ctx.restore()
+      // 阴影（与 WebGL 预览同口径）：先并集再统一封顶，两通道按并集分配后合成。
+      // 最坏重叠并集被压在 SHADOW_COMBINED_CAP*0.86 ≈0.48 以内，与 WebGL 一致，滑杆拉满时地面纹理仍透出。
+      const shadowDir = shadowVectorForAngle(this.settings.lightAngle)
+      const shadowAlphas = twoChannelShadowAlphas(this.settings.shadowOpacity)
+      const directionalAlpha = shadowAlphas.directional * 0.86
+      const contactAlpha = shadowAlphas.contact * 0.86
+
+      if (directionalAlpha > 0.004) {
+        const smearRadius = Math.max(1, spriteWidth * 0.34 + spriteHeight * 0.46 * 0.55)
+        const smearThickness = Math.max(1, spriteHeight * 0.075 + 3)
+        ctx.save()
+        ctx.translate(
+          footX + shadowDir.x * (smearRadius * 0.32),
+          footY + shadowDir.y * (smearRadius * 0.32)
+        )
+        ctx.rotate(Math.atan2(shadowDir.y, shadowDir.x))
+        ctx.scale(1, smearThickness / smearRadius)
+        const smear = ctx.createRadialGradient(0, 0, 1, 0, 0, smearRadius)
+        smear.addColorStop(0, `rgba(0, 0, 0, ${directionalAlpha.toFixed(4)})`)
+        smear.addColorStop(0.55, `rgba(0, 0, 0, ${(directionalAlpha * 0.38).toFixed(4)})`)
+        smear.addColorStop(1, "rgba(0, 0, 0, 0)")
+        ctx.fillStyle = smear
+        ctx.beginPath()
+        ctx.arc(0, 0, smearRadius, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+      }
+
+      if (contactAlpha > 0.004) {
+        const contactRadius = Math.max(1, spriteWidth * 0.42)
+        const contactThickness = Math.max(1, spriteHeight * 0.05 + 3)
+        ctx.save()
+        ctx.translate(footX, footY + spriteHeight * 0.01)
+        ctx.scale(1, contactThickness / contactRadius)
+        const contactGrad = ctx.createRadialGradient(0, 0, 1, 0, 0, contactRadius)
+        contactGrad.addColorStop(0, `rgba(0, 0, 0, ${contactAlpha.toFixed(4)})`)
+        contactGrad.addColorStop(0.6, `rgba(0, 0, 0, ${(contactAlpha * 0.45).toFixed(4)})`)
+        contactGrad.addColorStop(1, "rgba(0, 0, 0, 0)")
+        ctx.fillStyle = contactGrad
+        ctx.beginPath()
+        ctx.arc(0, 0, contactRadius, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+      }
 
       ctx.save()
       ctx.imageSmoothingEnabled = false

@@ -146,14 +146,26 @@ POSE_STANDING_DIRECTIVE = (
 )
 
 POSE_PRESERVE_DIRECTIVE = (
-    'POSE_MODE = "preserve": Preserve the reference subject\'s original pose exactly in '
-    "`sprite_prompt` (e.g. sitting, crossing legs, leaning), reserving depth-occlusion needs "
-    "for a later stage; keep the implied seat / furniture as part of the pose for depth "
-    "compositing. Still keep a pure transparent background, even neutral diffuse light, "
-    "NO ground / contact / cast shadow, and a flat 2D pixel-art spec. Do not alter hairstyle, "
-    "outfit style, skin exposure / cut, accessories or aesthetic attributes. The "
-    "`turnaround_prompt` ALWAYS uses the strict standard standing turnaround described above, "
-    "regardless of pose_mode."
+    'POSE_MODE = "preserve": Preserve the reference subject\'s original body pose exactly in '
+    "`sprite_prompt` (e.g. sitting, crossing legs, leaning, side tilt), keeping only small "
+    "hand-held props that are genuinely gripped in the hands (folding fan, umbrella, teacup, "
+    "lantern, phone, handbag) as well as accessories worn or slung on the body (shoulder / "
+    "crossbody / forearm bags stay on the character). ZERO-WEIGHT-FURNITURE RULE (absolute): "
+    "strictly NO chair, NO stool, NO bench, NO table, NO desk, NO window sill or wooden ledge, "
+    "NO railing, NO cushion, NO bed, NO cups or props set down on a tabletop; the character floats "
+    "cleanly in empty alpha transparency with only their body pose and outfit. Never infer, "
+    "reconstruct or paint any implied seat, backrest, armrest, floor strip or environment-contact "
+    "surface under or behind the body. If the lower body or shoes are occluded, complete reasonable "
+    "shoes / socks that match the visible outfit style and color palette — never substitute footwear "
+    "that clashes with the garment genre. "
+    "PROPORTION LOCK: strictly maintain the exact same 3.2-to-3.5-head heroic-chibi limb "
+    "proportions as standing sprites, avoid photographic leg elongation or foreshortening "
+    "distortion, so every pose keeps the standing sprite's body ratio at pixel scale. Still keep a "
+    "pure transparent background, even neutral diffuse light, NO ground / contact / cast shadow, and "
+    "a flat 2D pixel-art spec. POSE NORMALIZATION ONLY adjusts body posture and strips weight-bearing "
+    "furniture and environment-contact props; it NEVER removes, downgrades or alters the hairstyle, "
+    "outfit style, skin exposure / cut, accessories or aesthetic attributes. The `turnaround_prompt` "
+    "ALWAYS uses the strict standard standing turnaround described above, regardless of pose_mode."
 )
 
 

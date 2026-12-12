@@ -2,12 +2,18 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import {
   DEFAULT_LIGHTING_HINT,
   Hd2dRenderer,
+  SHADOW_COMBINED_CAP,
+  SHADOW_CONTACT_CAP,
+  SHADOW_DIRECTIONAL_CAP,
   clampScale,
   defaultRenderSettings,
+  effectiveShadowStrength,
   lightVectorForAngle,
   normalizeEvenSize,
   normalizeLightingHint,
+  shadowChannelStrength,
   shadowVectorForAngle,
+  twoChannelShadowAlphas,
 } from "../src/utils/hd2dRenderer"
 
 /* ==========================================================================
@@ -142,6 +148,109 @@ describe("defaultRenderSettings 默认观感参数", () => {
 })
 
 /* ==========================================================================
+ * 阴影软上限映射：满档不得糊成实黑、随 shadowOpacity 单调平滑、接触影与方向斜影非累加。
+ * ========================================================================== */
+
+describe("阴影软上限映射 effectiveShadowStrength", () => {
+  it("单通道封顶：接触影 ≤0.62、方向斜影 ≤0.55", () => {
+    expect(shadowChannelStrength(1, SHADOW_CONTACT_CAP)).toBeCloseTo(0.62)
+    expect(shadowChannelStrength(1, SHADOW_DIRECTIONAL_CAP)).toBeCloseTo(0.55)
+    // 低覆盖区平滑起步（smoothstep 零斜率），且不溢出上限
+    expect(shadowChannelStrength(0.25, SHADOW_CONTACT_CAP)).toBeLessThan(0.25 * 0.62)
+    expect(shadowChannelStrength(5, SHADOW_CONTACT_CAP)).toBeCloseTo(0.62)
+    expect(shadowChannelStrength(NaN, SHADOW_CONTACT_CAP)).toBe(0)
+  })
+
+  it("满档 shadeOpacity=1 时有效遮蔽受软上限约束，不溢出至生硬实黑", () => {
+    const worst = effectiveShadowStrength(1, 1, 1)
+    // 综合上限 0.66 以内，且着色后最大遮蔽 <0.56（地面纹理仍透出 >40%）
+    expect(worst).toBeGreaterThan(0.4)
+    expect(worst).toBeLessThanOrEqual(SHADOW_COMBINED_CAP)
+    expect(worst * 0.86).toBeLessThan(0.56)
+  })
+
+  it("接触影 + 方向斜影为非累加融合，杜绝脚底双重黑框", () => {
+    const contactOnly = effectiveShadowStrength(1, 0, 1)
+    const directionalOnly = effectiveShadowStrength(0, 1, 1)
+    const combined = effectiveShadowStrength(1, 1, 1)
+    expect(combined).toBeGreaterThan(contactOnly)
+    expect(combined).toBeGreaterThan(directionalOnly)
+    expect(combined).toBeLessThan(contactOnly + directionalOnly)
+    expect(combined).toBeLessThan(1)
+  })
+
+  it("随 shadowOpacity 单调不减且平滑，0 档完全关闭", () => {
+    expect(effectiveShadowStrength(1, 1, 0)).toBe(0)
+    let prev = -1
+    for (let i = 0; i <= 20; i += 1) {
+      const value = effectiveShadowStrength(1, 1, i / 20)
+      expect(value).toBeGreaterThanOrEqual(prev)
+      // 相邻步进无跳变（最大步进 <0.06），过程平滑
+      if (prev >= 0) expect(value - prev).toBeLessThan(0.06)
+      prev = value
+    }
+  })
+
+  it("非法浓度回落 0、超范围输入限幅，且对输入覆盖率单调不减", () => {
+    expect(effectiveShadowStrength(1, 1, NaN)).toBe(0)
+    expect(effectiveShadowStrength(1, 1, 4)).toBeCloseTo(effectiveShadowStrength(1, 1, 1))
+    let prev = -1
+    for (let i = 0; i <= 20; i += 1) {
+      const value = effectiveShadowStrength(i / 20, i / 20, 1)
+      expect(value).toBeGreaterThanOrEqual(prev)
+      prev = value
+    }
+  })
+})
+
+/* ==========================================================================
+ * 2D fallback 阴影并集口径：两通道先并集再统一封顶，最坏重叠不得超过 WebGL 的
+ * effectiveShadowStrength(1,1,opacity)≈0.48（×0.86 后），杜绝旧版双通道各自封顶后
+ * 再 canvas 合成导致的最坏 ≈0.64 口径漂移。
+ * ========================================================================== */
+
+describe("2D 双通道并集分配 twoChannelShadowAlphas", () => {
+  it("最坏重叠并集收敛到组合封顶，与 WebGL 同口径（×0.86 后 <0.48）", () => {
+    const { contact, directional } = twoChannelShadowAlphas(1)
+    const union = contact + directional - contact * directional
+    const combined = effectiveShadowStrength(1, 1, 1)
+    expect(union).toBeCloseTo(combined, 6)
+    expect(union).toBeLessThanOrEqual(SHADOW_COMBINED_CAP)
+    // ×0.86 后与 WebGL 同口径 ≈0.48（0.56*0.86），远低于旧版 ≈0.64
+    expect(union * 0.86).toBeCloseTo(combined * 0.86, 6)
+    expect(union * 0.86).toBeLessThan(0.49)
+    // 旧版各自封顶再合成的最坏并集 ≈0.64，新口径必须显著低于它
+    const legacyUnion =
+      effectiveShadowStrength(1, 0, 1) +
+      effectiveShadowStrength(0, 1, 1) -
+      effectiveShadowStrength(1, 0, 1) * effectiveShadowStrength(0, 1, 1)
+    expect(union).toBeLessThan(legacyUnion - 0.1)
+  })
+
+  it("接触影分配略强于方向斜影，且两者均不各自溢出 WebGL 上限", () => {
+    const { contact, directional } = twoChannelShadowAlphas(1)
+    expect(contact).toBeGreaterThan(directional)
+    expect(contact).toBeLessThanOrEqual(effectiveShadowStrength(1, 0, 1))
+    expect(directional).toBeLessThanOrEqual(effectiveShadowStrength(0, 1, 1))
+  })
+
+  it("随 shadowOpacity 单调不减，0 档完全关闭、超范围输入限幅", () => {
+    expect(twoChannelShadowAlphas(0)).toEqual({ contact: 0, directional: 0 })
+    expect(twoChannelShadowAlphas(NaN)).toEqual({ contact: 0, directional: 0 })
+    const capped = twoChannelShadowAlphas(4)
+    const normal = twoChannelShadowAlphas(1)
+    expect(capped.contact).toBeCloseTo(normal.contact, 6)
+    expect(capped.directional).toBeCloseTo(normal.directional, 6)
+    let prev = -1
+    for (let i = 0; i <= 20; i += 1) {
+      const value = twoChannelShadowAlphas(i / 20).contact
+      expect(value).toBeGreaterThanOrEqual(prev)
+      prev = value
+    }
+  })
+})
+
+/* ==========================================================================
  * 画幅自适应：无 WebGL 环境用 2D Canvas 假上下文验证画布 resize 与导出尺寸。
  * 不触碰真实浏览器 / 真实 GL 上下文。
  * ========================================================================== */
@@ -153,7 +262,9 @@ const makeCtxStub = () => ({
   save() {},
   restore() {},
   translate() {},
+  rotate() {},
   scale() {},
+  arc() {},
   ellipse() {},
   beginPath() {},
   fill() {},

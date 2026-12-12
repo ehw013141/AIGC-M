@@ -481,6 +481,73 @@ def test_hd2d_extract_pose_mode_preserve_differs(tmp_env, monkeypatch):
     assert "Preserve the reference subject" in preserve_prompt
 
 
+def test_hd2d_pose_preserve_strips_furniture_and_locks_proportions():
+    """preserve 指令须显式禁承重家具 / 环境接触物，并锁死 3.2–3.5 头身比例。"""
+    from api.hd2d_prompts import build_hd2d_system_prompt
+
+    prompt = build_hd2d_system_prompt("preserve")
+    for banned in (
+        "strictly NO chair",
+        "NO stool",
+        "NO bench",
+        "NO table",
+        "NO desk",
+        "NO window sill or wooden ledge",
+        "NO railing",
+        "NO cushion",
+        "NO bed",
+        "NO cups or props set down on a tabletop",
+    ):
+        assert banned in prompt, banned
+    # P2-②a：字面互斥收窄——不再是容易误删手持茶杯的 “NO tabletop cups or props”
+    assert "NO tabletop cups or props" not in prompt
+    assert "floats cleanly in empty alpha transparency" in prompt
+    # 承重家具禁令取代旧的“保留隐含座椅”表述
+    assert "implied seat / furniture as part of the pose" not in prompt
+    assert "keep the implied seat" not in prompt
+    # P1-④ 已撤销：不添加坐姿降级引导句，preserve 保持“保留原姿势 + 零承重家具”字面意图
+    for removed in ("lower the hips", "weight-bearing stance", "FLOATING-POSE GUARD"):
+        assert removed not in prompt, removed
+    # 比例锁：与 standing sprite 同一头身比，禁腿部拉长 / 透视畸变
+    assert "strictly maintain the exact same 3.2-to-3.5-head heroic-chibi limb proportions" in prompt
+    assert "avoid photographic leg elongation or foreshortening distortion" in prompt
+
+
+def test_hd2d_pose_preserve_keeps_attribute_redline():
+    """preserve 去家具不得削弱词权红线：发型 / 穿搭 / 露肤剪裁 / 配饰原样保留。"""
+    from api.hd2d_prompts import POSE_PRESERVE_DIRECTIVE, POSE_STANDING_DIRECTIVE
+
+    prompt = POSE_PRESERVE_DIRECTIVE
+    for keep in (
+        "NEVER removes, downgrades or alters",
+        "hairstyle",
+        "outfit style",
+        "skin exposure / cut",
+        "accessories",
+        "aesthetic attributes",
+    ):
+        assert keep in prompt, keep
+    # 手持小物仍保留、承重家具不保留
+    assert "hand-held props" in prompt
+    # P2-②b：挎包 / 臂弯包等佩戴或斜挎在身上的配饰不被误删
+    assert (
+        "worn or slung on the body (shoulder / crossbody / forearm bags stay on the character)"
+        in prompt
+    )
+    # P2-⑤：preserve 移植 standing 版下半身鞋袜补全句（坐姿遮挡脚部概率更高）
+    assert (
+        "If the lower body or shoes are occluded, complete reasonable shoes / socks "
+        "that match the visible outfit style and color palette"
+    ) in prompt
+    assert "never substitute footwear that clashes with the garment genre" in prompt
+    # POSE_STANDING_DIRECTIVE 的补全句仍存在（未被误删 / 未回退）
+    assert "If the lower body or shoes are occluded, complete " in POSE_STANDING_DIRECTIVE
+    # standing / turnaround 指令零回退
+    assert "natural upright RPG idle standing pose" in POSE_STANDING_DIRECTIVE
+    assert "Strip weight-bearing furniture" in POSE_STANDING_DIRECTIVE
+    assert "strict standard standing turnaround" in prompt
+
+
 def test_hd2d_system_prompt_turnaround_strict_orthographic():
     """三视图提示词须含严格 90° 正侧、禁 3/4 角、禁看镜头、180° 正背硬约束。"""
     from api.hd2d_prompts import HD2D_EXTRACT_SYSTEM_PROMPT
