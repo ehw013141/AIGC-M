@@ -135,13 +135,13 @@ export function defaultRenderSettings(hint?: Hd2dLightingHintInput | null): Hd2d
   return {
     lightAngle: normalized.light_angle_deg,
     shadowOpacity: normalized.shadow_opacity,
-    tiltShift: 0.35,
+    tiltShift: 0.45,
     scale: 1,
     flip: false,
     rimIntensity: 0.5,
     rimTemperature: 0,
-    bloom: 0.22,
-    vignette: 0.28,
+    bloom: 0.45,
+    vignette: 0.35,
     ambientHex: normalized.ambient_hex,
     rimHex: normalized.rim_hex,
   }
@@ -199,6 +199,7 @@ out vec4 outColor;
 uniform sampler2D uDiorama;
 uniform sampler2D uSprite;
 uniform vec2 uCanvas;
+uniform vec2 uDioramaTexel;
 uniform float uCanvasAspect;
 uniform float uDioramaAspect;
 uniform vec2 uSpriteOrigin;
@@ -232,19 +233,33 @@ vec4 spriteAt(vec2 uv) {
 
 vec3 dioramaBlur(vec2 uv, float radius) {
   if (radius <= 0.00001) return texture(uDiorama, coverUv(uv)).rgb;
-  vec2 o = vec2(radius, radius * 0.6);
-  vec3 c = texture(uDiorama, coverUv(uv)).rgb * 0.4;
-  c += texture(uDiorama, coverUv(uv + vec2(o.x, 0.0))).rgb * 0.15;
-  c += texture(uDiorama, coverUv(uv - vec2(o.x, 0.0))).rgb * 0.15;
-  c += texture(uDiorama, coverUv(uv + vec2(0.0, o.y))).rgb * 0.15;
-  c += texture(uDiorama, coverUv(uv - vec2(0.0, o.y))).rgb * 0.15;
-  return c;
+  // 采样步长随源图分辨率缩放：低分辨率时避免欠采样走样，高分辨率时保持柔和过渡。
+  float texel = max(uDioramaTexel.x, uDioramaTexel.y);
+  float stepPx = max(texel * 2.0, 0.000001);
+  float inner = max(radius * 0.55, stepPx);
+  float outer = max(radius, inner * 1.6);
+  vec3 acc = texture(uDiorama, coverUv(uv)).rgb * 2.0;
+  float weight = 2.0;
+  // 内圈 6 向 + 外圈 8 向分离采样：覆盖更广半径，权重归一化避免亮部重影。
+  for (int i = 0; i < 6; i++) {
+    float a = float(i) * 1.0471976; // 60°
+    vec2 off = vec2(cos(a), sin(a)) * inner;
+    acc += texture(uDiorama, coverUv(uv + off)).rgb * 1.1;
+    weight += 1.1;
+  }
+  for (int i = 0; i < 8; i++) {
+    float a = float(i) * 0.7853982 + 0.3926991; // 45°，错位
+    vec2 off = vec2(cos(a), sin(a)) * outer;
+    acc += texture(uDiorama, coverUv(uv + off)).rgb * 0.75;
+    weight += 0.75;
+  }
+  return acc / weight;
 }
 
 void main() {
   vec2 uv = vUv;
   float dist = abs(uv.y - uFocusCenter);
-  float blur = smoothstep(uFocusBand, uFocusBand + 0.32, dist) * uTiltAmount * 0.012;
+  float blur = smoothstep(uFocusBand, uFocusBand + 0.40, dist) * uTiltAmount * 0.045;
   vec3 col = dioramaBlur(uv, blur);
 
   vec2 p = uv * uCanvas;
@@ -298,22 +313,33 @@ uniform float uBloom;
 uniform float uVignette;
 
 void main() {
-  vec3 col = texture(uScene, vUv).rgb;
+  vec3 base = texture(uScene, vUv).rgb;
   vec3 glow = vec3(0.0);
-  vec2 taps[8];
-  taps[0] = vec2(1.8, 0.0);
-  taps[1] = vec2(-1.8, 0.0);
-  taps[2] = vec2(0.0, 1.8);
-  taps[3] = vec2(0.0, -1.8);
-  taps[4] = vec2(1.3, 1.3);
-  taps[5] = vec2(-1.3, 1.3);
-  taps[6] = vec2(1.3, -1.3);
-  taps[7] = vec2(-1.3, -1.3);
-  for (int i = 0; i < 8; i++) {
+  // 两圈 12 向扩散采样：更宽的光晕半径 + soft-knee 阈值，避免硬边与过曝。
+  vec2 taps[12];
+  taps[0] = vec2(2.6, 0.0);
+  taps[1] = vec2(-2.6, 0.0);
+  taps[2] = vec2(0.0, 2.6);
+  taps[3] = vec2(0.0, -2.6);
+  taps[4] = vec2(1.9, 1.9);
+  taps[5] = vec2(-1.9, 1.9);
+  taps[6] = vec2(1.9, -1.9);
+  taps[7] = vec2(-1.9, -1.9);
+  taps[8] = vec2(4.6, 0.0);
+  taps[9] = vec2(-4.6, 0.0);
+  taps[10] = vec2(0.0, 4.6);
+  taps[11] = vec2(0.0, -4.6);
+  float threshold = 0.66;
+  for (int i = 0; i < 12; i++) {
     vec3 c = texture(uScene, vUv + taps[i] * uTexel).rgb;
-    glow += max(c - 0.74, 0.0);
+    float lum = max(max(c.r, c.g), c.b);
+    float w = smoothstep(threshold, threshold + 0.22, lum);
+    glow += c * w;
   }
-  col += glow * (uBloom * 0.9);
+  glow /= 12.0;
+  // 柔和暖色溢光（暖金，不过曝糊屏）
+  vec3 warm = vec3(1.0, 0.9, 0.76);
+  vec3 col = base + glow * warm * (uBloom * 1.35);
   float v = length((vUv - 0.5) * vec2(1.12, 1.0));
   col *= 1.0 - smoothstep(0.42, 0.94, v) * uVignette;
   outColor = vec4(col, 1.0);
@@ -523,12 +549,12 @@ export class Hd2dRenderer {
       ...partial,
       lightAngle: normalizeLightAngle(partial.lightAngle ?? this.settings.lightAngle),
       shadowOpacity: clampNumber(partial.shadowOpacity ?? this.settings.shadowOpacity, 0, 1, 0.5),
-      tiltShift: clampNumber(partial.tiltShift ?? this.settings.tiltShift, 0, 1, 0.35),
+      tiltShift: clampNumber(partial.tiltShift ?? this.settings.tiltShift, 0, 1, 0.45),
       scale: clampScale(partial.scale ?? this.settings.scale),
       rimIntensity: clampNumber(partial.rimIntensity ?? this.settings.rimIntensity, 0, 1, 0.5),
       rimTemperature: clampNumber(partial.rimTemperature ?? this.settings.rimTemperature, -1, 1, 0),
-      bloom: clampNumber(partial.bloom ?? this.settings.bloom, 0, 1, 0.22),
-      vignette: clampNumber(partial.vignette ?? this.settings.vignette, 0, 1, 0.28),
+      bloom: clampNumber(partial.bloom ?? this.settings.bloom, 0, 1, 0.45),
+      vignette: clampNumber(partial.vignette ?? this.settings.vignette, 0, 1, 0.35),
       ambientHex: normalizeHex(partial.ambientHex ?? this.settings.ambientHex, DEFAULT_LIGHTING_HINT.ambient_hex),
       rimHex: normalizeHex(partial.rimHex ?? this.settings.rimHex, DEFAULT_LIGHTING_HINT.rim_hex),
     }
@@ -614,6 +640,11 @@ export class Hd2dRenderer {
     gl.uniform2f(this.uniform(this.scene, "uCanvas"), width, height)
     gl.uniform1f(this.uniform(this.scene, "uCanvasAspect"), canvasAspect)
     gl.uniform1f(this.uniform(this.scene, "uDioramaAspect"), dioramaAspect)
+    gl.uniform2f(
+      this.uniform(this.scene, "uDioramaTexel"),
+      1 / Math.max(1, this.dioramaImage?.naturalWidth || this.dioramaImage?.width || 1),
+      1 / Math.max(1, this.dioramaImage?.naturalHeight || this.dioramaImage?.height || 1)
+    )
     gl.uniform2f(this.uniform(this.scene, "uSpriteOrigin"), originX, originY)
     gl.uniform2f(this.uniform(this.scene, "uSpriteSize"), Math.max(1, spriteWidth), Math.max(1, spriteHeight))
     gl.uniform2f(
@@ -706,6 +737,30 @@ export class Hd2dRenderer {
         ctx.drawImage(this.spriteImage, left, top, spriteWidth, spriteHeight)
       }
       ctx.restore()
+    }
+
+    // 2D fallback 与 WebGL 预览观感对齐：柔和 Bloom 溢光 + 暖色补偿（无阈值，降级近似）
+    if (this.settings.bloom > 0.01) {
+      try {
+        const bloomCanvas = document.createElement("canvas")
+        bloomCanvas.width = Math.max(1, Math.round(width / 4))
+        bloomCanvas.height = Math.max(1, Math.round(height / 4))
+        const bctx = bloomCanvas.getContext("2d")
+        if (bctx) {
+          bctx.drawImage(this.canvas, 0, 0, bloomCanvas.width, bloomCanvas.height)
+          ctx.save()
+          ctx.globalCompositeOperation = "lighter"
+          ctx.globalAlpha = Math.min(0.6, this.settings.bloom * 0.6)
+          ctx.imageSmoothingEnabled = true
+          ctx.drawImage(bloomCanvas, 0, 0, width, height)
+          ctx.globalAlpha = Math.min(0.12, this.settings.bloom * 0.12)
+          ctx.fillStyle = "#ffd7a8"
+          ctx.fillRect(0, 0, width, height)
+          ctx.restore()
+        }
+      } catch {
+        // 2D 兜底：Bloom 合成失败绝不影响主画面导出
+      }
     }
 
     const vignette = ctx.createRadialGradient(width / 2, height / 2, height * 0.18, width / 2, height / 2, width * 0.72)

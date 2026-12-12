@@ -33,6 +33,60 @@ import {
 export type Hd2dPhase = "idle" | "loading" | "ready" | "error"
 export type Hd2dRouteKey = "diorama" | "sprite" | "turnaround"
 
+/**
+ * 源图画幅 → Seedream 合法画幅集合的最接近映射。
+ * 竖图优先落到 3:4 / 2:3、方图 1:1、横图 3:2 / 16:9（对数距离最近）。
+ */
+const LEGAL_ASPECT_RATIOS: Array<{ ratio: string; value: number }> = [
+  { ratio: "1:1", value: 1 },
+  { ratio: "4:5", value: 0.8 },
+  { ratio: "3:4", value: 0.75 },
+  { ratio: "2:3", value: 2 / 3 },
+  { ratio: "4:3", value: 4 / 3 },
+  { ratio: "3:2", value: 1.5 },
+  { ratio: "16:9", value: 16 / 9 },
+]
+
+export function mapSourceAspectToLegalRatio(width: unknown, height: unknown): string {
+  const w = Number(width)
+  const h = Number(height)
+  if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return "16:9"
+  const target = Math.log(w / h)
+  let best = "16:9"
+  let bestDist = Number.POSITIVE_INFINITY
+  for (const candidate of LEGAL_ASPECT_RATIOS) {
+    const dist = Math.abs(Math.log(candidate.value) - target)
+    if (dist < bestDist) {
+      bestDist = dist
+      best = candidate.ratio
+    }
+  }
+  return best
+}
+
+/** 读取源图真实宽高并映射到合法画幅；环境不支持 / 加载失败时回落 16:9。 */
+const loadSourceAspectRatio = (src: string): Promise<string> =>
+  new Promise((resolve) => {
+    if (typeof Image === "undefined") {
+      resolve("16:9")
+      return
+    }
+    try {
+      const img = new Image()
+      img.onload = () =>
+        resolve(
+          mapSourceAspectToLegalRatio(
+            img.naturalWidth || img.width,
+            img.naturalHeight || img.height
+          )
+        )
+      img.onerror = () => resolve("16:9")
+      img.src = src
+    } catch {
+      resolve("16:9")
+    }
+  })
+
 export interface Hd2dRouteState {
   status: Hd2dPhase
   error: string
@@ -132,6 +186,10 @@ export function useHd2dPipeline(deps: Hd2dPipelineDeps) {
   const lightingHint = ref<Hd2dLightingHint>({ ...DEFAULT_LIGHTING_HINT })
   const sourceFilename = ref("")
   const sourceReady = ref(false)
+  /** 跟随源图画幅（默认开）；关闭则固定 16:9 宽屏箱庭 */
+  const followSourceAspect = ref(true)
+  /** 箱庭路实际生效画幅（跟随源图映射结果 / 固定 16:9），供 UI 展示 */
+  const dioramaAspectRatio = ref("16:9")
 
   // ==================== 阶段 2：双路 ====================
   const diorama = reactive<Hd2dRouteState>(createRoute())
@@ -285,12 +343,18 @@ export function useHd2dPipeline(deps: Hd2dPipelineDeps) {
     try {
       const source = await ensureSource(controller.signal)
       if (seq !== dioramaSeq) return false
+      let aspect = "16:9"
+      if (followSourceAspect.value) {
+        aspect = await loadSourceAspectRatio(source.image_data_url)
+        if (seq !== dioramaSeq) return false
+      }
+      dioramaAspectRatio.value = aspect
       const data = await requestHd2dGenerate(
         deps.apiBase,
         {
           prompt: prompts.diorama,
           images: [source.image_data_url],
-          aspect_ratio: "16:9",
+          aspect_ratio: aspect,
           image_size: "1.5K",
           ...(deps.model ? { model: deps.model() } : {}),
           background: "opaque",
@@ -530,6 +594,8 @@ export function useHd2dPipeline(deps: Hd2dPipelineDeps) {
     lightingHint,
     sourceFilename,
     sourceReady,
+    followSourceAspect,
+    dioramaAspectRatio,
     diorama,
     sprite,
     turnaround,

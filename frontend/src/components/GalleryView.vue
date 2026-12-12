@@ -80,9 +80,6 @@ const FILTERS: Array<{ key: FilterType; label: string }> = [
   { key: "hd2d_turnaround", label: "🧍三视图" },
 ]
 
-/** hd2d_* 类型后端 filter_type 不支持，须拉全量后按 children.derivative_type 前端过滤 */
-const HD2D_FILTERS: FilterType[] = ["hd2d_diorama", "hd2d_turnaround"]
-
 const groups = ref<GalleryGroup[]>([])
 const loading = ref(false)
 const listError = ref("")
@@ -211,8 +208,7 @@ const loadGallery = async () => {
   const params = new URLSearchParams({
     page: String(page.value),
     page_size: String(pageSize),
-    // hd2d_* 后端不支持：回落 has_derivatives 拉取衍生组，再按 derivative_type 前端过滤
-    filter_type: HD2D_FILTERS.includes(filterType.value) ? "has_derivatives" : filterType.value,
+    filter_type: filterType.value,
     date: dateFilter.value,
     q: searchKeyword.value,
   })
@@ -225,22 +221,9 @@ const loadGallery = async () => {
     const data = await res.json()
     if (seq !== listSeq) return
 
-    const rawGroups: GalleryGroup[] = Array.isArray(data?.groups) ? data.groups : []
-    // hd2d_* 前端过滤：保留 children 中出现目标 derivative_type 的分组
-    const nextGroups: GalleryGroup[] =
-      filterType.value === "hd2d_diorama" || filterType.value === "hd2d_turnaround"
-        ? rawGroups.filter((g) =>
-            (Array.isArray(g.children) ? g.children : []).some(
-              (c) => c.derivative_type === filterType.value
-            )
-          )
-        : rawGroups
-    const nextTotal = HD2D_FILTERS.includes(filterType.value)
-      ? nextGroups.length
-      : Number(data?.total_groups) || 0
-    const nextPages = HD2D_FILTERS.includes(filterType.value)
-      ? 1
-      : Number(data?.total_pages) || 0
+    const nextGroups: GalleryGroup[] = Array.isArray(data?.groups) ? data.groups : []
+    const nextTotal = Number(data?.total_groups) || 0
+    const nextPages = Number(data?.total_pages) || 0
 
     // 页码越界时回落到最后一页（避免停在空页）
     if (nextPages > 0 && page.value > nextPages) {
@@ -343,6 +326,9 @@ const setFilter = (key: FilterType) => {
   if (filterType.value === key) return
   filterType.value = key
   page.value = 1
+  selectedGroupId.value = ""
+  selectedFilename.value = ""
+  groups.value = []
   loadGallery()
 }
 
@@ -352,6 +338,9 @@ const clearFilters = () => {
   searchInput.value = ""
   searchKeyword.value = ""
   page.value = 1
+  selectedGroupId.value = ""
+  selectedFilename.value = ""
+  groups.value = []
   loadGallery()
 }
 

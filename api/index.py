@@ -2060,7 +2060,14 @@ def get_gallery(
     q: str = "",
 ):
     """只读作品库：按谱系（父原图 + 子衍生图）分组分页返回。"""
-    if filter_type not in ("all", "has_derivatives", "contrast_b", "pixel_bead"):
+    if filter_type not in (
+        "all",
+        "has_derivatives",
+        "contrast_b",
+        "pixel_bead",
+        "hd2d_diorama",
+        "hd2d_turnaround",
+    ):
         raise HTTPException(status_code=400, detail="非法 filter_type")
     date = (date or "").strip()
     if date:
@@ -2128,7 +2135,9 @@ def get_gallery(
         if filter_type == "has_derivatives":
             if len(group["children"]) == 0:
                 continue
-        elif filter_type in ("contrast_b", "pixel_bead"):
+        elif filter_type in ("contrast_b", "pixel_bead", "hd2d_diorama", "hd2d_turnaround"):
+            # 组内 root 自身 derivative_type 匹配 OR 任一 child 匹配：
+            # 覆盖存量无 parent_filename 的独立成片与无源图上传场景。
             members = [group["root"]] + group["children"]
             if not any(m["derivative_type"] == filter_type for m in members):
                 continue
@@ -2862,6 +2871,10 @@ async def hd2d_save_composite(req: Hd2dSaveCompositeRequest):
     }
     extra_metadata["derivative_type"] = req.derivative_type
     extra_metadata["source_filename"] = source_name
+    # 已校验 source_name 非空时同步写入 parent_filename，使成片挂回源图谱系；
+    # 不改前端入参（前端仍只传 source_filename）。
+    if source_name:
+        extra_metadata["parent_filename"] = source_name
 
     final_prompt = str(metadata.get("final_prompt") or f"HD-2D composite ({req.derivative_type})")
     model_name = str(metadata.get("model") or "hd2d-composite")

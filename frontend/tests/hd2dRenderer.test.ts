@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
   DEFAULT_LIGHTING_HINT,
   clampScale,
+  defaultRenderSettings,
   lightVectorForAngle,
   normalizeEvenSize,
   normalizeLightingHint,
@@ -112,5 +113,29 @@ describe("normalizeLightingHint 非法 lighting_hint 兜底", () => {
     })
     expect(hint.light_angle_deg).toBe(DEFAULT_LIGHTING_HINT.light_angle_deg)
     expect(hint.shadow_opacity).toBeCloseTo(0.3)
+  })
+})
+
+describe("defaultRenderSettings 默认观感参数", () => {
+  it("移轴 / Bloom / 暗角默认值固定为 0.45 / 0.45 / 0.35", () => {
+    const settings = defaultRenderSettings()
+    expect(settings.tiltShift).toBe(0.45)
+    expect(settings.bloom).toBe(0.45)
+    expect(settings.vignette).toBe(0.35)
+  })
+
+  it("lighting_hint 只影响光向 / 色值 / 阴影浓度，不覆盖观感默认值", () => {
+    const settings = defaultRenderSettings({
+      light_angle_deg: 315,
+      ambient_hex: "#b8c4d6",
+      rim_hex: "#fff2c9",
+      shadow_opacity: 0.35,
+    })
+    expect(settings.lightAngle).toBe(315)
+    expect(settings.ambientHex).toBe("#b8c4d6")
+    expect(settings.rimHex).toBe("#fff2c9")
+    expect(settings.tiltShift).toBe(0.45)
+    expect(settings.bloom).toBe(0.45)
+    expect(settings.vignette).toBe(0.35)
   })
 })

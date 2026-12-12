@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { useHd2dPipeline } from "../src/composables/useHd2dPipeline"
+import { nextTick, watch } from "vue"
+import { mapSourceAspectToLegalRatio, useHd2dPipeline } from "../src/composables/useHd2dPipeline"
 
 /* ==========================================================================
  * HD-2D 箱庭双路管线（M2）
@@ -299,5 +300,75 @@ describe("403 / 429 文案透传", () => {
     expect(pipeline.diorama.error).toContain("限流")
     expect(pipeline.diorama.error).toContain("Retry-After 12s")
     expect(pipeline.diorama.error).toContain("请求过快")
+  })
+})
+
+describe("mapSourceAspectToLegalRatio 源图画幅映射", () => {
+  it("竖图落到最近的 3:4 / 2:3 / 4:5", () => {
+    expect(mapSourceAspectToLegalRatio(1080, 1440)).toBe("3:4")
+    expect(mapSourceAspectToLegalRatio(1000, 1500)).toBe("2:3")
+    expect(mapSourceAspectToLegalRatio(800, 1000)).toBe("4:5")
+  })
+
+  it("方图落到 1:1", () => {
+    expect(mapSourceAspectToLegalRatio(1024, 1024)).toBe("1:1")
+    expect(mapSourceAspectToLegalRatio(800, 800)).toBe("1:1")
+  })
+
+  it("横图落到最近的 16:9 / 3:2 / 4:3", () => {
+    expect(mapSourceAspectToLegalRatio(1920, 1080)).toBe("16:9")
+    expect(mapSourceAspectToLegalRatio(1500, 1000)).toBe("3:2")
+    expect(mapSourceAspectToLegalRatio(1600, 1200)).toBe("4:3")
+  })
+
+  it("非法 / 缺失尺寸回落 16:9", () => {
+    expect(mapSourceAspectToLegalRatio(0, 1080)).toBe("16:9")
+    expect(mapSourceAspectToLegalRatio(1920, -1)).toBe("16:9")
+    expect(mapSourceAspectToLegalRatio("abc", 1080)).toBe("16:9")
+    expect(mapSourceAspectToLegalRatio(undefined, undefined)).toBe("16:9")
+  })
+})
+
+describe("三视图完成 → 预览态数据契约", () => {
+  it("生成中 frames 为空；完成后 frames 落库并触发 watch 一次，3×1 / 4×1 可用", async () => {
+    let releaseTurnaround: (() => void) | undefined
+    const gate = new Promise<void>((resolve) => {
+      releaseTurnaround = resolve
+    })
+    installFetch({
+      clean: (body: any) => {
+        if (body.mode === "single") return singleClean()
+        return gate.then(() => turnaroundClean("auto"))
+      },
+    })
+    const pipeline = makePipeline()
+    await pipeline.extractPrompts()
+    await pipeline.generateSprite()
+
+    // 面板用 watch(() => turnaround.frames) 驱动内嵌预览刷新，这里复现同一 watch 源
+    const seen: unknown[] = []
+    const stop = watch(
+      () => pipeline.turnaround.frames,
+      (frames) => {
+        seen.push(frames)
+      }
+    )
+
+    const run = pipeline.generateTurnaround()
+    await nextTick()
+    expect(pipeline.turnaround.status).toBe("loading")
+    expect(pipeline.turnaround.frames).toBeNull()
+    expect(seen).toHaveLength(0)
+
+    releaseTurnaround?.()
+    expect(await run).toBe(true)
+    await nextTick()
+    expect(pipeline.turnaround.status).toBe("ready")
+    expect(pipeline.turnaround.frames).toEqual({ front: "F", side: "S", back: "B" })
+    expect(seen).toHaveLength(1)
+    expect(seen[0]).toEqual({ front: "F", side: "S", back: "B" })
+    expect(pipeline.turnaround.sheet3x1).toBe("sheet3")
+    expect(pipeline.turnaround.sheet4x1).toBe("sheet4")
+    stop()
   })
 })

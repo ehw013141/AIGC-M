@@ -455,6 +455,54 @@ def test_save_composite_archives_with_derivative_type(tmp_env):
     assert lines[-1]["derivative_type"] == "hd2d_turnaround"
 
 
+def test_save_composite_writes_parent_filename_when_source_given(tmp_env):
+    """source_filename 非空时：侧车 metadata 与 index.jsonl 同步写 parent_filename 挂回谱系。"""
+    output_dir = tmp_env["output_dir"]
+    source = "AIGC-M_photo_20260201_100001.png"
+    response = tmp_env["client"].post(
+        "/api/hd2d/save-composite",
+        json={
+            "image_data_url": _png_data_url(_turnaround_figure()),
+            "derivative_type": "hd2d_turnaround",
+            "source_filename": source,
+        },
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+
+    meta_path = output_dir / body["archived_meta_path"].split("/", 1)[1]
+    record = json.loads(meta_path.read_text(encoding="utf-8"))
+    assert record["metadata"]["source_filename"] == source
+    assert record["metadata"]["parent_filename"] == source
+
+    index_path = output_dir / "index.jsonl"
+    lines = [json.loads(line) for line in index_path.read_text(encoding="utf-8").splitlines() if line]
+    assert lines[-1]["parent_filename"] == source
+
+
+def test_save_composite_omits_parent_filename_without_source(tmp_env):
+    """source_filename 为空：不写 parent_filename（成片自成 root，不产生假谱系）。"""
+    output_dir = tmp_env["output_dir"]
+    response = tmp_env["client"].post(
+        "/api/hd2d/save-composite",
+        json={
+            "image_data_url": _png_data_url(_turnaround_figure()),
+            "derivative_type": "hd2d_diorama",
+        },
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+
+    meta_path = output_dir / body["archived_meta_path"].split("/", 1)[1]
+    record = json.loads(meta_path.read_text(encoding="utf-8"))
+    assert record["metadata"]["source_filename"] == ""
+    assert "parent_filename" not in record["metadata"]
+
+    index_path = output_dir / "index.jsonl"
+    lines = [json.loads(line) for line in index_path.read_text(encoding="utf-8").splitlines() if line]
+    assert lines[-1]["parent_filename"] == ""
+
+
 def test_save_composite_rejects_path_traversal(tmp_env):
     output_dir = tmp_env["output_dir"]
     before = {path for path in output_dir.rglob("*")}

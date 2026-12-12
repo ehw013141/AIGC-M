@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from "vue"
+import { computed, onBeforeUnmount, ref, watch } from "vue"
 import Hd2dLightingStage from "./Hd2dLightingStage.vue"
 import { requestHd2dSaveComposite } from "../api/hd2d"
-import { renderTurnaroundCard } from "../utils/hd2dTurnaroundCard"
+import { renderTurnaroundCard, resolveCardName } from "../utils/hd2dTurnaroundCard"
 import { downloadImageUri } from "../utils/imageUtils"
 import type { Hd2dPhase, Hd2dPipelineApi } from "../composables/useHd2dPipeline"
 
@@ -13,7 +13,7 @@ import type { Hd2dPhase, Hd2dPipelineApi } from "../composables/useHd2dPipeline"
  * ① Prompt 复核（三段可编辑，恢复原始 / 提取 / 一键直跑唯一主 CTA）
  * ② 双路状态（箱庭路 / 小人路，单路重试仅 error / ready 可用）
  * ③ 打光台（复用 Hd2dLightingStage，16:9 + 圆角 12）
- * ④ 三视图导出（小人就绪后激活；设定卡 / 3×1 / 4×1 三颗 ghost 下载）
+ * ④ 三视图导出（小人就绪后激活；内嵌预览 3 Tab + 角色名 + 四颗 ghost 按钮）
  *
  * 只消费 App 注入的 useHd2dPipeline 实例，不重复创建管线。
  * ========================================================================== */
@@ -33,6 +33,8 @@ const {
   prompts,
   lightingHint,
   sourceFilename,
+  followSourceAspect,
+  dioramaAspectRatio,
   diorama,
   sprite,
   turnaround,
@@ -52,6 +54,15 @@ const actionBusy = ref(false)
 const actionError = ref("")
 const actionNote = ref("")
 const stageFallback = ref("")
+
+// ---- 三视图设定卡：角色名 / 预览 Tab / 内嵌预览态 ----
+type PreviewTab = "card" | "3x1" | "4x1"
+const cardCharacterName = ref("")
+const previewTab = ref<PreviewTab>("card")
+const cardPreviewUrl = ref("")
+const cardPreviewError = ref("")
+const cardBusy = ref(false)
+let cardPreviewSeq = 0
 
 const STATUS_TEXT: Record<Hd2dPhase, string> = {
   idle: "待命",
@@ -91,6 +102,29 @@ const toAbsolute = (url: string): string => {
   if (url.startsWith("data:") || url.startsWith("http")) return url
   return `${props.apiBase}${url.startsWith("/") ? "" : "/"}${url}`
 }
+
+const setFollowAspect = (value: boolean) => {
+  followSourceAspect.value = value
+}
+
+const setPreviewTab = (tab: PreviewTab) => {
+  previewTab.value = tab
+  cardPreviewError.value = ""
+}
+
+const previewSrc = computed(() => {
+  if (previewTab.value === "3x1") return turnaround.sheet3x1 ? toAbsolute(turnaround.sheet3x1) : ""
+  if (previewTab.value === "4x1") return turnaround.sheet4x1 ? toAbsolute(turnaround.sheet4x1) : ""
+  return cardPreviewUrl.value
+})
+
+const previewAlt = computed(() => {
+  if (previewTab.value === "3x1") return "三视图 3×1 切片预览"
+  if (previewTab.value === "4x1") return "三视图 4×1 切片预览"
+  return "HD-2D 角色设定卡预览"
+})
+
+const previewCardTitle = computed(() => resolveCardName(cardCharacterName.value))
 
 const safeSourceFilename = (): string => {
   const raw = String(sourceFilename.value || "").trim()
@@ -178,37 +212,82 @@ const downloadDiorama = async () => {
   }
 }
 
-const downloadCard = async () => {
+const buildCardDataUrl = async (): Promise<string> => {
   const frames = turnaround.frames
-  if (!frames) {
+  if (!frames) throw new Error("三视图尚未生成")
+  const canvas = document.createElement("canvas")
+  await renderTurnaroundCard(canvas, {
+    frames,
+    paletteHex: turnaround.palette,
+    characterName: cardCharacterName.value.trim() || undefined,
+  })
+  return canvas.toDataURL("image/png")
+}
+
+const refreshCardPreview = async () => {
+  const seq = ++cardPreviewSeq
+  cardPreviewError.value = ""
+  if (!turnaround.frames) {
+    cardPreviewUrl.value = ""
+    return
+  }
+  try {
+    const dataUrl = await buildCardDataUrl()
+    if (seq !== cardPreviewSeq) return
+    cardPreviewUrl.value = dataUrl
+  } catch (error: any) {
+    if (seq !== cardPreviewSeq) return
+    cardPreviewUrl.value = ""
+    cardPreviewError.value = "预览加载失败，改用下方按钮下载"
+  }
+}
+
+const onPreviewError = () => {
+  cardPreviewError.value = "预览加载失败，改用下方按钮下载"
+}
+
+/** 仅下载设定卡（不写作品库） */
+const downloadCard = async () => {
+  if (!turnaround.frames) {
     actionError.value = "三视图尚未生成"
     return
   }
-  if (actionBusy.value) return
+  if (actionBusy.value || cardBusy.value) return
   clearActionState()
-  actionBusy.value = true
+  cardBusy.value = true
   try {
-    const canvas = document.createElement("canvas")
-    await renderTurnaroundCard(canvas, {
-      frames,
-      paletteHex: turnaround.palette,
-      characterName: sourceFilename.value
-        ? sourceFilename.value.replace(/\.[^.]+$/, "")
-        : undefined,
-    })
-    const dataUrl = canvas.toDataURL("image/png")
+    const dataUrl = await buildCardDataUrl()
+    await downloadImageUri(dataUrl, buildDownloadName("hd2d_turnaround_card"))
+    actionNote.value = "设定卡已下载"
+  } catch (error: any) {
+    actionError.value = `设定卡下载失败：${error?.message || error}`
+  } finally {
+    cardBusy.value = false
+  }
+}
+
+/** 仅保存设定卡到作品库（不触发下载） */
+const saveCard = async () => {
+  if (!turnaround.frames) {
+    actionError.value = "三视图尚未生成"
+    return
+  }
+  if (actionBusy.value || cardBusy.value) return
+  clearActionState()
+  cardBusy.value = true
+  try {
+    const dataUrl = await buildCardDataUrl()
     await saveComposite(dataUrl, "hd2d_turnaround", {
       final_prompt: prompts.turnaround,
       palette_hex: [...turnaround.palette],
       split_confidence: turnaround.splitConfidence,
       cell_size: turnaround.cellSize,
     })
-    await downloadImageUri(dataUrl, buildDownloadName("hd2d_turnaround_card"))
-    actionNote.value = "设定卡已归档并下载"
+    actionNote.value = "设定卡已保存到作品库"
   } catch (error: any) {
-    actionError.value = `设定卡导出失败：${error?.message || error}`
+    actionError.value = `设定卡保存失败：${error?.message || error}`
   } finally {
-    actionBusy.value = false
+    cardBusy.value = false
   }
 }
 
@@ -225,6 +304,17 @@ const downloadSheet = async (kind: "3x1" | "4x1") => {
     actionError.value = `三视图下载失败：${error?.message || error}`
   }
 }
+
+watch(
+  () => turnaround.frames,
+  () => {
+    void refreshCardPreview()
+  }
+)
+
+watch(cardCharacterName, () => {
+  if (turnaround.frames) void refreshCardPreview()
+})
 
 onBeforeUnmount(() => {
   dispose()
@@ -294,6 +384,26 @@ onBeforeUnmount(() => {
         <span class="hd2d-note-inline">失败互不牵连 · 可单路重试</span>
       </header>
 
+      <div class="hd2d-actions">
+        <button
+          type="button"
+          class="hd2d-ghost"
+          :aria-pressed="followSourceAspect"
+          @click="setFollowAspect(true)"
+        >
+          跟随原图画幅
+        </button>
+        <button
+          type="button"
+          class="hd2d-ghost"
+          :aria-pressed="!followSourceAspect"
+          @click="setFollowAspect(false)"
+        >
+          16:9 宽屏
+        </button>
+        <span class="hd2d-note-inline">当前画幅 · {{ dioramaAspectRatio }}</span>
+      </div>
+
       <div class="hd2d-route-grid">
         <article class="hd2d-route">
           <div class="hd2d-route-head">
@@ -301,7 +411,7 @@ onBeforeUnmount(() => {
             <b class="hd2d-route-title">箱庭路</b>
             <span class="hd2d-route-state">{{ statusText(diorama.status) }}</span>
           </div>
-          <p class="hd2d-route-desc">16:9 · opaque · 1.5K · skip_archive</p>
+          <p class="hd2d-route-desc">{{ dioramaAspectRatio }} · opaque · 1.5K · skip_archive</p>
           <img
             v-if="diorama.imageUrl"
             class="hd2d-thumb"
@@ -399,34 +509,107 @@ onBeforeUnmount(() => {
       <p v-if="turnaround.error" class="hd2d-error">{{ turnaround.error }}</p>
       <p v-if="turnaround.fallbackHint" class="hd2d-note">{{ turnaround.fallbackHint }}</p>
 
+      <!-- 内嵌预览区（位于下载按钮行之上） -->
+      <div class="hd2d-preview">
+        <template v-if="turnaround.status === 'loading'">
+          <div class="hd2d-preview-skeleton">
+            <span class="hd2d-dot is-running" aria-hidden="true" />
+            <span>生成三视图…</span>
+          </div>
+        </template>
+        <template v-else-if="turnaround.frames">
+          <header v-if="previewTab === 'card'">
+            <b>{{ previewCardTitle }}</b>
+            <small>正 / 侧 / 背 三视图 · 内置配色板</small>
+          </header>
+          <div class="hd2d-preview-tabs" role="tablist" aria-label="三视图预览切换">
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="previewTab === 'card'"
+              :disabled="cardBusy"
+              @click="setPreviewTab('card')"
+            >
+              设定卡
+            </button>
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="previewTab === '3x1'"
+              :disabled="cardBusy"
+              @click="setPreviewTab('3x1')"
+            >
+              3×1 切片
+            </button>
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="previewTab === '4x1'"
+              :disabled="cardBusy"
+              @click="setPreviewTab('4x1')"
+            >
+              4×1 切片
+            </button>
+          </div>
+          <img
+            v-if="previewSrc && !cardPreviewError"
+            class="hd2d-preview-img"
+            :class="previewTab !== 'card' ? 'hd2d-thumb-checker' : ''"
+            :src="previewSrc"
+            :alt="previewAlt"
+            decoding="async"
+            @error="onPreviewError"
+          />
+          <p v-else-if="cardPreviewError" class="hd2d-note">{{ cardPreviewError }}</p>
+          <p v-else class="hd2d-note">该切片尚未生成</p>
+        </template>
+        <p v-else class="hd2d-note">生成三视图后可在此预览设定卡与 3×1 / 4×1 切片</p>
+
+        <input
+          v-model="cardCharacterName"
+          type="text"
+          placeholder="角色名（可选，默认 HD-2D 角色设定）"
+          aria-label="角色设定卡名称"
+          :disabled="!turnaround.frames || turnaround.status === 'loading'"
+        />
+      </div>
+
+      <p v-if="actionError" class="hd2d-error">{{ actionError }}</p>
+
       <div class="hd2d-actions hd2d-download-row">
         <button
           type="button"
           class="hd2d-ghost"
-          :disabled="!turnaround.frames || actionBusy"
+          :disabled="!turnaround.frames || actionBusy || cardBusy || turnaround.status === 'loading'"
           @click="downloadCard"
         >
-          🪪 设定卡
+          🪪 下载设定卡
         </button>
         <button
           type="button"
           class="hd2d-ghost"
-          :disabled="!turnaround.sheet3x1"
+          :disabled="!turnaround.frames || actionBusy || cardBusy || turnaround.status === 'loading'"
+          @click="saveCard"
+        >
+          💾 保存到作品库
+        </button>
+        <button
+          type="button"
+          class="hd2d-ghost"
+          :disabled="!turnaround.sheet3x1 || turnaround.status === 'loading'"
           @click="downloadSheet('3x1')"
         >
-          3×1 三视图
+          3×1 下载
         </button>
         <button
           type="button"
           class="hd2d-ghost"
-          :disabled="!turnaround.sheet4x1"
+          :disabled="!turnaround.sheet4x1 || turnaround.status === 'loading'"
           @click="downloadSheet('4x1')"
         >
-          4×1 三视图
+          4×1 下载
         </button>
       </div>
-
-      <p v-if="actionError" class="hd2d-error">{{ actionError }}</p>
     </section>
   </div>
 </template>
@@ -581,8 +764,16 @@ onBeforeUnmount(() => {
   cursor: not-allowed;
 }
 
+/* 画幅双态开关：复用 ghost 按钮，选中态用 aria-pressed 表达 */
+.hd2d-ghost[aria-pressed="true"] {
+  border-color: var(--accent-cyan);
+  color: var(--text-main);
+  background: rgba(56, 189, 248, 0.16);
+}
+
 .hd2d-studio button:focus-visible,
-.hd2d-studio textarea:focus-visible {
+.hd2d-studio textarea:focus-visible,
+.hd2d-preview input:focus-visible {
   outline: 2px solid var(--accent-bright);
   outline-offset: 2px;
 }
@@ -655,7 +846,9 @@ onBeforeUnmount(() => {
   .hd2d-textarea,
   .hd2d-primary,
   .hd2d-secondary,
-  .hd2d-ghost {
+  .hd2d-ghost,
+  .hd2d-preview-tabs button,
+  .hd2d-preview input {
     transition: none;
   }
 }
@@ -708,6 +901,116 @@ onBeforeUnmount(() => {
 
 .hd2d-download-row {
   gap: 8px;
+}
+
+/* ===== 三视图内嵌预览区（复用 Token，新增类仅四枚） ===== */
+.hd2d-preview {
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.32);
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hd2d-preview-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.hd2d-preview-tabs button {
+  flex: 1;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-sec);
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    border-color 180ms ease-out,
+    background 180ms ease-out,
+    color 180ms ease-out,
+    opacity 180ms ease-out;
+}
+
+.hd2d-preview-tabs button[aria-selected="true"] {
+  border-color: var(--accent-cyan);
+  color: var(--text-main);
+  background: rgba(56, 189, 248, 0.16);
+}
+
+.hd2d-preview-tabs button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.hd2d-preview-img {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  max-height: 260px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  border-radius: 8px;
+  background: #0b1020;
+}
+
+.hd2d-preview-skeleton {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 8px;
+  background: #0b1020;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.hd2d-preview header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+}
+
+.hd2d-preview header b {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--text-main);
+  letter-spacing: 0.02em;
+}
+
+.hd2d-preview header small {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.hd2d-preview input {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-input);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 0.74rem;
+  outline: none;
+  transition: border-color 180ms ease-out;
+}
+
+.hd2d-preview input:hover:not(:disabled) {
+  border-color: var(--border-highlight);
+}
+
+.hd2d-preview input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .hd2d-note {

@@ -21,7 +21,29 @@ export const CARD_WIDTH = 1080
 export const CARD_HEIGHT = 1440
 export const CARD_GRID_SIZE = 48
 export const CARD_PALETTE_SWATCH = 88
+export const DEFAULT_CARD_TITLE = "HD-2D 角色设定"
+export const DEFAULT_CARD_SUBTITLE = "角色三视图设定卡"
 const HEX_RE = /^#[0-9a-f]{6}$/i
+// 生成的原始文件名（如 AIGC-M_photo_2026...png）绝不允许作为角色主标题裸露
+const RAW_FILENAME_RE = /(^aigc-m_photo_)/i
+const FILE_EXT_RE = /\.(png|jpe?g|webp|gif)$/i
+
+/**
+ * 设定卡主标题：空输入回落干净默认；即使误传入原始生成文件名也统一回落默认，
+ * 绝不把 `AIGC-M_photo_...` 裸露在成片上。用户自定义名称原样保留。
+ */
+export function resolveCardName(characterName?: string): string {
+  const trimmed = String(characterName ?? "").trim()
+  if (!trimmed) return DEFAULT_CARD_TITLE
+  if (RAW_FILENAME_RE.test(trimmed) || FILE_EXT_RE.test(trimmed)) return DEFAULT_CARD_TITLE
+  return trimmed
+}
+
+/** 设定卡副标题：空输入回落精简默认。 */
+export function resolveCardSubtitle(subtitle?: string): string {
+  const trimmed = String(subtitle ?? "").trim()
+  return trimmed || DEFAULT_CARD_SUBTITLE
+}
 
 const loadImage = (src: string): Promise<HTMLImageElement> =>
   new Promise((resolve, reject) => {
@@ -114,11 +136,11 @@ export async function renderTurnaroundCard(
   ctx.fillStyle = "#f8fafc"
   ctx.font = "800 48px 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif"
   ctx.textBaseline = "top"
-  ctx.fillText(options.characterName?.trim() || "HD-2D 角色设定", 72, 70)
+  ctx.fillText(resolveCardName(options.characterName), 72, 70)
 
   ctx.fillStyle = "#94a3b8"
   ctx.font = "500 22px 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif"
-  ctx.fillText(options.subtitle?.trim() || "HD-2D 箱庭 · 三视图设定卡", 74, 136)
+  ctx.fillText(resolveCardSubtitle(options.subtitle), 74, 136)
 
   ctx.strokeStyle = "rgba(129, 140, 248, 0.5)"
   ctx.lineWidth = 2
