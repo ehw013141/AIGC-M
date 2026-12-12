@@ -39,6 +39,11 @@ ALLOWED_PALETTE_COLORS = (8, 64)
 ALLOWED_UPSCALE_FACTOR = (1, 8)
 ALLOWED_ERODE_PX = (0, 2)
 
+# 极低 Alpha 像素（脚底灰白半透明晕 / 生成图边缘羽化）在扩散回填前直接剥离：
+# 只允许高置信度前景参与扩散与回填晋升，避免低 Alpha 阴影像素被硬化成实心脚底。
+# 红线：只按 Alpha 通道判定，绝不按颜色（白 / 浅灰）裁切。
+HD2D_FAINT_ALPHA_MAX = 64
+
 
 class Hd2dImageError(ValueError):
     """图像非法 / 全透明 / 解码失败等可预期错误（接口层映射为 400）。"""
@@ -145,6 +150,11 @@ def _decontaminate_alpha(
     """低 Alpha 半透明像素用邻域非透明 RGB 多轮扩散回填，再轻度收缩边缘。
 
     目标：消除抠图 / 生成图常见的白边、灰边；保留完整轮廓与色块。
+
+    脚影防硬化（红线：只按 Alpha 通道判定，绝不按颜色裁切）：
+    扩散前先把极低 Alpha 像素（< HD2D_FAINT_ALPHA_MAX）的 RGB 置零并排除出扩散参与集，
+    只允许高置信度前景参与扩散与回填晋升。这样半透明灰白脚晕既不会作为种子保留灰白 RGB，
+    也不会被扩散回填后并入 known_mask 硬化成实心脚底；紧邻的 alpha=255 像素则完整保留。
     """
     rgb = np.array(image.convert("RGB"), dtype=np.float32)
     alpha = _alpha_array(image)
@@ -152,17 +162,21 @@ def _decontaminate_alpha(
     if not visible.any():
         raise Hd2dImageError("图片为全透明，未检测到可清洗的像素内容")
 
-    known = alpha >= alpha_threshold
-    if not known.any():
-        # 极端输入：所有可见像素都低于阈值时，以最大 Alpha 像素作为种子
-        peak = int(alpha[visible].max())
-        known = visible & (alpha == peak)
+    faint = visible & (alpha < HD2D_FAINT_ALPHA_MAX)
+    # 极低 Alpha 像素只作排除标记：不参与扩散种子 / 回填，也不会进入 known_mask
+    participate = visible & ~faint
+
+    known = participate & (alpha >= alpha_threshold)
+    if not known.any() and participate.any():
+        # 极端输入：所有参与像素都低于阈值时，以参与像素中最大 Alpha 像素作为种子
+        peak = int(alpha[participate].max())
+        known = participate & (alpha == peak)
 
     filled = rgb.copy()
     known_mask = known
     height, width = alpha.shape
     for _ in range(8):
-        unknown = visible & ~known_mask
+        unknown = participate & ~known_mask
         if not unknown.any():
             break
         acc = np.zeros_like(filled)

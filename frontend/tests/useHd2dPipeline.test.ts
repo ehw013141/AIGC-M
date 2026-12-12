@@ -407,3 +407,121 @@ describe("源图画幅透传到箱庭生图请求", () => {
     expect(pipeline.dioramaAspectRatio.value).toBe("3:4")
   })
 })
+
+describe("pose_mode 切换联动重新提取", () => {
+  it("切换姿态后一键直跑按新姿态自动重提取，不复用过期 Prompt", async () => {
+    installFetch({
+      extract: (body: any) => {
+        const pose = body?.pose_mode
+        return jsonRes(200, {
+          status: "success",
+          diorama_prompt: pose === "preserve" ? "DIORAMA_P" : "DIORAMA_S",
+          sprite_prompt: pose === "preserve" ? "SPRITE_P" : "SPRITE_S",
+          turnaround_prompt: "TURNAROUND P",
+          lighting_hint: {
+            light_angle_deg: 90,
+            ambient_hex: "#112233",
+            rim_hex: "#f8fafc",
+            shadow_opacity: 0.4,
+          },
+        })
+      },
+    })
+    const pipeline = makePipeline()
+    expect(await pipeline.extractPrompts()).toBe(true)
+    expect(pipeline.poseChangedSinceExtract.value).toBe(false)
+    expect(callsTo("/api/hd2d/extract")).toHaveLength(1)
+    expect(pipeline.prompts.sprite).toBe("SPRITE_S")
+
+    pipeline.poseMode.value = "preserve"
+    expect(pipeline.poseChangedSinceExtract.value).toBe(true)
+
+    expect(await pipeline.runAll()).toBe(true)
+
+    // 先按新姿态重新提取，再按新 Prompt 生图（禁止静默复用旧姿态过期 Prompt）
+    const extractCalls = callsTo("/api/hd2d/extract")
+    expect(extractCalls).toHaveLength(2)
+    expect(extractCalls[1].body.pose_mode).toBe("preserve")
+
+    const gens = callsTo("/api/generate")
+    expect(gens.find(c => c.body.background === "opaque")?.body.prompt).toBe("DIORAMA_P")
+    expect(gens.find(c => c.body.background === "transparent")?.body.prompt).toBe("SPRITE_P")
+    expect(pipeline.poseChangedSinceExtract.value).toBe(false)
+  })
+
+  it("姿态未切换时一键直跑不重复提取", async () => {
+    const pipeline = makePipeline()
+    expect(await pipeline.extractPrompts()).toBe(true)
+    expect(callsTo("/api/hd2d/extract")).toHaveLength(1)
+    expect(await pipeline.runAll()).toBe(true)
+    expect(callsTo("/api/hd2d/extract")).toHaveLength(1)
+  })
+
+  it("切换姿态后单路重试先按新姿态重新提取，不复用过期 Prompt", async () => {
+    installFetch({
+      extract: (body: any) => {
+        const pose = body?.pose_mode
+        return jsonRes(200, {
+          status: "success",
+          diorama_prompt: pose === "preserve" ? "DIORAMA_P" : "DIORAMA_S",
+          sprite_prompt: pose === "preserve" ? "SPRITE_P" : "SPRITE_S",
+          turnaround_prompt: "TURNAROUND P",
+          lighting_hint: {
+            light_angle_deg: 90,
+            ambient_hex: "#112233",
+            rim_hex: "#f8fafc",
+            shadow_opacity: 0.4,
+          },
+        })
+      },
+    })
+    const pipeline = makePipeline()
+    expect(await pipeline.extractPrompts()).toBe(true)
+    expect(await pipeline.generateDiorama()).toBe(true)
+    expect(await pipeline.generateSprite()).toBe(true)
+    expect(callsTo("/api/hd2d/extract")).toHaveLength(1)
+    expect(pipeline.prompts.sprite).toBe("SPRITE_S")
+
+    pipeline.poseMode.value = "preserve"
+    expect(pipeline.poseChangedSinceExtract.value).toBe(true)
+
+    // 重试入口必须先用新姿态重新提取，再以新 Prompt 生成
+    expect(await pipeline.retrySprite()).toBe(true)
+    const extractCalls = callsTo("/api/hd2d/extract")
+    expect(extractCalls).toHaveLength(2)
+    expect(extractCalls[1].body.pose_mode).toBe("preserve")
+    const spriteGens = callsTo("/api/generate").filter(c => c.body.background === "transparent")
+    expect(spriteGens[spriteGens.length - 1]?.body.prompt).toBe("SPRITE_P")
+    expect(pipeline.poseChangedSinceExtract.value).toBe(false)
+    expect(pipeline.sprite.status).toBe("ready")
+
+    // 姿态快照已收敛：继续重试箱庭不再触发重复提取
+    expect(await pipeline.retryDiorama()).toBe(true)
+    expect(callsTo("/api/hd2d/extract")).toHaveLength(2)
+    const dioramaGens = callsTo("/api/generate").filter(c => c.body.background === "opaque")
+    expect(dioramaGens[dioramaGens.length - 1]?.body.prompt).toBe("DIORAMA_P")
+  })
+
+  it("姿态切换后三视图拒绝复用旧姿态小人资产", async () => {
+    const pipeline = makePipeline()
+    await pipeline.extractPrompts()
+    await pipeline.generateSprite()
+    pipeline.poseMode.value = "preserve"
+
+    expect(await pipeline.generateTurnaround()).toBe(false)
+    expect(pipeline.turnaround.status).toBe("error")
+    expect(pipeline.turnaround.error).toContain("姿态已切换")
+    expect(callsTo("/api/generate").some(c => c.body.prompt === "TURNAROUND P")).toBe(false)
+  })
+
+  it("三视图生图请求携带清洗后单人小人作为参考图锚点", async () => {
+    const pipeline = makePipeline()
+    await pipeline.extractPrompts()
+    await pipeline.generateSprite()
+    await pipeline.generateTurnaround()
+    const turnGen = callsTo("/api/generate").find(c => c.body.prompt === "TURNAROUND P")
+    expect(turnGen?.body.images).toEqual([SPRITE_CLEAN_URL])
+    expect(turnGen?.body.background).toBe("transparent")
+    expect(turnGen?.body.skip_archive).toBe(true)
+  })
+})

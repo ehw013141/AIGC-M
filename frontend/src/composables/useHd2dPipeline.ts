@@ -190,6 +190,8 @@ export function useHd2dPipeline(deps: Hd2dPipelineDeps) {
   const followSourceAspect = ref(true)
   /** 姿态模式（默认自动站立）；preserve 保留原图姿态供 M3 深度遮挡预留 */
   const poseMode = ref<"standing" | "preserve">("standing")
+  /** 最近一次成功提取 Prompt 时所用的 pose_mode 快照；用于检测姿态切换后复用过期 Prompt */
+  const extractedPoseMode = ref<"" | "standing" | "preserve">("")
   /** 箱庭路实际生效画幅（跟随源图映射结果 / 固定 16:9），供 UI 展示 */
   const dioramaAspectRatio = ref("16:9")
 
@@ -223,6 +225,13 @@ export function useHd2dPipeline(deps: Hd2dPipelineDeps) {
       extractStatus.value !== "loading" &&
       diorama.status !== "loading" &&
       sprite.status !== "loading"
+  )
+  /** 已提取过 Prompt 但当前 pose_mode 已偏离提取快照 → 需重新提取，禁止静默复用过期 Prompt */
+  const poseChangedSinceExtract = computed(
+    () =>
+      extractStatus.value === "ready" &&
+      extractedPoseMode.value !== "" &&
+      extractedPoseMode.value !== poseMode.value
   )
 
   const ensureSource = async (signal: AbortSignal): Promise<Hd2dSourcePayload> => {
@@ -268,14 +277,16 @@ export function useHd2dPipeline(deps: Hd2dPipelineDeps) {
     try {
       const source = await ensureSource(controller.signal)
       if (seq !== extractSeq) return false
+      const requestedPose = poseMode.value
       const data = await requestHd2dExtract(
         deps.apiBase,
         source.image_data_url,
         source.sidecar_context || null,
-        { signal: controller.signal, poseMode: poseMode.value }
+        { signal: controller.signal, poseMode: requestedPose }
       )
       if (seq !== extractSeq) return false
       applyExtract(data)
+      extractedPoseMode.value = requestedPose
       extractStatus.value = "ready"
       return true
     } catch (error: any) {
@@ -329,8 +340,27 @@ export function useHd2dPipeline(deps: Hd2dPipelineDeps) {
     else turnaround.error = ""
   }
 
+  /**
+   * 姿态切换后先按当前 pose_mode 重新提取，再走原生成逻辑。
+   * 单路生成 / 重试与一键直跑共用同一守卫，禁止静默复用过期姿态 Prompt。
+   * 成功提取会刷新 extractedPoseMode 快照，不会重复触发。
+   */
+  const ensurePromptsFreshForPose = async (): Promise<"ok" | "aborted" | "failed"> => {
+    if (!poseChangedSinceExtract.value) return "ok"
+    if (await extractPrompts()) return "ok"
+    return extractStatus.value === "error" ? "failed" : "aborted"
+  }
+
   const generateDiorama = async (): Promise<boolean> => {
     if (diorama.status === "loading") return false
+    const poseGuard = await ensurePromptsFreshForPose()
+    if (poseGuard !== "ok") {
+      if (poseGuard === "failed") {
+        diorama.status = "error"
+        diorama.error = extractError.value || "姿态已切换，重新提取 Prompt 失败，请重试"
+      }
+      return false
+    }
     if (!canGenerateDiorama.value) {
       diorama.status = "error"
       diorama.error = extractStatus.value !== "ready" ? "请先提取 Prompt" : "箱庭 Prompt 为空"
@@ -389,6 +419,14 @@ export function useHd2dPipeline(deps: Hd2dPipelineDeps) {
 
   const generateSprite = async (): Promise<boolean> => {
     if (sprite.status === "loading") return false
+    const poseGuard = await ensurePromptsFreshForPose()
+    if (poseGuard !== "ok") {
+      if (poseGuard === "failed") {
+        sprite.status = "error"
+        sprite.error = extractError.value || "姿态已切换，重新提取 Prompt 失败，请重试"
+      }
+      return false
+    }
     if (!canGenerateSprite.value) {
       sprite.status = "error"
       sprite.error = extractStatus.value !== "ready" ? "请先提取 Prompt" : "小人 Prompt 为空"
@@ -454,6 +492,12 @@ export function useHd2dPipeline(deps: Hd2dPipelineDeps) {
 
   const generateTurnaround = async (): Promise<boolean> => {
     if (turnaround.status === "loading") return false
+    if (poseChangedSinceExtract.value) {
+      // 小人路资产仍是旧姿态产物，三视图不得拿过期 sprite 锚点静默出图
+      turnaround.status = "error"
+      turnaround.error = "姿态已切换，请先按新姿态重新生成小人资产，再生成角色三视图"
+      return false
+    }
     if (!sprite.status || sprite.status !== "ready" || !sprite.imageUrl) {
       turnaround.status = "error"
       turnaround.error = "请先完成小人路生成，再生成角色三视图"
@@ -536,9 +580,9 @@ export function useHd2dPipeline(deps: Hd2dPipelineDeps) {
     return generateSprite()
   }
 
-  /** 一键直跑：Prompt 未提取时先 extract；已提取则按当前可编辑文本直接双路 */
+  /** 一键直跑：Prompt 未提取或姿态已切换导致过期时先 extract；已提取则按当前可编辑文本直接双路 */
   const runAll = async (): Promise<boolean> => {
-    if (extractStatus.value !== "ready") {
+    if (extractStatus.value !== "ready" || poseChangedSinceExtract.value) {
       const ok = await extractPrompts()
       if (!ok) return false
     }
@@ -568,6 +612,7 @@ export function useHd2dPipeline(deps: Hd2dPipelineDeps) {
     resetSource()
     extractStatus.value = "idle"
     extractError.value = ""
+    extractedPoseMode.value = ""
     prompts.diorama = ""
     prompts.sprite = ""
     prompts.turnaround = ""
@@ -598,6 +643,7 @@ export function useHd2dPipeline(deps: Hd2dPipelineDeps) {
     sourceReady,
     followSourceAspect,
     poseMode,
+    extractedPoseMode,
     dioramaAspectRatio,
     diorama,
     sprite,
@@ -607,6 +653,7 @@ export function useHd2dPipeline(deps: Hd2dPipelineDeps) {
     canGenerateSprite,
     canGenerateTurnaround,
     canRunAll,
+    poseChangedSinceExtract,
     // 方法
     extractPrompts,
     generateDiorama,

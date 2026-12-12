@@ -35,6 +35,7 @@ const {
   sourceFilename,
   followSourceAspect,
   poseMode,
+  poseChangedSinceExtract,
   dioramaAspectRatio,
   diorama,
   sprite,
@@ -428,6 +429,9 @@ onBeforeUnmount(() => {
           保留原图姿态
         </button>
       </div>
+      <p v-if="poseChangedSinceExtract" class="hd2d-note hd2d-pose-alert" role="status">
+        姿态已切换，将按新姿态重新提取
+      </p>
 
       <div class="hd2d-route-grid">
         <article class="hd2d-route">
@@ -1043,6 +1047,11 @@ onBeforeUnmount(() => {
   font-size: 0.71rem;
   color: var(--text-muted);
   line-height: 1.45;
+}
+
+.hd2d-pose-alert {
+  color: #fbbf24;
+  font-weight: 700;
 }
 
 .hd2d-error {

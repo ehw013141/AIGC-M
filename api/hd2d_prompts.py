@@ -49,6 +49,50 @@ MAX_SIDECAR_CONTEXT_CHARS = 12_000
 _HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
 
+# ------------------------------------------------------------------ 像素精灵风格外壳（代码级不可变）
+#
+# 比例 / 着色 / 线条 / 悬浮禁底座四类锁词统一固化，后端组装最终 sprite_prompt 与
+# turnaround_prompt 时强制拼入（幂等）。词权红线：只追加外壳锁词，绝不删除 / 降级 /
+# 过滤 DeepSeek 提取的发型、穿搭款式、露肤剪裁、配饰与审美描述。
+
+HD2D_SPRITE_STYLE_PREFIX = (
+    "refined 3.2-to-3.5-head heroic-chibi 32-bit JRPG pixel-art sprite proportion "
+    "(slender balanced limbs, expressive clean anime-pixel face, NOT 2-head stubby chibi, "
+    "NOT realistic 7-head photo), high-density crisp 32-bit modern HD-2D pixel art "
+    "(clean dark-tinted colored pixel outlines, vibrant clear modern JRPG palette, "
+    "crisp 3-to-4-tone cel-like pixel shading, sharp clothing pattern readability, "
+    "minimal dithering, flat 2D sprite, strictly NO 3D clay/voxel/chibi-figurine rendering)"
+)
+
+HD2D_SPRITE_STYLE_SUFFIX = (
+    "isolated full-body sprite floating in pure empty alpha transparency, "
+    "strictly NO floor tile, NO isometric square base, NO ground plane, NO pedestal, "
+    "NO drop shadow or cast shadow, pure transparent empty space directly beneath the soles, "
+    "even neutral diffuse lighting"
+)
+
+_SPRITE_STYLE_PREFIX_MARKER = (
+    "3.2-to-3.5-head heroic-chibi 32-bit JRPG pixel-art sprite proportion"
+)
+_SPRITE_STYLE_SUFFIX_MARKER = (
+    "isolated full-body sprite floating in pure empty alpha transparency"
+)
+
+
+def enforce_sprite_style_shell(prompt: str) -> str:
+    """强制为 sprite / turnaround prompt 补齐 32-bit 像素精灵外壳（幂等）。
+
+    即使 DeepSeek 输出遗漏画风词，后端也强兜底补齐同一套前缀 / 后缀；已在描述中
+    出现外壳标记时不重复追加。只做首尾追加，绝不改写 / 删减原描述内容。
+    """
+    text = (prompt or "").strip()
+    if _SPRITE_STYLE_PREFIX_MARKER.lower() not in text.lower():
+        text = f"{HD2D_SPRITE_STYLE_PREFIX}, {text}" if text else HD2D_SPRITE_STYLE_PREFIX
+    if _SPRITE_STYLE_SUFFIX_MARKER.lower() not in text.lower():
+        text = f"{text}, {HD2D_SPRITE_STYLE_SUFFIX}" if text else HD2D_SPRITE_STYLE_SUFFIX
+    return text
+
+
 HD2D_EXTRACT_SYSTEM_PROMPT = """You are an HD-2D diorama & pixel-sprite Prompt Compiler for a game-art pipeline.
 Inspect the uploaded reference photo and return ONE valid JSON object with exactly four keys:
 `diorama_prompt`, `sprite_prompt`, `turnaround_prompt`, `lighting_hint`.
@@ -61,7 +105,7 @@ Inspect the uploaded reference photo and return ONE valid JSON object with exact
 
 ### OUTPUT REQUIREMENTS
 - `diorama_prompt`: A 45-degree high-angle 3D pixel-art diorama of the scene/environment. ABSOLUTE RED LINE: NO humans, NO human silhouettes, NO NPC / living characters anywhere. Keep a flat, empty, walkable landing area in the lower-middle focal plane (the center-bottom must stay flat and unobstructed for the sprite). To match the original scene's mood, explicitly describe static, non-human environment micro-props and life details on BOTH sides and in the mid/far ground, e.g. warm noren curtains, signboards and lantern lightboxes, wooden benches, potted plants, parked bicycles, eaves hanging lanterns, or a small cat in a corner — never people. Strictly forbid tilt-shift blur, strong depth-of-field, heavy vignette, and overexposed bloom.
-- `sprite_prompt`: A 32-bit flat 2D pixel-art full-body chibi character in a slightly top-down 3/4 view, about 2.8 head-to-body proportion. Flat cel shading, crisp pixel clusters, no 3D clay or glossy render. Even neutral diffuse lighting. NO baked-in ground shadow, contact shadow, or cast shadow. Preserve hairstyle, outfit cuts, color blocks and accessories verbatim.
+- `sprite_prompt`: A refined 3.2-to-3.5-head heroic-chibi 32-bit flat 2D pixel-art full-body sprite (slender balanced limbs, expressive clean anime-pixel face, NOT 2-head stubby chibi, NOT realistic 7-head photo) in a slightly top-down 3/4 view. High-density crisp 32-bit modern HD-2D pixel art with clean dark-tinted colored pixel outlines, vibrant clear modern JRPG palette, crisp 3-to-4-tone cel-like pixel shading and minimal dithering; strictly NO 3D clay / voxel / chibi-figurine render. Isolated full-body sprite floating in pure empty alpha transparency: NO floor tile, NO isometric square base, NO ground plane, NO pedestal, NO drop / contact / cast shadow, pure transparent empty space directly beneath the soles; even neutral diffuse lighting. Preserve hairstyle, outfit cuts, color blocks and accessories verbatim.
 - `turnaround_prompt`: A strict orthographic 3-view character turnaround sheet on ONE transparent canvas, arranged horizontally at equal spacing with identical proportions: front view, side view, back view. All three MUST be in a neutral upright standing posture with arms naturally relaxed at sides, ignoring any seated, leaning, crouching or twisted / looking-back pose from the source photo. Angles are locked: front view = strict 0-degree straight front view; side view = strict 90-degree pure side profile view facing left with a full flat profile silhouette (nose and toes pointing strictly horizontally to the left, NOT a 3/4 angle, head NOT turned toward camera); back view = strict 180-degree straight back view. Same hairstyle, same outfit, same color blocks, same proportions. All three share the SAME foot baseline. Even neutral light, no shadow.
 - `lighting_hint`: {"light_angle_deg": 0-360, "ambient_hex": "#RRGGBB", "rim_hex": "#RRGGBB", "shadow_opacity": 0.1-0.8}. Choose values that match the reference lighting direction and color temperature.
 
@@ -88,7 +132,9 @@ POSE_STANDING_DIRECTIVE = (
     'POSE_MODE = "standing" (default): Regardless of whether the reference subject is '
     "seated, leaning, crouching, twisting or looking back over the shoulder, render the "
     "character in `sprite_prompt` in a natural upright RPG idle standing pose with both "
-    "feet planted flat on the ground. Keep small hand-held props (folding fan, umbrella, "
+    "feet aligned at the same level, floating cleanly in empty transparent background, "
+    "discarding chairs/tables/furniture (no pedestal, no isometric base). Keep small "
+    "hand-held props (folding fan, umbrella, "
     "teacup, lantern, etc.). Strip weight-bearing furniture such as chairs, stools and "
     "tables — do not render them. If the lower body or shoes are occluded, complete "
     "reasonable shoes / socks that match the visible outfit style and color palette — "
@@ -318,8 +364,8 @@ async def extract_hd2d_prompts(
         "status": "success",
         "model": vision_model,
         "diorama_prompt": validated.diorama_prompt,
-        "sprite_prompt": validated.sprite_prompt,
-        "turnaround_prompt": validated.turnaround_prompt,
+        "sprite_prompt": enforce_sprite_style_shell(validated.sprite_prompt),
+        "turnaround_prompt": enforce_sprite_style_shell(validated.turnaround_prompt),
         "lighting_hint": validated.lighting_hint.model_dump(),
         "usage": raw_json.get("usage"),
     }

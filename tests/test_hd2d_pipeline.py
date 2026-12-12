@@ -176,7 +176,73 @@ def test_clean_single_binary_alpha_scale_and_palette(tmp_env):
         assert HEX_RE.match(hex_color)
 
 
-# ------------------------------------------------------------------ clean-sprite：三视图
+def test_decontaminate_alpha_clears_faint_foot_halo_preserves_solid():
+    """脚底防硬化（只按 Alpha）：alpha=40 灰晕彻底清零，紧邻 alpha=255 白足袋 100% 保留。"""
+    from api.hd2d_pipeline import HD2D_FAINT_ALPHA_MAX, _decontaminate_alpha
+
+    # 常量语义清晰：低于该值的极低 Alpha 像素在扩散回填前被剥离
+    assert 0 < HD2D_FAINT_ALPHA_MAX < 180
+
+    img = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
+    px = img.load()
+    # 实心纯白足袋 6x4（alpha=255）
+    for y in range(16, 20):
+        for x in range(9, 15):
+            px[x, y] = (255, 255, 255, 255)
+    # 紧邻脚底一圈半透明灰晕（alpha=40, RGB=(240,240,240)）
+    for y in range(20, 24):
+        for x in range(6, 18):
+            px[x, y] = (240, 240, 240, 40)
+
+    out = _decontaminate_alpha(img, alpha_threshold=180, erode_px=0)
+    arr = np.array(out)
+
+    # 半透明灰晕被彻底清零，不硬化成实心脚底
+    halo = arr[20:24, 6:18]
+    assert (halo[..., 3] == 0).all()
+    # 紧邻的实心白足袋像素完整保留：alpha=255 且 RGB 仍为纯白
+    foot = arr[16:20, 9:15]
+    assert (foot[..., 3] == 255).all()
+    assert (foot[..., :3] == 255).all()
+
+
+def test_clean_sprite_image_does_not_harden_faint_foot_halo(tmp_env):
+    """端到端：脚底半透明灰晕不硬化——清洗后不透明内容不会向下蔓延覆盖灰晕区。"""
+    img = Image.new("RGBA", (60, 100), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    # 上身实心色块（占用上部约 60% 高度）
+    for i, color in enumerate([(200, 48, 48, 255), (40, 160, 80, 255), (50, 80, 200, 255)]):
+        draw.rectangle([20, 8 + i * 20, 40, 26 + i * 20], fill=color)
+    # 脚底实心白足袋
+    draw.rectangle([22, 64, 38, 72], fill=(255, 255, 255, 255))
+    # 脚底半透明灰晕（alpha=40），位于足袋下方、占底部约 25% 高度
+    draw.rectangle([14, 74, 46, 98], fill=(240, 240, 240, 40))
+
+    response = tmp_env["client"].post(
+        "/api/hd2d/clean-sprite",
+        json={
+            "image_data_url": _png_data_url(img),
+            "mode": "single",
+            "logical_height": LOGICAL_HEIGHT,
+            "upscale_factor": SINGLE_FACTOR,
+        },
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    cleaned = _decode_data_url(body["image_url"])
+    alpha = np.array(cleaned.getchannel("A"))
+    assert set(np.unique(alpha).tolist()) <= {0, 255}
+
+    # 不透明内容包围盒高度应明显小于整幅，证明底部灰晕区被清零而非被硬化填充
+    rows = np.flatnonzero((alpha > 0).any(axis=1))
+    assert rows.size > 0
+    opaque_span = int(rows[-1]) - int(rows[0]) + 1
+    assert opaque_span < int(cleaned.height * 0.85)
+
+    # 整幅底部 15% 区域应完全透明（灰晕未硬化成实心脚底）
+    bottom_band = alpha[int(cleaned.height * 0.85) :, :]
+    assert (bottom_band == 0).all()
+
 
 
 def test_clean_turnaround_auto_split_and_sheets(tmp_env):
@@ -350,10 +416,10 @@ def test_hd2d_extract_success_mock_deepseek(tmp_env, monkeypatch):
     assert body["status"] == "success"
 
     payload = _extract_payload()
-    # 原样透传：Prompt 不做任何改写
+    # 箱庭原样透传；小人 / 三视图在原描述基础上强兜底追加 32-bit 像素精灵外壳（不删减内容）
     assert body["diorama_prompt"] == payload["diorama_prompt"]
-    assert body["sprite_prompt"] == payload["sprite_prompt"]
-    assert body["turnaround_prompt"] == payload["turnaround_prompt"]
+    assert payload["sprite_prompt"] in body["sprite_prompt"]
+    assert payload["turnaround_prompt"] in body["turnaround_prompt"]
     assert body["lighting_hint"]["ambient_hex"] == "#B8C4D6"
     assert body["lighting_hint"]["rim_hex"] == "#FFF2C9"
     assert body["lighting_hint"]["shadow_opacity"] == 0.35
@@ -382,6 +448,9 @@ def test_hd2d_extract_pose_mode_defaults_standing(tmp_env, monkeypatch):
     assert 'POSE_MODE = "standing"' in system_prompt
     assert "natural upright RPG idle standing pose" in system_prompt
     assert "Strip weight-bearing furniture" in system_prompt
+    # standing 去地面化：不再要求踩在地面上，改为同脚底高度悬浮于透明背景
+    assert "planted flat on the ground" not in system_prompt
+    assert "feet aligned at the same level" in system_prompt
     for keyword in ("hairstyle", "outfit", "accessories"):
         assert keyword in system_prompt
 
@@ -424,6 +493,57 @@ def test_hd2d_system_prompt_turnaround_strict_orthographic():
     assert "NOT a 3/4 angle" in prompt
     assert "head NOT turned toward camera" in prompt
     assert "strict 180-degree straight back view" in prompt
+
+
+def test_hd2d_sprite_shell_enforced_when_extractor_omits_style(tmp_env, monkeypatch):
+    """DeepSeek 漏画风词时后端外壳强兜底：sprite / turnaround 必含 32-bit 比例锁与禁底座后缀。"""
+    from api.hd2d_prompts import (
+        HD2D_EXTRACT_SYSTEM_PROMPT,
+        HD2D_SPRITE_STYLE_PREFIX,
+        HD2D_SPRITE_STYLE_SUFFIX,
+    )
+
+    # 故意不含任何 32-bit / 比例 / 悬浮锁词，模拟 DeepSeek 输出遗漏画风词
+    payload = {
+        "diorama_prompt": "A quiet shrine path diorama, empty landing area, no people.",
+        "sprite_prompt": "black bob hair, red knit sweater, pleated skirt, white sneakers",
+        "turnaround_prompt": "front, side, back views of the same character",
+        "lighting_hint": {
+            "light_angle_deg": 300,
+            "ambient_hex": "#B8C4D6",
+            "rim_hex": "#FFF2C9",
+            "shadow_opacity": 0.35,
+        },
+    }
+    fake = FakeChatClient(content=json.dumps(payload, ensure_ascii=False))
+    monkeypatch.setattr(api_index, "http_client", fake)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-key-not-real")
+
+    response = tmp_env["client"].post(
+        "/api/hd2d/extract", json={"image_data_url": _png_data_url(_single_figure())}
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+
+    for key, original in (
+        ("sprite_prompt", payload["sprite_prompt"]),
+        ("turnaround_prompt", payload["turnaround_prompt"]),
+    ):
+        prompt = body[key]
+        # 外壳锁词被强兜底补齐
+        assert HD2D_SPRITE_STYLE_PREFIX in prompt
+        assert HD2D_SPRITE_STYLE_SUFFIX in prompt
+        # 比例锁（3.2-3.5 头身 32-bit）、禁地砖 / 禁阴影悬浮词
+        assert "3.2-to-3.5-head" in prompt
+        assert "32-bit JRPG pixel-art" in prompt
+        assert "NO floor tile" in prompt
+        assert "NO isometric square base" in prompt
+        assert "NO drop shadow" in prompt
+        # 词权红线：原描述被完整保留（只追加、不删减）
+        assert original in prompt
+
+    # 三视图系统提示仍保留 strict 90° 纯正侧视锁死（外壳叠加不破坏正交约束）
+    assert "strict 90-degree pure side profile view" in HD2D_EXTRACT_SYSTEM_PROMPT
 
 
 def test_hd2d_extract_bad_json_returns_422(tmp_env, monkeypatch):
