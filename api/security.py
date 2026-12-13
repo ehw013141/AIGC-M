@@ -28,8 +28,6 @@ PROTECTED_WRITE_PREFIXES: Tuple[str, ...] = (
     "/api/vault",
     "/api/faces",
     "/api/contrast-b",
-    # 观察者片场：世界观注册表写盘端点（GET 浏览免密）
-    "/api/observer",
     # HD-2D 成片写盘端点：仅口令锁，无 BYOK 旁路
     "/api/hd2d/save-composite",
 )

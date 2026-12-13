@@ -125,7 +125,7 @@ def _save_manifest(pack_id: str, manifest: Dict[str, Any]) -> None:
 def _pack_payload(pack: Dict[str, Any]) -> Dict[str, Any]:
     pack_id = pack["id"]
     manifest = pack["manifest"]
-    return {
+    payload = {
         "manifest": manifest,
         "sets": pack["sets"],
         "wardrobe": pack["wardrobe"],
@@ -133,6 +133,10 @@ def _pack_payload(pack: Dict[str, Any]) -> Dict[str, Any]:
         "stats": storage.pack_stats(pack),
         "cover_url": storage.cover_url(pack_id, manifest),
     }
+    # 仅当包内存在 poses.json（load_pack 已解析）时才追加键；旧 9 包无此文件，响应键集不变
+    if pack.get("poses") is not None:
+        payload["poses"] = pack["poses"]
+    return payload
 
 
 def _slot_error(exc: Exception) -> HTTPException:

@@ -307,6 +307,15 @@ def load_pack(pack_id: Any) -> Dict[str, Any]:
     manifest = payload.get("manifest")
     if not isinstance(manifest, dict) or manifest.get("id") != pid:
         raise PackDataError(f"{pid}: manifest.id 缺失或不符")
+    # 可选 poses.json：存在则解析注入，不存在则置 None；解析失败视为包损坏（不静默吞错）
+    poses_path = os.path.join(directory, "poses.json")
+    if os.path.isfile(poses_path):
+        try:
+            payload["poses"] = read_json(poses_path)
+        except Exception as exc:
+            raise PackDataError(f"{pid}: poses.json 解析失败: {exc}") from exc
+    else:
+        payload["poses"] = None
     return payload
 
 
