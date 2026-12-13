@@ -40,11 +40,6 @@ except ImportError:  # pragma: no cover - 兼容 `python api/index.py` 直接运
         image_story_tone_options,
     )
 
-try:
-    from PIL import Image
-except ImportError:  # pragma: no cover - 缺少 Pillow 时封面接口返回 501
-    Image = None
-
 router = APIRouter(prefix="/api")
 
 MAX_ITEM_LABEL = 40

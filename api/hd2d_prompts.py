@@ -5,19 +5,17 @@
 - 强制 JSON 结构化输出，Pydantic 二次校验 + 安全默认值兜底；
 - 明确要求完整保留原图人物发型 / 穿搭款式 / 色块 / 配饰 / 审美属性，
   禁止任何静默降级、保守化改写或自我审查；
-- 复用 deepseek_prior 的异步 httpx 调用惯例、超时控制与凭据解析。
+- 复用 deepseek_client 的异步调用惯例、超时控制与凭据解析。
 """
 
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 import os
 import re
 from typing import Any, Dict, Literal, Optional
 
-import requests
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
 try:
@@ -26,18 +24,20 @@ except ImportError:  # pragma: no cover - 运行环境已安装 httpx
     httpx = None
 
 try:
-    from .deepseek_prior import (
+    from .deepseek_client import (
         DEFAULT_DEEPSEEK_VISION_MODEL,
         _extract_json_object,
         _get_deepseek_credentials,
         _validate_image_data_url,
+        post_deepseek_chat,
     )
 except ImportError:  # pragma: no cover - 兼容以脚本方式导入
-    from deepseek_prior import (  # type: ignore
+    from deepseek_client import (  # type: ignore
         DEFAULT_DEEPSEEK_VISION_MODEL,
         _extract_json_object,
         _get_deepseek_credentials,
         _validate_image_data_url,
+        post_deepseek_chat,
     )
 
 logger = logging.getLogger("aigc-m.hd2d_prompts")
@@ -301,31 +301,14 @@ async def extract_hd2d_prompts(
     }
 
     try:
-        if http_client is not None:
-            resp = await http_client.post(
-                target_url,
-                json=request_body,
-                headers=headers,
-                timeout=DEEPSEEK_TIMEOUT_SECONDS,
-            )
-        elif httpx is not None:
-            async with httpx.AsyncClient(
-                timeout=httpx.Timeout(
-                    DEEPSEEK_TIMEOUT_SECONDS,
-                    connect=DEEPSEEK_CONNECT_TIMEOUT_SECONDS,
-                )
-            ) as client:
-                resp = await client.post(
-                    target_url, json=request_body, headers=headers
-                )
-        else:  # pragma: no cover - httpx 已在 requirements 中
-            resp = await asyncio.to_thread(
-                requests.post,
-                target_url,
-                json=request_body,
-                headers=headers,
-                timeout=DEEPSEEK_TIMEOUT_SECONDS,
-            )
+        resp = await post_deepseek_chat(
+            target_url,
+            request_body,
+            headers,
+            http_client=http_client,
+            timeout=DEEPSEEK_TIMEOUT_SECONDS,
+            connect_timeout=DEEPSEEK_CONNECT_TIMEOUT_SECONDS,
+        )
     except Exception as exc:  # noqa: BLE001
         timeout_types: tuple = (TimeoutError,)
         if httpx is not None:

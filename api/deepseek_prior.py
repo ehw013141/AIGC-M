@@ -1,23 +1,29 @@
-import asyncio
 import json
 import logging
 import os
 import re
 from typing import Any, Dict, List, Literal, Optional, Tuple
 
-import requests
 from pydantic import BaseModel, Field
 
 try:
-    import httpx
-except ImportError:
-    httpx = None
+    from .deepseek_client import (
+        DEFAULT_DEEPSEEK_VISION_MODEL,
+        _extract_json_object,
+        _get_deepseek_credentials,
+        _validate_image_data_url,
+        post_deepseek_chat,
+    )
+except ImportError:  # pragma: no cover - 兼容以脚本方式导入
+    from deepseek_client import (  # type: ignore
+        DEFAULT_DEEPSEEK_VISION_MODEL,
+        _extract_json_object,
+        _get_deepseek_credentials,
+        _validate_image_data_url,
+        post_deepseek_chat,
+    )
 
 logger = logging.getLogger("aigc-m.deepseek_prior")
-
-DEFAULT_DEEPSEEK_BASE_URL = "https://api.deepseek.com"
-DEFAULT_DEEPSEEK_MODEL = "deepseek-chat"
-DEFAULT_DEEPSEEK_VISION_MODEL = "deepseek-flash"
 
 VisibilityStatus = Literal["visible", "partial", "occluded", "off_frame", "none"]
 SupportMode = Literal["default", "structured_lift", "unstructured_drape"]
@@ -152,44 +158,6 @@ AI_SLOP_STRIP_PATTERNS = [
     (r"\bstunning\b", ""),
     (r"\bgorgeous\b", ""),
 ]
-
-
-def _normalize_deepseek_url(raw_url: str) -> str:
-    u = (raw_url or DEFAULT_DEEPSEEK_BASE_URL).strip().rstrip("/")
-    for suffix in ("/v1/chat/completions", "/chat/completions", "/v1"):
-        if u.endswith(suffix):
-            u = u[: -len(suffix)].rstrip("/")
-    return f"{u or DEFAULT_DEEPSEEK_BASE_URL}/chat/completions"
-
-
-def _get_deepseek_credentials() -> Tuple[str, Optional[str], str]:
-    base_url = os.getenv("DEEPSEEK_BASE_URL") or DEFAULT_DEEPSEEK_BASE_URL
-    api_key = os.getenv("DEEPSEEK_API_KEY")
-    model = (os.getenv("DEEPSEEK_MODEL") or DEFAULT_DEEPSEEK_MODEL).strip()
-    return (
-        _normalize_deepseek_url(base_url),
-        api_key.strip() if api_key else None,
-        model,
-    )
-
-
-def _extract_json_object(raw_text: str) -> Dict[str, Any]:
-    text = (raw_text or "").strip()
-    if text.startswith("```"):
-        text = re.sub(r"^```(?:json)?\s*", "", text, flags=re.IGNORECASE)
-        text = re.sub(r"\s*```$", "", text)
-    try:
-        parsed = json.loads(text)
-        if isinstance(parsed, dict):
-            return parsed
-    except Exception:
-        pass
-    match = re.search(r"\{[\s\S]*\}", text)
-    if match:
-        parsed = json.loads(match.group(0))
-        if isinstance(parsed, dict):
-            return parsed
-    raise ValueError("DeepSeek response did not contain a valid JSON object")
 
 
 def _clean_ai_slop(text: str) -> str:
@@ -383,15 +351,14 @@ async def arbitrate_wardrobe_prior(
     }
 
     try:
-        if http_client is not None:
-            resp = await http_client.post(target_url, json=request_body, headers=headers, timeout=45.0)
-        elif httpx is not None:
-            async with httpx.AsyncClient(timeout=httpx.Timeout(45.0, connect=15.0)) as client:
-                resp = await client.post(target_url, json=request_body, headers=headers)
-        else:
-            resp = await asyncio.to_thread(
-                requests.post, target_url, json=request_body, headers=headers, timeout=45
-            )
+        resp = await post_deepseek_chat(
+            target_url,
+            request_body,
+            headers,
+            http_client=http_client,
+            timeout=45.0,
+            connect_timeout=15.0,
+        )
 
         if resp.status_code != 200:
             return {
@@ -527,15 +494,14 @@ async def deconstruct_wardrobe_item(
     }
 
     try:
-        if http_client is not None:
-            resp = await http_client.post(target_url, json=request_body, headers=headers, timeout=30.0)
-        elif httpx is not None:
-            async with httpx.AsyncClient(timeout=httpx.Timeout(30.0, connect=12.0)) as client:
-                resp = await client.post(target_url, json=request_body, headers=headers)
-        else:
-            resp = await asyncio.to_thread(
-                requests.post, target_url, json=request_body, headers=headers, timeout=30
-            )
+        resp = await post_deepseek_chat(
+            target_url,
+            request_body,
+            headers,
+            http_client=http_client,
+            timeout=30.0,
+            connect_timeout=12.0,
+        )
 
         if resp.status_code != 200:
             return {
@@ -586,7 +552,6 @@ async def deconstruct_wardrobe_item(
         return {"status": "error", "message": f"单品解构异常：{exc}"}
 
 # ==================== 切入点 B2：看图拆衣（DeepSeek-V4.1-Flash 视觉批量解构） ====================
-DEFAULT_DEEPSEEK_VISION_MODEL = "deepseek-flash"
 
 VisionTargetSlot = Literal[
     "all", "inner_top", "outerwear", "bottom", "hosiery", "footwear", "accessories"
@@ -629,19 +594,6 @@ Return ONLY a valid JSON object:
     }
   ]
 }"""
-
-
-def _validate_image_data_url(data_url: str) -> Optional[str]:
-    cleaned = re.sub(r"\s+", "", (data_url or "").strip())
-    if len(cleaned) > 15_000_000:
-        return None
-    if not re.match(
-        r"^data:image/(?:jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$",
-        cleaned,
-        flags=re.IGNORECASE,
-    ):
-        return None
-    return cleaned
 
 
 async def deconstruct_wardrobe_image(
@@ -701,19 +653,14 @@ async def deconstruct_wardrobe_image(
     }
 
     try:
-        if http_client is not None:
-            resp = await http_client.post(
-                target_url, json=request_body, headers=headers, timeout=45.0
-            )
-        elif httpx is not None:
-            async with httpx.AsyncClient(
-                timeout=httpx.Timeout(45.0, connect=15.0)
-            ) as client:
-                resp = await client.post(target_url, json=request_body, headers=headers)
-        else:
-            resp = await asyncio.to_thread(
-                requests.post, target_url, json=request_body, headers=headers, timeout=45
-            )
+        resp = await post_deepseek_chat(
+            target_url,
+            request_body,
+            headers,
+            http_client=http_client,
+            timeout=45.0,
+            connect_timeout=15.0,
+        )
 
         if resp.status_code != 200:
             return {
@@ -897,15 +844,14 @@ async def deconstruct_scene_asset(
     }
 
     try:
-        if http_client is not None:
-            resp = await http_client.post(target_url, json=request_body, headers=headers, timeout=45.0)
-        elif httpx is not None:
-            async with httpx.AsyncClient(timeout=httpx.Timeout(45.0, connect=15.0)) as client:
-                resp = await client.post(target_url, json=request_body, headers=headers)
-        else:
-            resp = await asyncio.to_thread(
-                requests.post, target_url, json=request_body, headers=headers, timeout=45
-            )
+        resp = await post_deepseek_chat(
+            target_url,
+            request_body,
+            headers,
+            http_client=http_client,
+            timeout=45.0,
+            connect_timeout=15.0,
+        )
 
         if resp.status_code != 200:
             return {
@@ -1312,15 +1258,14 @@ async def compile_contrast_b_prompt(
     }
 
     try:
-        if http_client is not None:
-            resp = await http_client.post(target_url, json=request_body, headers=headers, timeout=45.0)
-        elif httpx is not None:
-            async with httpx.AsyncClient(timeout=httpx.Timeout(45.0, connect=15.0)) as client:
-                resp = await client.post(target_url, json=request_body, headers=headers)
-        else:
-            resp = await asyncio.to_thread(
-                requests.post, target_url, json=request_body, headers=headers, timeout=45
-            )
+        resp = await post_deepseek_chat(
+            target_url,
+            request_body,
+            headers,
+            http_client=http_client,
+            timeout=45.0,
+            connect_timeout=15.0,
+        )
 
         if resp.status_code != 200:
             return {
@@ -1539,15 +1484,14 @@ async def generate_image_story(
     }
 
     try:
-        if http_client is not None:
-            resp = await http_client.post(target_url, json=request_body, headers=headers, timeout=60.0)
-        elif httpx is not None:
-            async with httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=15.0)) as client:
-                resp = await client.post(target_url, json=request_body, headers=headers)
-        else:
-            resp = await asyncio.to_thread(
-                requests.post, target_url, json=request_body, headers=headers, timeout=60
-            )
+        resp = await post_deepseek_chat(
+            target_url,
+            request_body,
+            headers,
+            http_client=http_client,
+            timeout=60.0,
+            connect_timeout=15.0,
+        )
 
         if resp.status_code != 200:
             return {
