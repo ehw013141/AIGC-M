@@ -4,6 +4,7 @@ import {
   CAPTURE_MODE_OPTIONS,
   CAMERA_DIRECTION_OPTIONS,
   CAMERA_HEIGHT_OPTIONS,
+  CINEMA_OPTICS_OPTIONS,
   EXPRESSION_OPTIONS,
   IMAGE_SIZE_OPTIONS,
   REALISM_MODE_OPTIONS,
@@ -42,7 +43,13 @@ const props = defineProps<{
     makeup: string
     expression: string
     unlock_hairstyle: boolean
+    /** 片场实拍光学档位（cinema_set 专用） */
+    cinema_optics?: string
+    /** 必杀机位（cinema_set 专用）：none / cut_in / wide_hero */
+    hero_shot?: string
   }
+  /** 渲染档位：cinema_set 时切到片场实拍控件分支；缺省写真不变 */
+  renderProfile?: string
   /** 人设库浮层开关 */
   faceVaultOpen?: boolean
   /** 脸模人设列表（App.vue 集中托管） */
@@ -54,7 +61,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: "update:openDropdownKey", key: string | null): void
-  (e: "update-field", key: "realism_mode" | "capture_mode" | "unlock_hairstyle", value: any): void
+  (e: "update-field", key: "realism_mode" | "capture_mode" | "unlock_hairstyle" | "cinema_optics" | "hero_shot", value: any): void
+  (e: "apply-hero-shot", hero: "cut_in" | "wide_hero"): void
   (e: "select-option", slotKey: string, value: string): void
   (e: "reset-regular"): void
   (e: "add-ref-image", dataUrl: string): void
@@ -220,6 +228,14 @@ const cupSizeTitle = computed(() =>
   findLabel(props.globalConfig?.cup_sizes, props.values.cup_size)
 )
 
+const isCinemaProfile = computed(() => props.renderProfile === "cinema_set")
+
+const cinemaOpticsLabel = computed(
+  () =>
+    CINEMA_OPTICS_OPTIONS.find(o => o.value === props.values.cinema_optics)?.label ||
+    CINEMA_OPTICS_OPTIONS[0].label
+)
+
 // ==================== 参考垫图上传 ====================
 const fileInput = ref<HTMLInputElement | null>(null)
 const triggerUpload = () => fileInput.value?.click()
@@ -243,17 +259,27 @@ const handleFileChange = (e: Event) => {
 
 <template>
   <aside class="left-pane" @scroll.passive="handleLeftPaneScroll">
-    <!-- 01 写实档位 -->
+    <!-- 01 写实档位 / 片场实拍光学档位 -->
     <section class="card">
       <div class="card-hd" style="margin-bottom: 8px">
         <span class="step-badge">01</span>
-        <span class="card-title">写实档位</span>
+        <span class="card-title">{{ isCinemaProfile ? "片场实拍光学档位" : "写实档位" }}</span>
         <span class="card-hint">{{
-          REALISM_MODE_OPTIONS.find(r => r.value === values.realism_mode)?.label || "原相机生活照"
+          isCinemaProfile
+            ? cinemaOpticsLabel
+            : (REALISM_MODE_OPTIONS.find(r => r.value === values.realism_mode)?.label || "原相机生活照")
         }}</span>
       </div>
 
-      <div class="style-pills" style="margin-bottom: 0">
+      <div v-if="isCinemaProfile" class="style-pills" style="margin-bottom: 0">
+        <button v-for="opt in CINEMA_OPTICS_OPTIONS" :key="opt.value" type="button"
+          :class="['style-pill', { active: (values.cinema_optics || 'epic_35mm') === opt.value }]"
+          :title="opt.title" @click="emit('update-field', 'cinema_optics', opt.value)">
+          {{ opt.label }}
+        </button>
+      </div>
+
+      <div v-else class="style-pills" style="margin-bottom: 0">
         <button v-for="rm in REALISM_MODE_OPTIONS" :key="rm.value" type="button"
           :class="['style-pill', { active: values.realism_mode === rm.value }]" :title="rm.title"
           @click="emit('update-field', 'realism_mode', rm.value)">
@@ -269,7 +295,19 @@ const handleFileChange = (e: Event) => {
         <span class="card-title">拍摄与光学参数</span>
         <span class="card-hint">画幅·构图·光影·设备</span>
       </div>
-      <div class="capture-mode-pills">
+      <div v-if="isCinemaProfile" class="capture-mode-pills" style="grid-template-columns: repeat(2, 1fr)">
+        <button type="button" :class="['capture-pill', { active: values.hero_shot === 'cut_in' }]"
+          title="宿命特写 Cut-In：贴近面部与胸甲的高张力电影特写（自动对齐「特写」景别）"
+          @click="emit('apply-hero-shot', 'cut_in')">
+          宿命特写 Cut-In
+        </button>
+        <button type="button" :class="['capture-pill', { active: values.hero_shot === 'wide_hero' }]"
+          title="24mm 广角强透视：超广角场景压场 + 人物全身定装（自动对齐「全身照」景别）"
+          @click="emit('apply-hero-shot', 'wide_hero')">
+          24mm 广角强透视
+        </button>
+      </div>
+      <div v-else class="capture-mode-pills">
         <button v-for="cm in CAPTURE_MODE_OPTIONS" :key="cm.value" type="button"
           :class="['capture-pill', { active: values.capture_mode === cm.value }]" :title="cm.title"
           @click="emit('update-field', 'capture_mode', cm.value)">
@@ -357,7 +395,7 @@ const handleFileChange = (e: Event) => {
             @select="(v: string) => emit('select-option', 'lighting', v)" />
         </div>
 
-        <div class="field-item" style="margin-top: 0" v-if="currentSlots.camera">
+        <div class="field-item" style="margin-top: 0" v-if="currentSlots.camera && !isCinemaProfile">
           <label class="field-label">{{ currentSlots.camera.label }}</label>
           <StudioDropdown :model-value="values.camera" :options="currentSlots.camera.options || []"
             :open="openDropdownKey === 'camera'" :placement="placement"
@@ -365,6 +403,8 @@ const handleFileChange = (e: Event) => {
             :clearable="true" clear-label="-- 默认/不指定 --" @toggle="handleToggle('camera', $event)"
             @select="(v: string) => emit('select-option', 'camera', v)" />
         </div>
+        <!-- 片场实拍：隐藏手机设备下拉，用不可见占位守住右格宽度，避免光影格跳动 -->
+        <div class="field-item" style="margin-top: 0; visibility: hidden" v-else-if="isCinemaProfile" aria-hidden="true"></div>
       </div>
     </section>
 

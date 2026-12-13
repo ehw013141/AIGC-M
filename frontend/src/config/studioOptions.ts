@@ -55,6 +55,29 @@ export const CAPTURE_MODE_OPTIONS: Array<{
   },
 ]
 
+// 片场实拍（cinema_set）光学档位：仅 render_profile === "cinema_set" 的包使用
+export const CINEMA_OPTICS_OPTIONS: Array<{
+  value: "epic_35mm" | "anamorphic_blockbuster" | "gritty_location"
+  label: string
+  title: string
+}> = [
+  {
+    value: "epic_35mm",
+    label: "35mm 大片胶片",
+    title: "默认主推：35mm 电影胶片质感，厚实颗粒与高动态范围，史诗片场常规镜头语感",
+  },
+  {
+    value: "anamorphic_blockbuster",
+    label: "变形宽银幕",
+    title: "2.39:1 变形宽银幕特性：水平蓝色拉丝光晕、椭圆焦外与强烈横向电影感",
+  },
+  {
+    value: "gritty_location",
+    label: "粗粝实景",
+    title: "实景粗粝质感：自然光硬反差、微尘与湿气颗粒，去精修感的纪录片式现场光",
+  },
+]
+
 // 右栏：三大视觉排列组合库切换 ('clothing' | 'pose' | 'scene')
 export const VisualSlotKeys = ["clothing", "pose", "scene"] as const
 export type VisualSlotKey = (typeof VisualSlotKeys)[number]

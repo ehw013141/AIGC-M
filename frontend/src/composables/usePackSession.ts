@@ -15,6 +15,7 @@ import { computed, reactive, ref } from "vue"
 import type {
   PackManifest,
   PackPayload,
+  PackPosesDoc,
   PackScene,
   PackScenesDoc,
   PackSet,
@@ -113,6 +114,8 @@ export function usePackSession(options: PackSessionOptions = {}) {
   const setsData = ref<PackSetsDoc | null>(null)
   const wardrobeData = ref<PackWardrobeDoc | null>(null)
   const scenesData = ref<PackScenesDoc | null>(null)
+  /** 片场姿态文档（仅 cinema_set 等带 poses.json 的包返回；旧包保持 null） */
+  const posesData = ref<PackPosesDoc | null>(null)
   const stats = ref<PackStats | null>(null)
 
   // -------------------- 包内选择态 --------------------
@@ -217,6 +220,7 @@ export function usePackSession(options: PackSessionOptions = {}) {
     setsData.value = null
     wardrobeData.value = null
     scenesData.value = null
+    posesData.value = null
     stats.value = null
     wardrobe_mode.value = "set"
     selectedSetId.value = ""
@@ -251,6 +255,8 @@ export function usePackSession(options: PackSessionOptions = {}) {
     setsData.value = payload.sets
     wardrobeData.value = payload.wardrobe
     scenesData.value = payload.scenes
+    // 旧包 payload 无 poses 键 → null，cinema 包装载真实姿态文档
+    posesData.value = payload.poses ?? null
     stats.value = payload.stats ?? null
 
     const defaultSetId = String(payload.manifest?.default_set_id || "")
@@ -370,6 +376,7 @@ export function usePackSession(options: PackSessionOptions = {}) {
     setsData,
     wardrobeData,
     scenesData,
+    posesData,
     stats,
     // 选择态
     wardrobe_mode,

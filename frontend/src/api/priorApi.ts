@@ -49,6 +49,8 @@ export function createPriorApi(apiBase: string) {
       body: {
         ...payload,
         mode: payload.mode || (payload.image_data_url ? "image" : "text"),
+        // 场景图像来源透传（text 模式为 undefined，JSON 序列化时自动省略；后端默认 photo）
+        source_type: payload.source_type,
       },
       timeoutMs: options?.timeoutMs ?? DECONSTRUCT_TIMEOUT_MS,
     })

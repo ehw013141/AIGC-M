@@ -20,6 +20,8 @@ export interface PackManifest {
   enabled?: boolean
   order?: number
   cover?: string | null
+  /** 渲染档位标记：如 "cinema_set" 表示该包走片场编译支路，缺省/其它值回落写真引擎 */
+  render_profile?: string
   default_set_id?: string | null
   tags?: string[]
   updated_at?: string
@@ -71,7 +73,7 @@ export interface PackSet {
 
 export interface PackSetsDoc {
   schema_version?: string
-  groups: Array<{ id: string; label: string; category?: string }>
+  groups: Array<{ id: string; label: string; category?: string; franchise_id?: string | null }>
   sets: PackSet[]
 }
 
@@ -105,8 +107,33 @@ export interface PackScene {
 
 export interface PackScenesDoc {
   schema_version?: string
-  groups: Array<{ id: string; label: string; category?: string }>
+  groups: Array<{ id: string; label: string; category?: string; franchise_id?: string | null }>
   scenes: PackScene[]
+}
+
+/* ---------------------- 片场姿态（poses.json 可选扩展） ---------------------- */
+
+/** poses.json 分组元数据（组内不自带 poses 数组，姿态按 group_id 归组） */
+export interface PackPoseGroup {
+  id: string
+  label?: string
+  category?: string
+  franchise_id?: string | null
+}
+
+/** poses.json 单条姿态（扁平列表，franchise_id 只挂在 group 上） */
+export interface PackPose {
+  id?: string
+  label: string
+  value: string
+  group_id?: string
+}
+
+/** poses.json 顶层结构（镜像 api/data/packs/{pack}/poses.json） */
+export interface PackPosesDoc {
+  schema_version?: string
+  groups: PackPoseGroup[]
+  poses: PackPose[]
 }
 
 export interface PackPayload {
@@ -114,6 +141,8 @@ export interface PackPayload {
   sets: PackSetsDoc
   wardrobe: PackWardrobeDoc
   scenes: PackScenesDoc
+  /** 仅当包内存在 poses.json 时由后端返回（旧 9 包无此键） */
+  poses?: PackPosesDoc | null
   stats: PackStats
   cover_url: string | null
 }
@@ -383,6 +412,8 @@ export interface DeconstructScenePayload {
   description_zh?: string
   extra_hint_zh?: string
   existing_groups?: string[]
+  /** 图像来源：实景照片（默认）或游戏截图（后端剥离 UI/HUD 与人物，仅取空景） */
+  source_type?: "photo" | "game_screenshot"
 }
 
 export interface DeconstructSceneResult {

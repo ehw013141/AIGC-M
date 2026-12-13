@@ -44,6 +44,8 @@ const emit = defineEmits<{
 // ==================== 弹窗内部草稿状态（完全内聚） ====================
 const deconstructTab = ref<"image" | "text" | "scene">("image")
 const sceneDeconMode = ref<"image" | "text">("image")
+/** 场景图像来源：实景照片（默认）或游戏截图（后端剥离 UI/HUD 与人物，仅取空景） */
+const sceneSourceType = ref<"photo" | "game_screenshot">("photo")
 const sceneDeconImageDataUrl = ref("")
 const sceneDeconDescZh = ref("")
 const sceneDeconHint = ref("")
@@ -165,6 +167,8 @@ const triggerDeconstructScene = async () => {
         description_zh: sceneDeconMode.value === "text" ? sceneDeconDescZh.value.trim() : "",
         extra_hint_zh: sceneDeconHint.value.trim(),
         existing_groups: existingGroups,
+        // 图像来源透传（仅 image 模式有意义；text 模式为 undefined，JSON 序列化自动省略，后端默认 photo）
+        source_type: sceneDeconMode.value === "image" ? sceneSourceType.value : undefined,
       }),
     })
     const data = await res.json()
@@ -551,6 +555,25 @@ const saveAndEquipDeconstructedItem = async () => {
           </div>
 
           <template v-if="sceneDeconMode === 'image'">
+            <div class="field-item" style="margin-top: 0">
+              <div class="field-label-row">
+                <label class="field-label">场景来源</label>
+                <div class="wm-switch-group">
+                  <button type="button" :class="['wm-pill', { active: sceneSourceType === 'photo' }]"
+                    @click="sceneSourceType = 'photo'; deconstructError = ''">
+                    📷 实景照片
+                  </button>
+                  <button type="button" :class="['wm-pill', { active: sceneSourceType === 'game_screenshot' }]"
+                    @click="sceneSourceType = 'game_screenshot'; deconstructError = ''">
+                    🎮 游戏截图
+                  </button>
+                </div>
+              </div>
+              <p style="font-size: 12px; color: var(--text-muted); margin: 2px 0 0">
+                游戏截图将剥离 UI/HUD 与人物，仅取空景
+              </p>
+            </div>
+
             <div class="decon-dropzone" @dragover.prevent @drop.prevent="onSceneDeconDrop"
               @click="sceneDeconFileInputRef?.click()">
               <input ref="sceneDeconFileInputRef" type="file" accept="image/jpeg,image/png,image/webp"

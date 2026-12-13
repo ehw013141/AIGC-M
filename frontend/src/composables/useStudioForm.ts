@@ -223,6 +223,9 @@ export function useStudioForm(deps: StudioFormDeps): StudioFormApi {
     aspect_ratio: "3:4",
     image_size: "1.5K",
     shot_type: "",
+    // 片场实拍（cinema_set）档位：镜头语感 + 必杀机位；其它包忽略
+    cinema_optics: "epic_35mm" as string,
+    hero_shot: "none" as string,
     wardrobe_mode: "preset" as "preset" | "modular",
     modular_wardrobe: {
       support_mode: "default",
@@ -1183,15 +1186,18 @@ export function useStudioForm(deps: StudioFormDeps): StudioFormApi {
       }
     }
 
+    const renderProfile = String(packSession.manifest.value?.render_profile || "")
+
     const ctx: BuildContext = {
       styleId: currentStyleId.value,
       manifest: currentManifest.value,
       form: formState as Record<string, any>,
       assets: currentSlots.value,
       hasImages: refImages.value.length > 0,
+      renderProfile,
     }
 
-    const builder = getBuilder(currentStyleId.value)
+    const builder = getBuilder(currentStyleId.value, renderProfile)
     return builder.build(ctx)
   })
 

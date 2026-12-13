@@ -21,7 +21,7 @@ import DeconstructModal from "./DeconstructModal.vue"
 import CreativeCenterModal from "./CreativeCenterModal.vue"
 import LeftControlPanel from "./LeftControlPanel.vue"
 import RightInspirationPanel from "./RightInspirationPanel.vue"
-import { EXPRESSION_OPTIONS, getCupBadgeLabel } from "../config/studioOptions"
+import { CINEMA_OPTICS_OPTIONS, EXPRESSION_OPTIONS, getCupBadgeLabel } from "../config/studioOptions"
 import {
   getDownloadFilename as buildDownloadFilename,
   downloadImageUri,
@@ -87,6 +87,11 @@ const ensureDeepseekReady = (): boolean => props.ensureDeepseekReady()
 const fetchGatewayOverview = (): Promise<void> => props.fetchGatewayOverview()
 // Phase 3A：Core 跨包常驻底座（与旧 /api/init 链路并行预热，UI-2 才接管左右栏渲染）
 const coreState = useCoreState({ apiBase: API_BASE })
+
+// P-FC2：渲染档位只读派生（cinema_set 走片场 UI 分支，其余包一律保持写真档行为）
+const renderProfile = computed<"cinema_set" | "photography">(() =>
+  packSession.manifest.value?.render_profile === "cinema_set" ? "cinema_set" : "photography"
+)
 
 // ==================== 全屏视图切换：统一抛给壳层（大厅不响应内部视图写入） ====================
 const gotoView = (view: AppView) => emit("change-view", view)
@@ -392,11 +397,93 @@ function buildArchivePackInput() {
   }
 }
 
+// ==================== P-FC2：片场实拍（cinema_set）派生数据 ====================
+/** 按套组 id 反查所属分组 franchise_id（groups 真源带 franchise_id，仅片场包有值） */
+const resolveSetFranchiseId = (setId: string): string | null => {
+  const set = packSession.setList.value.find(item => item.id === String(setId || ""))
+  if (!set) return null
+  const group = packSession.setGroups.value.find(item => item.id === set.group_id)
+  return group?.franchise_id ? String(group.franchise_id) : null
+}
+
+/** 当前片场：selectedSet → default_set → 第一个带 franchise 的分组，逐级回落 */
+const cinemaFranchiseId = computed<string | null>(() => {
+  if (renderProfile.value !== "cinema_set") return null
+  const direct = resolveSetFranchiseId(packSession.selectedSetId.value)
+  if (direct) return direct
+  const defaultId = String(packSession.manifest.value?.default_set_id || "")
+  const fromDefault = resolveSetFranchiseId(defaultId)
+  if (fromDefault) return fromDefault
+  const firstGroup = packSession.setGroups.value.find(g => !!g.franchise_id)
+  return firstGroup?.franchise_id ? String(firstGroup.franchise_id) : null
+})
+
+/** 片场配套场景：按选中套组的 recommended_scene_id 关联到真实场景 value（已选同景则不提示） */
+const cinemaRecommendedScene = computed<{ label: string; shortLabel: string; value: string } | null>(() => {
+  if (renderProfile.value !== "cinema_set") return null
+  const sceneId = String(packSession.selectedSet.value?.recommended_scene_id || "")
+  if (!sceneId) return null
+  const scene = packSession.sceneList.value.find(item => item.id === sceneId)
+  if (!scene || !scene.value) return null
+  if (scene.value === formState.scene) return null
+  return {
+    label: scene.label,
+    shortLabel: scene.label.split("(")[0].trim(),
+    value: scene.value,
+  }
+})
+
+/** 片场场景分组：由 scenes.json 的 group（带 franchise_id）× scene 合成，供右栏 scene 分支消费 */
+const cinemaSceneGroups = computed<
+  Array<{ franchiseId: string; label: string; scenes: Array<{ id: string; label: string; value: string }> }>
+>(() => {
+  if (renderProfile.value !== "cinema_set") return []
+  const scenes = packSession.sceneList.value
+  return packSession.sceneGroups.value
+    .filter(group => !!group.franchise_id)
+    .map(group => ({
+      franchiseId: String(group.franchise_id),
+      label: group.label,
+      scenes: scenes
+        .filter(scene => scene.group_id === group.id)
+        .map(scene => ({ id: scene.id, label: scene.label, value: scene.value })),
+    }))
+})
+
+/** 必杀机位：设 hero_shot 并把 shot_type 对齐现有合法值（匹配不到则保留原值） */
+const handleApplyHeroShot = (hero: "cut_in" | "wide_hero") => {
+  formState.hero_shot = hero
+  const shots: Array<{ label?: string; value?: string }> = globalConfig.value?.shot_types || []
+  const keywords = hero === "cut_in" ? ["特写", "close-up"] : ["全身照", "full body"]
+  const match = (text: string) => keywords.some(k => text.toLowerCase().includes(k.toLowerCase()))
+  const hit =
+    shots.find(opt => match(String(opt.label || ""))) ||
+    shots.find(opt => match(String(opt.value || "")))
+  if (hit?.value) formState.shot_type = String(hit.value)
+}
+
+/** 统一选项选择：cinema 下手动改景别复位必杀机位；photography 路径零行为变化 */
+const handleSelectOption = (slotKey: string, value: string) => {
+  selectRegularOption(slotKey, value)
+  if (slotKey === "shot_type" && renderProfile.value === "cinema_set") {
+    formState.hero_shot = "none"
+  }
+}
+
 // --- 统一构建归档元数据（A/B 共用，A 面键名与取值保持原样） ---
 function buildRenderMetadata() {
   const archivePack = buildArchivePackFields(buildArchivePackInput())
   return {
   realism_mode: formState.realism_mode,
+  // P-FC2：片场实拍档位（仅 cinema_set 包写入；写真档 metadata 保持零变化）
+  ...(renderProfile.value === "cinema_set"
+    ? {
+        cinema_optics:
+          CINEMA_OPTICS_OPTIONS.find(opt => opt.value === formState.cinema_optics)?.label ||
+          CINEMA_OPTICS_OPTIONS[0].label,
+        hero_shot: formState.hero_shot,
+      }
+    : {}),
   capture_mode: formState.capture_mode,
   shot_type_label: getSelectedShortLabel("shot_type"),
   composition_label: getStaticDropdownLabel(compositionOptions.value, formState.composition, "默认"),
@@ -1120,6 +1207,7 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
           :traces-open="tracesPopoverOpen"
           :traces-preview-text="tracesPreviewText"
           :values="(formState as any)"
+          :render-profile="renderProfile"
           :face-vault-open="faceVaultOpen"
           :faces="facePersonas"
           :active-face-id="activeFaceId"
@@ -1127,7 +1215,8 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
           :api-base="apiBase"
           @update:open-dropdown-key="handleOpenDropdownKey"
           @update-field="(key, val) => formState[key] = val"
-          @select-option="selectRegularOption"
+          @select-option="handleSelectOption"
+          @apply-hero-shot="handleApplyHeroShot"
           @reset-regular="resetRegularSlots"
           @add-ref-image="(url) => { refImages.push(url); isUsingCompiled = false }"
           @remove-ref-image="removeImage"
@@ -1232,6 +1321,12 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
           v-if="hasVisualTabs"
           :api-base="apiBase"
           :style-id="currentStyleId || 'photography'"
+          :render-profile="renderProfile"
+          :poses-data="packSession.posesData.value"
+          :franchise-id="cinemaFranchiseId"
+          :recommended-scene="cinemaRecommendedScene"
+          :hero-shot="formState.hero_shot"
+          :cinema-scene-groups="cinemaSceneGroups"
           :visible-visual-tabs="visibleVisualTabs"
           :active-visual-slot="activeVisualSlot"
           :active-category-map="activeCategoryMap"
@@ -1272,6 +1367,7 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
           @outfit-saved="handleOutfitSaved"
           @apply-recommended-scene="handleApplyRecommendedScene"
           @select-set="handleSelectPackSet"
+          @apply-hero-shot="handleApplyHeroShot"
         />
     </div>
 

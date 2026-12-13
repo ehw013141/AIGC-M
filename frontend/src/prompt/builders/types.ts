@@ -14,4 +14,6 @@ export type BuildContext = {
   manifest: any
   assets: any
   hasImages: boolean
+  /** 当前包的渲染档位（如 "cinema_set"），缺省/其它值回落写真引擎 */
+  renderProfile?: string
 }

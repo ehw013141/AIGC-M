@@ -1,0 +1,234 @@
+import { describe, it, expect } from "vitest"
+import { getBuilder } from "../src/prompt/builders/registry"
+import { cinemaSetBuilder, stripLowerBodyForCutIn } from "../src/prompt/builders/cinemaSet"
+import type { BuildContext } from "../src/prompt/builders/types"
+
+/** 片场实拍内联夹具（不依赖真实包） */
+const SYLVANAS_ATTIRE =
+  "A live-action fantasy film frame of a dark ranger in a fitted dark purple-black wrought-iron embossed cuirass with sharply flared spiked pauldrons, a slim dark-grey leather waist-belt over fitted leather leggings and tall boots, a weathered torn deep-violet hooded cloak, a recurve shadow longbow and quiver at her back, and cold silver-white hair; the contoured plate cuirass follows the natural torso and chest line cleanly."
+
+const JAINA_ATTIRE =
+  "A live-action fantasy film frame of a young archmage in a fitted deep-violet and pure-white heavy brocade girdled robe, a high-necked corset-laced tailored bodice cinching the waist over a floor-length woven skirt, sculptural openwork gilded pauldrons framing the shoulders, a gilded clavicle clasp-belt across the collarbone, and a gilded ancient-wood staff crowned with a glowing deep-blue crystal; the tailored bodice follows the natural torso and chest line cleanly."
+
+const WOW_POSE =
+  "Mid-cast with one arm thrust forward and the other drawn back, a jagged chain of brilliant violet-white electrical arcs leaping between the hands and the metal shoulder armor; gaze cast off-frame, the eyes clearly directed away from the lens."
+
+const SYLVANAS_ATTIRE_UNTRIMMED = SYLVANAS_ATTIRE.replace(
+  /; the contoured plate cuirass follows the natural torso and chest line cleanly\.$/,
+  ""
+)
+
+const COMMON_POSE =
+  "Pausing in the wind, one hand resting on a sword hilt or staff shaft while the other hangs relaxed, shoulders squared, chin slightly lowered, gaze cast off-frame."
+
+const EXPRESSION_WITH_CAMERA =
+  "warm unforced closed-lip smile with gentle cheek lift and lively approachable gaze toward the camera"
+
+const LOWER_BODY_TOKENS = /\b(?:skirts?|leggings|trousers|pants|boots?|lower garment|greaves|knees?|calves?|calf|hems?)\b/i
+
+const makeCtx = (overrides: Record<string, unknown> = {}, hasImages = false): BuildContext => ({
+  styleId: "photography",
+  manifest: { id: "fantasy_cinema" },
+  assets: {},
+  hasImages,
+  renderProfile: "cinema_set",
+  form: {
+    shot_type:
+      "full body shot, head-to-toe framing, entire figure and footwear clearly visible and grounded on the floor",
+    clothing: SYLVANAS_ATTIRE,
+    pose: WOW_POSE,
+    scene: "A storm-lashed stone rampart above a burning battlefield at dusk",
+    expression: EXPRESSION_WITH_CAMERA,
+    body_type:
+      "soft feminine East Asian physique with slim-to-soft arms, a narrow tapered waist, and softly rounded hips",
+    cup_size: "medium-full, natural bust volume",
+    cinema_optics: "epic_35mm",
+    hero_shot: "none",
+    realism_mode: "candid",
+    environmental_traces: { items: [], intensity: "subtle" },
+    ...overrides,
+  },
+})
+
+const paragraphs = (prompt: string): string[] => prompt.split("\n\n")
+
+describe("cinema_set 分发", () => {
+  it("renderProfile === 'cinema_set' 返回 cinemaSetBuilder", () => {
+    expect(getBuilder("photography", "cinema_set").id).toBe("cinema")
+  })
+
+  it("缺省 renderProfile 回落写真引擎", () => {
+    expect(getBuilder("photography").id).toBe("photography")
+    expect(getBuilder("photography", undefined).id).toBe("photography")
+    expect(getBuilder("photography", "other_profile").id).toBe("photography")
+  })
+
+  it("builder 身份与版本", () => {
+    expect(cinemaSetBuilder.id).toBe("cinema")
+    expect(cinemaSetBuilder.version).toBe("1.0.0-cinema")
+  })
+})
+
+describe("Cut-In 下装剥离", () => {
+  it("stripLowerBodyForCutIn 剔除 Sylvanas 的 leggings / boots", () => {
+    const out = stripLowerBodyForCutIn(SYLVANAS_ATTIRE)
+    expect(out.toLowerCase()).not.toContain("leggings")
+    expect(out.toLowerCase()).not.toContain("boots")
+    // 上装/披风不得连带丢失
+    expect(out.toLowerCase()).toContain("cuirass")
+    expect(out.toLowerCase()).toContain("cloak")
+  })
+
+  it("stripLowerBodyForCutIn 剔除 Jaina 的 floor-length skirt", () => {
+    const out = stripLowerBodyForCutIn(JAINA_ATTIRE)
+    expect(out.toLowerCase()).not.toContain("skirt")
+    expect(out.toLowerCase()).toContain("bodice")
+  })
+
+  it("Cut-In 全量 prompt 正文不含任何下装/腿部 token", () => {
+    const result = cinemaSetBuilder.build(
+      makeCtx({ hero_shot: "cut_in", clothing: SYLVANAS_ATTIRE })
+    )
+    expect(LOWER_BODY_TOKENS.test(result.prompt)).toBe(false)
+    expect(result.prompt).toContain(
+      "Crop tight at the upper chest and sculpted shoulder armor; everything below the waistline stays strictly outside the frame."
+    )
+  })
+
+  it("Cut-In 非 Cut-In 的其他机位允许保留套组原始下装描述", () => {
+    const result = cinemaSetBuilder.build(makeCtx({ hero_shot: "none" }))
+    expect(result.prompt.toLowerCase()).toContain("leggings")
+  })
+
+  it("Cut-In 时 scene 的下装词也被剥离，非 Cut-In 保留", () => {
+    const scene =
+      "A ruined courtyard where broken boots and tangled legs of fallen banners lie on the wet stone, cold fog drifting through the arches"
+    const cutIn = cinemaSetBuilder.build(
+      makeCtx({ hero_shot: "cut_in", clothing: SYLVANAS_ATTIRE, scene })
+    )
+    expect(LOWER_BODY_TOKENS.test(cutIn.prompt)).toBe(false)
+    expect(cutIn.prompt.toLowerCase()).not.toMatch(/\blegs?\b/)
+    const normal = cinemaSetBuilder.build(makeCtx({ hero_shot: "none", scene }))
+    expect(normal.prompt.toLowerCase()).toContain("boots")
+  })
+})
+
+describe("hero_shot 文案锚点", () => {
+  it("wide_hero 含 24mm / 1-125s / forced perspective", () => {
+    const result = cinemaSetBuilder.build(makeCtx({ hero_shot: "wide_hero" }))
+    expect(result.prompt).toContain("24mm")
+    expect(result.prompt).toContain("1/125s")
+    expect(result.prompt.toLowerCase()).toContain("forced perspective")
+  })
+
+  it("cut_in 含 Dutch / 双 catchlight / 锁画外", () => {
+    const result = cinemaSetBuilder.build(
+      makeCtx({ hero_shot: "cut_in", pose: COMMON_POSE })
+    )
+    expect(result.prompt).toContain("Dutch")
+    expect(result.prompt.toLowerCase()).toContain("twin catchlights")
+    expect(result.prompt).toContain("directed away from the lens")
+  })
+
+  it("hero_shot=none 不加荷兰角/强透视", () => {
+    const result = cinemaSetBuilder.build(makeCtx({ hero_shot: "none" }))
+    expect(result.prompt).not.toContain("Dutch")
+    expect(result.prompt.toLowerCase()).not.toContain("forced perspective")
+  })
+})
+
+describe("视线朝向清洗", () => {
+  it("默认含 toward the camera 的表情被改写为锁画外，且无镜头接触措辞", () => {
+    const result = cinemaSetBuilder.build(makeCtx())
+    expect(result.prompt.toLowerCase()).toContain("directed away from the lens")
+    expect(result.prompt.toLowerCase()).not.toContain("at the camera")
+    expect(result.prompt.toLowerCase()).not.toContain("eye contact")
+    expect(result.prompt.toLowerCase()).not.toContain("looking into the lens")
+    expect(result.prompt.toLowerCase()).not.toContain("toward the camera")
+  })
+})
+
+describe("体型 / 罩杯透传", () => {
+  it("body_type 与 cup_size 各写各维度，且正文无 flat 词", () => {
+    const result = cinemaSetBuilder.build(
+      makeCtx({ clothing: SYLVANAS_ATTIRE_UNTRIMMED })
+    )
+    expect(result.prompt).toContain("soft feminine physique")
+    expect(result.prompt).toContain("slim-to-soft arms")
+    expect(result.prompt).toContain("natural medium bust")
+    expect(/\bflat/i.test(result.prompt)).toBe(false)
+  })
+
+  it("套组 value 已含胸甲贴合句时不重复堆叠", () => {
+    const result = cinemaSetBuilder.build(makeCtx({ clothing: SYLVANAS_ATTIRE }))
+    expect(result.prompt).not.toContain("meeting the waist with clean structural seam lines")
+  })
+
+  it("无 cup_size 时不堆叠胸甲剪裁句", () => {
+    const result = cinemaSetBuilder.build(makeCtx({ cup_size: "" }))
+    expect(result.prompt).not.toContain("meeting the waist with clean structural seam lines")
+  })
+})
+
+describe("锁脸防欧化", () => {
+  it("hasImages 时输出锁脸句", () => {
+    const result = cinemaSetBuilder.build(makeCtx({}, true))
+    expect(result.prompt).toContain("reference image")
+    expect(result.prompt).toContain("eye shape")
+    expect(result.prompt).toContain("East Asian bone structure")
+    expect(result.prompt.toLowerCase()).toContain("visible pores")
+  })
+
+  it("无参考图时不出锁脸句", () => {
+    const result = cinemaSetBuilder.build(makeCtx({}, false))
+    expect(result.prompt).not.toContain("reference image")
+    expect(result.prompt).not.toContain("eye shape")
+  })
+})
+
+describe("BANNED_TOKEN_SCRUB 全量过滤", () => {
+  it("污染输入被清洗，正文不残留禁词", () => {
+    const result = cinemaSetBuilder.build(
+      makeCtx({
+        clothing: `${SYLVANAS_ATTIRE} shot as an iPhone selfie in a mirror, cosplay armor, masterpiece 8k photorealistic cinematic letterbox black bars`,
+        scene: "a neon street with black bars and letterbox framing",
+      })
+    )
+    const body = result.prompt.toLowerCase()
+    expect(body).not.toMatch(/\biphone\b/)
+    expect(body).not.toMatch(/\bsmartphone\b/)
+    expect(body).not.toMatch(/\bselfie\b/)
+    expect(body).not.toMatch(/\bmirror\b/)
+    expect(body).not.toMatch(/\bcosplay\b/)
+    expect(body).not.toMatch(/\bmasterpiece\b/)
+    expect(body).not.toMatch(/\b8k\b/)
+    expect(body).not.toMatch(/\bphotorealistic\b/)
+    expect(body).not.toMatch(/\bcinematic\b/)
+    expect(body).not.toMatch(/letterbox/)
+    expect(body).not.toMatch(/black bars/)
+  })
+})
+
+describe("五段式结构", () => {
+  it("输出五段且顺序固定、各段非空", () => {
+    const result = cinemaSetBuilder.build(makeCtx())
+    const paras = paragraphs(result.prompt)
+    expect(paras.length).toBe(5)
+    expect(paras[0].startsWith("Shot & Optics: ")).toBe(true)
+    expect(paras[1].startsWith("Attire & Physique: ")).toBe(true)
+    expect(paras[2].startsWith("Pose & Ultimate VFX: ")).toBe(true)
+    expect(paras[3].startsWith("Scene & Dramatic Light: ")).toBe(true)
+    expect(paras[4].startsWith("Hard Boundaries: ")).toBe(true)
+    for (const para of paras) {
+      expect(para.replace(/^[^:]+:\s*/, "").trim().length).toBeGreaterThan(0)
+    }
+  })
+
+  it("物理真甲 / 魔法光 / 满画幅三条硬边界在正文", () => {
+    const result = cinemaSetBuilder.build(makeCtx())
+    expect(result.prompt.toLowerCase()).toContain("physically forged")
+    expect(result.prompt.toLowerCase()).toContain("volumetric in-scene illumination")
+    expect(result.prompt.toLowerCase()).toContain("no matte bars")
+    expect(result.negative).toContain("letterbox")
+  })
+})

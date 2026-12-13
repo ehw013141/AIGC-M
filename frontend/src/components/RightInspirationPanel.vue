@@ -20,6 +20,7 @@ import type {
 } from "../prompt/builders/photography/wardrobe"
 import { compressDataUrlToThumb } from "../utils/imageUtils"
 import { createPacksApi } from "../api/packsApi"
+import type { PackPosesDoc } from "../types/packs"
 import WardrobeDyePopover from "./WardrobeDyePopover.vue"
 
 interface SlotGroup {
@@ -66,6 +67,22 @@ const props = defineProps<{
   atomicLockMap?: AtomicLockInput
   /** 是否已进入插件包（false 时隐藏影楼套组块，避免大厅/未进包态显示「本包暂无套组」） */
   packActive?: boolean
+  /** 渲染档位：cinema_set 走片场 UI 分支（其余包保持写真档行为） */
+  renderProfile?: string
+  /** 片场姿态文档（cinema_set 包才有；旧包为 null） */
+  posesData?: PackPosesDoc | null
+  /** 当前片场 franchise_id（由选中套组反查，缺少时回落） */
+  franchiseId?: string | null
+  /** 片场配套场景推荐（按推荐场景 id 关联） */
+  recommendedScene?: { label: string; shortLabel: string; value: string } | null
+  /** 当前必杀机位（none / cut_in / wide_hero），驱动必杀技联动 CTA */
+  heroShot?: string
+  /** 片场场景分组（父级按 scenes.json 的 group + franchise_id 合成） */
+  cinemaSceneGroups?: Array<{
+    franchiseId: string
+    label: string
+    scenes: Array<{ id: string; label: string; value: string }>
+  }>
 }>()
 
 const emit = defineEmits<{
@@ -89,6 +106,7 @@ const emit = defineEmits<{
   (e: "outfit-saved", payload: { outfits: WardrobeOutfitPreset[]; label: string }): void
   (e: "apply-recommended-scene", payload: { label: string; shortLabel: string; value: string }): void
   (e: "select-set", setId: string): void
+  (e: "apply-hero-shot", hero: "cut_in" | "wide_hero"): void
 }>()
 
 const packsApi = createPacksApi(props.apiBase)
@@ -108,6 +126,153 @@ const stripBracketSuffix = (text: string): string =>
 const packSetCardTitle = (label: string): string => stripBracketSuffix(label) || label
 
 const packSetGroupShort = (groupLabel?: string): string => stripBracketSuffix(groupLabel || "")
+
+// ==================== P-FC2：片场实拍（cinema_set）分支 ====================
+const isCinemaProfile = computed(() => props.renderProfile === "cinema_set")
+
+/** cinema 三 Tab 标题（条件覆盖；photography 仍用 visualTabsMeta 原值） */
+const CINEMA_TAB_META: Record<VisualSlotKey, { icon: string; label: string }> = {
+  clothing: { icon: "🎭", label: "角色套组" },
+  pose: { icon: "🎬", label: "姿态与必杀技" },
+  scene: { icon: "🏞️", label: "片场场景" },
+}
+
+const displayTabIcon = (tab: { key: VisualSlotKey; icon: string }): string =>
+  isCinemaProfile.value ? CINEMA_TAB_META[tab.key].icon : tab.icon
+
+const displayTabLabel = (tab: { key: VisualSlotKey; label: string }): string =>
+  isCinemaProfile.value ? CINEMA_TAB_META[tab.key].label : tab.label
+
+/** 片场大类短名：「🐺 魔兽片场 · 艾泽拉斯实拍」→「🐺 魔兽」 */
+const cinemaGroupShort = (label?: string): string => {
+  const first = String(label || "").split("·")[0].trim()
+  const trimmed = first.replace(/片场$/, "").trim()
+  return trimmed || first
+}
+
+/** 角色套组：按片场大类（packSetList.group_label）分组，全部片场用 ALL */
+const cinemaFranchiseGroups = computed(() => {
+  const seen = new Set<string>()
+  const out: Array<{ label: string; short: string; count: number }> = []
+  for (const set of packSets.value) {
+    const label = set.group_label || set.group_id
+    if (!label) continue
+    if (seen.has(label)) {
+      const hit = out.find(item => item.label === label)
+      if (hit) hit.count += 1
+      continue
+    }
+    seen.add(label)
+    out.push({ label, short: cinemaGroupShort(label), count: 1 })
+  }
+  return out
+})
+
+const activeClothingCategory = computed<string>(() => {
+  const cat = String(props.activeCategoryMap.clothing || "ALL")
+  return cinemaFranchiseGroups.value.some(g => g.label === cat) ? cat : "ALL"
+})
+
+const cinemaCharacterSets = computed(() => {
+  const q = props.searchQuery.trim().toLowerCase()
+  return packSets.value.filter(set => {
+    const groupLabel = set.group_label || set.group_id
+    if (activeClothingCategory.value !== "ALL" && groupLabel !== activeClothingCategory.value) return false
+    if (!q) return true
+    return `${set.label} ${set.group_label || ""}`.toLowerCase().includes(q)
+  })
+})
+
+/** 姿态：posesData 分组（专属技能组按 franchise_id 对齐，通用组为 franchise_id 缺省） */
+const poseGroups = computed(() => props.posesData?.groups || [])
+const poseList = computed(() => props.posesData?.poses || [])
+
+const commonPoseGroupId = computed(
+  () => poseGroups.value.find(group => !group.franchise_id)?.id || "fc_pose_grp_common"
+)
+
+const heroPoseGroup = computed(() => {
+  const fid = String(props.franchiseId || "")
+  if (!fid) return null
+  return poseGroups.value.find(group => !!group.franchise_id && String(group.franchise_id) === fid) || null
+})
+
+const heroPoses = computed(() => {
+  const gid = heroPoseGroup.value?.id
+  return gid ? poseList.value.filter(pose => pose.group_id === gid) : []
+})
+
+const commonPoses = computed(() =>
+  poseList.value.filter(pose => pose.group_id === commonPoseGroupId.value)
+)
+
+const selectedPoseGroupId = computed(
+  () => poseList.value.find(pose => pose.value === props.selectedValues.pose)?.group_id || ""
+)
+
+/** 必杀技联动 CTA：选中专属必杀姿态且当前不是大魄力机位时出现 */
+const showHeroShotCta = computed(() => {
+  if (!isCinemaProfile.value || props.activeVisualSlot !== "pose") return false
+  const heroGroup = heroPoseGroup.value
+  if (!heroGroup || selectedPoseGroupId.value !== heroGroup.id) return false
+  const heroShot = String(props.heroShot || "none")
+  return heroShot !== "cut_in" && heroShot !== "wide_hero"
+})
+
+/** 片场场景：父级按 scenes.json 分组合成；默认聚焦当前片场分组 */
+const cinemaSceneGroupList = computed(() => props.cinemaSceneGroups || [])
+
+const cinemaSceneCategory = ref<string>("")
+
+const currentCinemaSceneGroup = computed(() => {
+  const fid = String(props.franchiseId || "")
+  if (!fid) return null
+  return cinemaSceneGroupList.value.find(group => group.franchiseId === fid) || null
+})
+
+const cinemaScenePills = computed(() => {
+  const current = currentCinemaSceneGroup.value
+  return current ? [current] : cinemaSceneGroupList.value
+})
+
+const cinemaScenes = computed(() => {
+  if (cinemaSceneCategory.value === "ALL") {
+    return cinemaSceneGroupList.value.flatMap(group => group.scenes)
+  }
+  const group = cinemaSceneGroupList.value.find(item => item.franchiseId === cinemaSceneCategory.value)
+  return group ? group.scenes : []
+})
+
+const totalCinemaScenes = computed(() =>
+  cinemaSceneGroupList.value.reduce((acc, group) => acc + group.scenes.length, 0)
+)
+
+watch(
+  () => [props.activeVisualSlot, props.franchiseId, cinemaSceneGroupList.value.length] as const,
+  () => {
+    if (!isCinemaProfile.value || props.activeVisualSlot !== "scene") return
+    const groups = cinemaSceneGroupList.value
+    const valid =
+      cinemaSceneCategory.value === "ALL" ||
+      groups.some(group => group.franchiseId === cinemaSceneCategory.value)
+    if (valid) return
+    cinemaSceneCategory.value = currentCinemaSceneGroup.value?.franchiseId || "ALL"
+  },
+  { immediate: true }
+)
+
+/** Tab 计数：cinema 下按包内角色 / 姿态 / 场景数量展示 */
+const tabCount = (key: VisualSlotKey): number => {
+  if (!isCinemaProfile.value) return getTotalSlotCount(key)
+  if (key === "clothing") return packSets.value.length
+  if (key === "pose") return poseList.value.length
+  return cinemaSceneGroupList.value.reduce((acc, group) => acc + group.scenes.length, 0)
+}
+
+/** combo-summary「✨ 切配套」：cinema 用父级 recommendedScene，写真沿用按 label 匹配 */
+const sceneRecommendation = computed(() =>
+  isCinemaProfile.value ? props.recommendedScene || null : recommendedSceneMatch.value
+)
 
 /** 原子锁判定：兼容 boolean 与 {locked} 两种入参 */
 const isSlotLocked = (slot: string): boolean => {
@@ -440,7 +605,9 @@ defineExpose({ openQuickSaveOutfit })
         <span class="card-title">当前排列组合矩阵</span>
         <div class="combo-actions">
           <button type="button" class="combo-rand-btn" @click="emit('randomize')"
-            title="随机抽取服装、姿态、场景并同步联动画幅、景别、机位、朝向、光影与手机设备（保持体型、罩杯、妆容不变）">
+            :title="isCinemaProfile
+              ? '随机抽取角色套组、姿态、场景并同步联动画幅、景别、机位、朝向与光影（保持体型、罩杯、妆容不变）'
+              : '随机抽取服装、姿态、场景并同步联动画幅、景别、机位、朝向、光影与手机设备（保持体型、罩杯、妆容不变）'">
             🎲 随机灵感
           </button>
           <button type="button" class="mini-link-btn" @click="emit('reset-combo')">
@@ -454,12 +621,12 @@ defineExpose({ openQuickSaveOutfit })
           'combo-slot-pill',
           { focusing: activeVisualSlot === tab.key },
         ]" @click="emit('update:activeVisualSlot', tab.key)">
-          <span class="cs-icon">{{ tab.icon }}</span>
-          <span class="cs-name">{{ tab.label.slice(0, 2) }}：</span>
+          <span class="cs-icon">{{ displayTabIcon(tab) }}</span>
+          <span class="cs-name">{{ displayTabLabel(tab).slice(0, 2) }}：</span>
           <span class="cs-val">{{ selectedShortLabels[tab.key] }}</span>
-          <button v-if="tab.key === 'scene' && recommendedSceneMatch" type="button" class="cs-scene-link-btn"
-            @click.stop="emit('apply-recommended-scene', recommendedSceneMatch)"
-            :title="`切换至配套场景：${recommendedSceneMatch.shortLabel}`">
+          <button v-if="tab.key === 'scene' && sceneRecommendation" type="button" class="cs-scene-link-btn"
+            @click.stop="emit('apply-recommended-scene', sceneRecommendation)"
+            :title="`切换至配套场景：${sceneRecommendation.shortLabel}`">
             ✨ 切配套
           </button>
           <button v-if="hasSlotValues[tab.key]" type="button" class="cs-clear"
@@ -480,15 +647,15 @@ defineExpose({ openQuickSaveOutfit })
             { active: activeVisualSlot === tab.key },
           ]" @click="emit('update:activeVisualSlot', tab.key)">
             <span class="v-tab-top">
-              <span>{{ tab.icon }} {{ tab.label }}</span>
-              <span class="v-tab-count">{{ getTotalSlotCount(tab.key) }}</span>
+              <span>{{ displayTabIcon(tab) }} {{ displayTabLabel(tab) }}</span>
+              <span class="v-tab-count">{{ tabCount(tab.key) }}</span>
             </span>
           </button>
         </div>
 
         <!-- 2. 合并工具行：套装/纸娃娃双轨开关 + 关键词搜索框 -->
         <div class="visual-tools-row">
-          <div v-if="activeVisualSlot === 'clothing' && styleId === 'photography'" class="wm-switch-group">
+          <div v-if="!isCinemaProfile && activeVisualSlot === 'clothing' && styleId === 'photography'" class="wm-switch-group">
             <button type="button" :class="['wm-pill', { active: wardrobeMode === 'preset' }]"
               @click="emit('set-wardrobe-mode', 'preset')">
               影楼套组
@@ -517,14 +684,14 @@ defineExpose({ openQuickSaveOutfit })
             </button>
           </div>
 
-          <button v-if="styleId === 'photography'" type="button" class="wm-manage-btn"
+          <button v-if="!isCinemaProfile && styleId === 'photography'" type="button" class="wm-manage-btn"
             @click="emit('open-asset-manager')" title="打开全域可视化资产库管理服装、姿态与场景">
             📁 资产库
           </button>
         </div>
 
         <!-- 分支 A：自由纸娃娃模式（3×2 规整槽位网格 + 穿法微控条） -->
-        <template v-if="activeVisualSlot === 'clothing' && styleId === 'photography' && wardrobeMode === 'modular'">
+        <template v-if="!isCinemaProfile && activeVisualSlot === 'clothing' && styleId === 'photography' && wardrobeMode === 'modular'">
           <div class="modular-sub-grid-wrap">
             <div class="modular-sub-grid">
               <button v-for="sub in WARDROBE_SUB_TABS" :key="sub.key" type="button" :class="[
@@ -651,6 +818,35 @@ defineExpose({ openQuickSaveOutfit })
           </div>
         </template>
 
+        <!-- cinema：角色套组片场胶囊（全部片场 + 各片场大类） -->
+        <div v-else-if="isCinemaProfile && activeVisualSlot === 'clothing'" class="cat-pills-bar">
+          <button type="button" :class="['cat-pill', { active: activeClothingCategory === 'ALL' }]"
+            @click="emit('set-category', 'clothing', 'ALL')">
+            全部片场 ({{ packSets.length }})
+          </button>
+          <button v-for="grp in cinemaFranchiseGroups" :key="grp.label" type="button"
+            :class="['cat-pill', { active: activeClothingCategory === grp.label }]"
+            @click="emit('set-category', 'clothing', grp.label)">
+            {{ grp.short }} ({{ grp.count }})
+          </button>
+        </div>
+
+        <!-- cinema：片场场景胶囊（全部片场 + 当前片场分组，默认聚焦当前片场） -->
+        <div v-else-if="isCinemaProfile && activeVisualSlot === 'scene'" class="cat-pills-bar">
+          <button type="button" :class="['cat-pill', { active: cinemaSceneCategory === 'ALL' }]"
+            @click="cinemaSceneCategory = 'ALL'">
+            全部片场 ({{ totalCinemaScenes }})
+          </button>
+          <button v-for="grp in cinemaScenePills" :key="grp.franchiseId" type="button"
+            :class="['cat-pill', { active: cinemaSceneCategory === grp.franchiseId }]"
+            @click="cinemaSceneCategory = grp.franchiseId">
+            {{ cinemaGroupShort(grp.label) }} ({{ grp.scenes.length }})
+          </button>
+        </div>
+
+        <!-- cinema：姿态与必杀技无二级分类胶囊，不渲染顶部行 -->
+        <template v-else-if="isCinemaProfile"></template>
+
         <!-- 分支 B：主题套装 / 姿态 / 场景二级分类胶囊栏 -->
         <div v-else class="cat-pills-bar">
           <button type="button" :class="[
@@ -671,7 +867,7 @@ defineExpose({ openQuickSaveOutfit })
       <!-- 下半区 (50%)：具体细节内容卡片网格 -->
       <div class="right-options-scroll">
         <!-- 分支 A：自由纸娃娃单品网格 -->
-        <template v-if="activeVisualSlot === 'clothing' && styleId === 'photography' && wardrobeMode === 'modular'">
+        <template v-if="!isCinemaProfile && activeVisualSlot === 'clothing' && styleId === 'photography' && wardrobeMode === 'modular'">
           <div v-if="filteredWardrobeItems.length === 0" class="empty-search-state">
             当前分类暂无匹配单品，可点击上方「📁 资产库」新增单品或调整筛选。
           </div>
@@ -694,6 +890,98 @@ defineExpose({ openQuickSaveOutfit })
                 </div>
                 <span class="opt-sub-title">{{ item.value }}</span>
               </div>
+            </button>
+          </div>
+        </template>
+
+        <!-- cinema：角色套组（按片场分组的角色卡，点选水合六槽） -->
+        <template v-else-if="isCinemaProfile && activeVisualSlot === 'clothing'">
+          <div v-if="cinemaCharacterSets.length === 0" class="empty-search-state">
+            当前片场暂无角色套组，换个片场分类看看。
+          </div>
+          <div v-else class="options-grid-2col">
+            <button v-for="set in cinemaCharacterSets" :key="set.id" type="button"
+              :class="['option-card', 'is-fixed-card', { selected: set.id === selectedSetId }]"
+              :title="set.group_label ? `${set.group_label} · ${set.label}` : set.label"
+              @click="emit('select-set', set.id)">
+              <div class="opt-card-top">
+                <span class="opt-main-title">{{ packSetCardTitle(set.label) }}</span>
+                <span v-if="set.id === selectedSetId" class="opt-check">✓</span>
+              </div>
+              <span v-if="cinemaGroupShort(set.group_label)" class="opt-sub-title">
+                {{ cinemaGroupShort(set.group_label) }}
+              </span>
+            </button>
+          </div>
+        </template>
+
+        <!-- cinema：姿态与必杀技（专属必杀技置顶 + 通用电影姿态；触发大魄力机位联动） -->
+        <template v-else-if="isCinemaProfile && activeVisualSlot === 'pose'">
+          <div v-if="showHeroShotCta" class="pack-set-block">
+            <button type="button" class="cs-scene-link-btn"
+              @click="emit('apply-hero-shot', 'cut_in')"
+              title="为当前必杀姿态自动切到宿命特写大魄力机位">
+              ⚡ 切大魄力机位
+            </button>
+          </div>
+
+          <div v-if="heroPoses.length" class="pack-set-block">
+            <div class="pack-set-head">
+              <span class="pack-set-title">⚡ 当前片场必杀技</span>
+              <span class="pack-set-count">{{ heroPoses.length }}</span>
+            </div>
+            <div class="options-grid-2col">
+              <button v-for="pose in heroPoses" :key="pose.id" type="button"
+                :class="['option-card', 'is-fixed-card', { selected: selectedValues.pose === pose.value }]"
+                :title="pose.value" @click="emit('select-slot-option', 'pose', pose.value)">
+                <div class="opt-card-top">
+                  <span class="opt-main-title">{{ pose.label }}</span>
+                  <span v-if="selectedValues.pose === pose.value" class="opt-check">✓</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div v-if="commonPoses.length" class="pack-set-block">
+            <div class="pack-set-head">
+              <span class="pack-set-title">🎬 通用电影姿态</span>
+              <span class="pack-set-count">{{ commonPoses.length }}</span>
+            </div>
+            <div class="options-grid-2col">
+              <button v-for="pose in commonPoses" :key="pose.id" type="button"
+                :class="['option-card', 'is-fixed-card', { selected: selectedValues.pose === pose.value }]"
+                :title="pose.value" @click="emit('select-slot-option', 'pose', pose.value)">
+                <div class="opt-card-top">
+                  <span class="opt-main-title">{{ pose.label }}</span>
+                  <span v-if="selectedValues.pose === pose.value" class="opt-check">✓</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div v-if="!heroPoses.length && !commonPoses.length" class="empty-search-state">
+            本片场暂无姿态预设。
+          </div>
+        </template>
+
+        <!-- cinema：片场场景（场景卡网格，配合 combo-summary「✨ 切配套」一键应用） -->
+        <template v-else-if="isCinemaProfile && activeVisualSlot === 'scene'">
+          <div v-if="cinemaScenes.length === 0" class="empty-search-state">
+            当前片场暂无场景，试试「全部片场」。
+          </div>
+          <div v-else class="options-grid-2col">
+            <button v-for="scene in cinemaScenes" :key="scene.id" type="button"
+              :class="['option-card', 'is-fixed-card', { selected: selectedValues.scene === scene.value }]"
+              :title="scene.value" @click="emit('select-slot-option', 'scene', scene.value)">
+              <div class="opt-card-top">
+                <span class="opt-main-title">{{ scene.label.split("(")[0].trim() }}</span>
+                <span v-if="sceneRecommendation && sceneRecommendation.value === scene.value && selectedValues.scene !== scene.value"
+                  class="opt-check">✨</span>
+                <span v-if="selectedValues.scene === scene.value" class="opt-check">✓</span>
+              </div>
+              <span v-if="scene.label.includes('(')" class="opt-sub-title">
+                {{ scene.label.slice(scene.label.indexOf("(") + 1).replace(/\)$/, "") }}
+              </span>
             </button>
           </div>
         </template>
