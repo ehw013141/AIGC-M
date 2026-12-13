@@ -1,0 +1,253 @@
+{
+  "schema_version": "2.0.0",
+  "categories": {
+    "inner_top": [
+      "鎏金织锦法袍",
+      "高领奥术法袍",
+      "银甲战裙",
+      "丝绸战礼服",
+      "部落战袍"
+    ],
+    "outerwear": [
+      "披风护胸",
+      "狼皮肩甲",
+      "军呢外套",
+      "帝国胸甲",
+      "长摆教官大衣"
+    ],
+    "bottom": [],
+    "hosiery": [],
+    "footwear": [],
+    "accessories": []
+  },
+  "slots": {
+    "inner_top": [
+      {
+        "id": "fc_item_wow_jaina",
+        "label": "吉安娜·达拉然大法师 · 深紫纯白鎏金织锦束腰法袍",
+        "category": "鎏金织锦法袍",
+        "value": "A fitted deep-violet and pure-white heavy brocade girdled mage robe with a high-necked tailored fitted bodice laced tight at the waist and flaring into a floor-length woven skirt, sculptural gilded pauldrons with openwork filigree over the shoulders, a gilded clavicle clasp-belt arcing across the collarbone, long fitted sleeves with gilded cuffs, and a gilded ancient-wood staff crowned with a glowing deep-blue crystal held at her side; the tailored bodice follows the natural torso and chest line cleanly.",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "heavy",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "long",
+          "material": "satin",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "inner_top",
+          "bottom",
+          "accessories"
+        ]
+      },
+      {
+        "id": "fc_item_wow_bloodelf_mage",
+        "label": "血精灵奥术法师 · 绯红鎏金刺绣高领修身法袍",
+        "category": "高领奥术法袍",
+        "value": "A fitted high-collared deep-crimson mage robe with brilliant gold embroidery and openwork filigree shoulder ornaments, a tailored fitted bodice following the natural torso and chest line cleanly into a long embroidered skirt, long fitted sleeves with gold cuffs, gracefully long blond hair and slightly pointed elven ears, and a verdant-green and gold-crimson arcane crystal staff held at her side; heavyweight ornate woven fabric.",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "heavy",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "long",
+          "material": "satin",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "inner_top",
+          "bottom",
+          "accessories"
+        ]
+      },
+      {
+        "id": "fc_item_vp_lenneth",
+        "label": "蕾娜斯·战乙女女武神 · 钴蓝百褶战裙与亮银胸甲",
+        "category": "银甲战裙",
+        "value": "A luminous royal-blue and cobalt heavy-wool pleated battle skirt with a billowing flowing cape, a bright polished-silver engraved fitted cuirass with paired shoulder guards and arm guards over pure-white pleated silk-cotton inner sleeves, the contoured plate cuirass following the natural torso and chest line cleanly; light silver-grey long hair braided into a single loose braid down the back topped with a fine silver filigree winged tiara; no handheld weapon; crisp high-value brightness, noble and sacred rather than dirty grey.",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "heavy",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "long",
+          "material": "wool",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "inner_top",
+          "outerwear",
+          "bottom",
+          "accessories"
+        ]
+      },
+      {
+        "id": "fc_item_vp_silmeria",
+        "label": "希尔梅莉亚·紫银女武神 · 深紫罗兰暗银雕花战甲",
+        "category": "银甲战裙",
+        "value": "A fitted deep-violet and dark-silver engraved battle cuirass with a flowing deep-purple battle skirt and cape, contoured silver plate following the natural torso and chest line cleanly, light silver-blue long hair under a silver winged tiara; cool, aloof and self-contained; no handheld weapon.",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "heavy",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "long",
+          "material": "leather",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "inner_top",
+          "outerwear",
+          "bottom",
+          "accessories"
+        ]
+      },
+      {
+        "id": "fc_item_vp_freya",
+        "label": "芙蕾·神界女武神 · 象牙白香槟鎏金丝绸战礼服",
+        "category": "丝绸战礼服",
+        "value": "An ivory-white and champagne-gold heavy silk gown battle-dress with fine gold-and-silver openwork chest ornament and armlets over a tailored fitted bodice following the natural torso and chest line cleanly and flowing into a long gown, long softly wavy golden hair; sacred elegant high-couture finish; no handheld weapon.",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "open",
+          "length": "long",
+          "material": "silk",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "inner_top",
+          "bottom",
+          "accessories"
+        ]
+      }
+    ],
+    "outerwear": [
+      {
+        "id": "fc_item_wow_sylvanas",
+        "label": "希尔瓦娜斯·暗黑游侠 · 深紫黑锻铁浮雕护胸与兜帽披风",
+        "category": "披风护胸",
+        "value": "A fitted dark purple-black wrought-iron embossed cuirass with sharply flared spiked pauldrons, a slim dark-grey leather waist-belt over fitted leather leggings and tall dark leather boots, a weathered torn deep-violet hooded cloak falling behind the shoulders, and a recurve shadow longbow and quiver at her back; the contoured plate cuirass follows the natural torso and chest line cleanly; cold silver-white hair.",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "heavy",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "long",
+          "material": "leather",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "inner_top",
+          "outerwear",
+          "bottom",
+          "footwear",
+          "accessories"
+        ]
+      },
+      {
+        "id": "fc_item_wow_shaman",
+        "label": "风暴萨满·部落先知 · 狼皮重铁肩甲与图腾战袍",
+        "category": "狼皮肩甲",
+        "value": "A heavy weathered wolf-pelt fur mantle and a riveted hammered-iron wolf-head pauldron over one shoulder, a beast-fang and bone chest chain, a dark-red and ochre coarse-woven tribal totem tabard with a wide leather war-belt over fitted leather leggings and sturdy boots; the layered fur and iron sit over a fitted torso that follows the natural torso and chest line cleanly; rough primal epic weight.",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "heavy",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "long",
+          "material": "wool",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "inner_top",
+          "outerwear",
+          "bottom",
+          "accessories"
+        ]
+      },
+      {
+        "id": "fc_item_fe_edelgard_academy",
+        "label": "艾黛尔贾特·士官学院皇女 · 黑色双排扣军呢短外套与绯红短斗篷",
+        "category": "军呢外套",
+        "value": "A fitted 19th-century imperial military-academy style black heavy-wool double-breasted short jacket with dark-gold piping and oxidized brass buttons, an open-front deep-crimson wool short capelet over the shoulders fastened by a metal chain clasp at the chest, a pleated deep-black heavy-wool short skirt, a fitted sash waist, and pale platinum long hair with a black silk hair-ribbon; precisely tailored to the natural torso.",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "heavy",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "cropped",
+          "material": "wool",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "inner_top",
+          "outerwear",
+          "bottom",
+          "accessories"
+        ]
+      },
+      {
+        "id": "fc_item_fe_edelgard_emperor",
+        "label": "艾黛尔贾特·绯红霸王战甲 · 深绯红烤漆胸甲与双角皇冠",
+        "category": "帝国胸甲",
+        "value": "A deep-crimson lacquered-metal and dark-gold embossed fitted imperial cuirass with layered pauldrons, a twin-horned crown headpiece, and a wide deep-crimson gold-embroidered imperial cape; contoured plate armor following the natural torso and chest line cleanly; regal and commanding.",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "long",
+          "material": "leather",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "inner_top",
+          "outerwear",
+          "bottom",
+          "accessories"
+        ]
+      },
+      {
+        "id": "fc_item_fe_byleth",
+        "label": "贝雷丝·暗黑披风袖教官 · 深墨黑长摆开衩教官大衣",
+        "category": "长摆教官大衣",
+        "value": "A signature deep-ink-black long-tail split-sleeve educator long coat with dark-gold collar clasps and a leather chest-harness strap structure over a fitted black bodice, a fitted black lower garment and tall leather boots, and short deep-teal-green hair; the tailored coat follows the shoulders and natural torso cleanly, emphatically not an olive-green housemother wool coat.",
+        "meta": {
+          "fit": "fitted",
+          "thickness": "medium",
+          "opacity": "opaque",
+          "neckline": "closed",
+          "length": "long",
+          "material": "wool",
+          "hasStrap": false
+        },
+        "atomic_set": true,
+        "replaces_slots": [
+          "inner_top",
+          "outerwear",
+          "bottom",
+          "footwear",
+          "accessories"
+        ]
+      }
+    ],
+    "bottom": [],
+    "hosiery": [],
+    "footwear": [],
+    "accessories": []
+  },
+  "custom_outfits": []
+}

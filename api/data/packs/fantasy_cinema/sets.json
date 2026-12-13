@@ -1,0 +1,244 @@
+{
+  "schema_version": "2.0.0",
+  "groups": [
+    {
+      "id": "fc_grp_wow",
+      "label": "🐺 魔兽片场 · 艾泽拉斯实拍",
+      "category": "奇幻片场",
+      "franchise_id": "wow_cinema"
+    },
+    {
+      "id": "fc_grp_vp",
+      "label": "⚔️ 北欧女神片场 · 瓦尔哈拉神域",
+      "category": "奇幻片场",
+      "franchise_id": "vp_cinema"
+    },
+    {
+      "id": "fc_grp_fe",
+      "label": "🔥 火焰之纹章片场 · 芙朵拉修道院",
+      "category": "奇幻片场",
+      "franchise_id": "fe_cinema"
+    }
+  ],
+  "sets": [
+    {
+      "id": "fc_set_wow_jaina",
+      "label": "吉安娜·达拉然浮空城大法师",
+      "group_id": "fc_grp_wow",
+      "value": "A live-action fantasy film frame of a young archmage in a fitted deep-violet and pure-white heavy brocade girdled robe, a high-necked corset-laced tailored bodice cinching the waist over a floor-length woven skirt, sculptural openwork gilded pauldrons framing the shoulders, a gilded clavicle clasp-belt across the collarbone, and a gilded ancient-wood staff crowned with a glowing deep-blue crystal; the tailored bodice follows the natural torso and chest line cleanly.",
+      "atomic_set": true,
+      "replaces_slots": [
+        "inner_top",
+        "bottom",
+        "accessories"
+      ],
+      "recommended_scene_id": "fc_scene_wow_dalaran",
+      "recipe": {
+        "inner_top_id": "fc_item_wow_jaina",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "fc_set_wow_sylvanas",
+      "label": "希尔瓦娜斯·暗黑游侠",
+      "group_id": "fc_grp_wow",
+      "value": "A live-action fantasy film frame of a dark ranger in a fitted dark purple-black wrought-iron embossed cuirass with sharply flared spiked pauldrons, a slim dark-grey leather waist-belt over fitted leather leggings and tall boots, a weathered torn deep-violet hooded cloak, a recurve shadow longbow and quiver at her back, and cold silver-white hair; the contoured plate cuirass follows the natural torso and chest line cleanly.",
+      "atomic_set": true,
+      "replaces_slots": [
+        "inner_top",
+        "outerwear",
+        "bottom",
+        "footwear",
+        "accessories"
+      ],
+      "recommended_scene_id": "fc_scene_wow_stormwind",
+      "recipe": {
+        "inner_top_id": null,
+        "outerwear_id": "fc_item_wow_sylvanas",
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "fc_set_wow_bloodelf_mage",
+      "label": "血精灵奥术法师",
+      "group_id": "fc_grp_wow",
+      "value": "A live-action fantasy film frame of a high-elven arcanist in a fitted high-collared deep-crimson mage robe with gold embroidery and openwork filigree shoulder ornaments, long sleeves with gold cuffs, a long embroidered skirt, gracefully long blond hair with slightly pointed ears, and a verdant-green and gold-crimson arcane crystal staff; heavyweight ornate woven fabric following the natural torso and chest line cleanly.",
+      "atomic_set": true,
+      "replaces_slots": [
+        "inner_top",
+        "bottom",
+        "accessories"
+      ],
+      "recommended_scene_id": "fc_scene_wow_silvermoon",
+      "recipe": {
+        "inner_top_id": "fc_item_wow_bloodelf_mage",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "fc_set_wow_shaman",
+      "label": "风暴萨满·部落先知",
+      "group_id": "fc_grp_wow",
+      "value": "A live-action fantasy film frame of a tribal prophet in a heavy weathered wolf-pelt fur mantle and a riveted hammered-iron wolf-head pauldron, a beast-fang bone chest chain, a dark-red and ochre coarse-woven totem tabard with a wide leather war-belt over fitted leather leggings and sturdy boots; rough primal layered weight over a fitted torso.",
+      "atomic_set": true,
+      "replaces_slots": [
+        "inner_top",
+        "outerwear",
+        "bottom",
+        "accessories"
+      ],
+      "recommended_scene_id": "fc_scene_wow_durotar",
+      "recipe": {
+        "inner_top_id": null,
+        "outerwear_id": "fc_item_wow_shaman",
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "fc_set_vp_lenneth",
+      "label": "蕾娜斯·战乙女女武神",
+      "group_id": "fc_grp_vp",
+      "value": "A live-action fantasy film frame of a battle-maiden Valkyrie in a luminous royal-blue cobalt heavy-wool pleated battle skirt with a billowing cape, a bright polished-silver engraved fitted cuirass with paired shoulder and arm guards over pure-white pleated silk-cotton sleeves, light silver-grey hair in a single loose braid, and a fine silver winged filigree tiara; bright sacred high-key tonality, holds no physical handheld weapon in the standing frame, the fitted cuirass follows the natural torso and chest line cleanly.",
+      "atomic_set": true,
+      "replaces_slots": [
+        "inner_top",
+        "outerwear",
+        "bottom",
+        "accessories"
+      ],
+      "recommended_scene_id": "fc_scene_vp_valhalla_cliff",
+      "recipe": {
+        "inner_top_id": "fc_item_vp_lenneth",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "fc_set_vp_silmeria",
+      "label": "希尔梅莉亚·紫银女武神",
+      "group_id": "fc_grp_vp",
+      "value": "A live-action fantasy film frame of a Valkyrie in a fitted deep-violet and dark-silver engraved battle cuirass with a flowing deep-purple battle skirt and cape, contoured silver plate following the natural torso and chest line cleanly, and light silver-blue long hair under a silver winged tiara; cool and aloof, holds no physical handheld weapon in the standing frame.",
+      "atomic_set": true,
+      "replaces_slots": [
+        "inner_top",
+        "outerwear",
+        "bottom",
+        "accessories"
+      ],
+      "recommended_scene_id": "fc_scene_vp_gods_hall",
+      "recipe": {
+        "inner_top_id": "fc_item_vp_silmeria",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "fc_set_vp_freya",
+      "label": "芙蕾·神界女武神",
+      "group_id": "fc_grp_vp",
+      "value": "A live-action fantasy film frame of a divine Valkyrie in an ivory-white and champagne-gold heavy silk gown battle-dress with fine gold-and-silver openwork chest ornament and armlets over a tailored fitted bodice following the natural torso and chest line cleanly into a long flowing gown, with long soft wavy golden hair; sacred elegant high-couture finish, holds no physical handheld weapon in the standing frame.",
+      "atomic_set": true,
+      "replaces_slots": [
+        "inner_top",
+        "bottom",
+        "accessories"
+      ],
+      "recommended_scene_id": "fc_scene_vp_ice_cliff_altar",
+      "recipe": {
+        "inner_top_id": "fc_item_vp_freya",
+        "outerwear_id": null,
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "fc_set_fe_edelgard_academy",
+      "label": "艾黛尔贾特·士官学院皇女",
+      "group_id": "fc_grp_fe",
+      "value": "A live-action fantasy film frame of an imperial cadet princess in a fitted 19th-century imperial military-academy style black heavy-wool double-breasted short jacket with dark-gold piping and oxidized brass buttons, an open-front deep-crimson wool short capelet fastened by a metal chain clasp, a deep-black heavy-wool pleated short skirt, and pale platinum long hair with a black silk ribbon; precisely tailored to the natural torso.",
+      "atomic_set": true,
+      "replaces_slots": [
+        "inner_top",
+        "outerwear",
+        "bottom",
+        "accessories"
+      ],
+      "recommended_scene_id": "fc_scene_fe_garreg_monastery",
+      "recipe": {
+        "inner_top_id": null,
+        "outerwear_id": "fc_item_fe_edelgard_academy",
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "fc_set_fe_edelgard_emperor",
+      "label": "艾黛尔贾特·绯红霸王战甲",
+      "group_id": "fc_grp_fe",
+      "value": "A live-action fantasy film frame of an emperor in a deep-crimson lacquered-metal and dark-gold embossed fitted imperial cuirass with layered pauldrons, a twin-horned crown headpiece, and a wide deep-crimson gold-embroidered imperial cape; contoured plate armor following the natural torso and chest line cleanly, regal and commanding.",
+      "atomic_set": true,
+      "replaces_slots": [
+        "inner_top",
+        "outerwear",
+        "bottom",
+        "accessories"
+      ],
+      "recommended_scene_id": "fc_scene_fe_imperial_throne",
+      "recipe": {
+        "inner_top_id": null,
+        "outerwear_id": "fc_item_fe_edelgard_emperor",
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    },
+    {
+      "id": "fc_set_fe_byleth",
+      "label": "贝雷丝·暗黑披风袖教官",
+      "group_id": "fc_grp_fe",
+      "value": "A live-action fantasy film frame of a sword instructor in a signature deep-ink-black long-tail split-sleeve educator long coat with dark-gold collar clasps and a leather chest-harness strap structure over a fitted black bodice, a fitted black lower garment and tall leather boots, and short deep-teal-green hair; the tailored coat follows the shoulders and natural torso cleanly, emphatically not an olive-green housemother coat.",
+      "atomic_set": true,
+      "replaces_slots": [
+        "inner_top",
+        "outerwear",
+        "bottom",
+        "footwear",
+        "accessories"
+      ],
+      "recommended_scene_id": "fc_scene_fe_training_yard",
+      "recipe": {
+        "inner_top_id": null,
+        "outerwear_id": "fc_item_fe_byleth",
+        "bottom_id": null,
+        "hosiery_id": null,
+        "footwear_id": null,
+        "accessory_ids": []
+      }
+    }
+  ]
+}

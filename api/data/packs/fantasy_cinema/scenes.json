@@ -1,0 +1,109 @@
+{
+  "schema_version": "2.0.0",
+  "groups": [
+    {
+      "id": "fc_scene_grp_wow",
+      "label": "🐺 魔兽片场实景",
+      "category": "奇幻片场",
+      "franchise_id": "wow_cinema"
+    },
+    {
+      "id": "fc_scene_grp_vp",
+      "label": "⚔️ 北欧女神片场实景",
+      "category": "奇幻片场",
+      "franchise_id": "vp_cinema"
+    },
+    {
+      "id": "fc_scene_grp_fe",
+      "label": "🔥 火焰之纹章片场实景",
+      "category": "奇幻片场",
+      "franchise_id": "fe_cinema"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "fc_scene_vp_valhalla_cliff",
+      "label": "瓦尔哈拉云海之巅苍蓝巨石神殿悬崖露台",
+      "value": "A cliff-edge terrace of a vast pale-stone divine temple above a sea of clouds at the summit, clear cool-blue high-altitude sky with a breaking crack of golden dawn light, weathered blue-grey megalithic pillars and carved stone floor, thin clouds drifting past the ledge, bright and airy rather than crushed to black.",
+      "group_id": "fc_scene_grp_vp",
+      "main": true
+    },
+    {
+      "id": "fc_scene_wow_dalaran",
+      "label": "雨夜达拉然浮空城紫金尖塔广场",
+      "value": "Rain-soaked floating-city plaza at night, towering violet and gold-trimmed spires rising into a dark cloudy sky, enormous battle banners hanging from stone colonnades, wet cobblestones reflecting violet arcane lamplight, drifting rain mist and distant glowing runes in the background.",
+      "group_id": "fc_scene_grp_wow",
+      "main": true
+    },
+    {
+      "id": "fc_scene_wow_durotar",
+      "label": "杜隆塔尔红岩峭壁与篝火战鼓营地",
+      "value": "Red-rock canyon cliffs of a scorched frontier under a hazy amber sky, a rough wartime camp with war drums, hide tents and a crackling bonfire, dust drifting through low golden light, distant mesas layered in warm haze.",
+      "group_id": "fc_scene_grp_wow",
+      "main": true
+    },
+    {
+      "id": "fc_scene_wow_silvermoon",
+      "label": "银月城金秋古遗迹石道",
+      "value": "Autumn golden forest ruins of an ancient elven city, broken marble colonnades overgrown with vines, crimson and gold leaves drifting across a worn stone path, tall spired ruins catching warm dappled sunlight, soft floating motes in the air.",
+      "group_id": "fc_scene_grp_wow",
+      "main": true
+    },
+    {
+      "id": "fc_scene_wow_stormwind",
+      "label": "暴风城雨夜石砌要塞城墙",
+      "value": "Rain-lashed stone fortress ramparts at night, massive crenellated walls and towers, torches guttering in the wet wind, puddles on the parapet reflecting cold torchlight, low storm clouds and distant lightning glow behind the battlements.",
+      "group_id": "fc_scene_grp_wow",
+      "main": true
+    },
+    {
+      "id": "fc_scene_vp_midgard_battlefield",
+      "label": "米德加尔德薄雾古战场石碑遗迹",
+      "value": "A mist-shrouded ancient battlefield on the mortal realm, scattered weathered rune-stones and broken monument slabs across a foggy moor, pale diffused light filtering through low mist, cold damp ground and distant silhouettes of ruined standing stones.",
+      "group_id": "fc_scene_grp_vp",
+      "main": true
+    },
+    {
+      "id": "fc_scene_vp_gods_hall",
+      "label": "神界大理石高耸长廊与穿透云层清冷圣光",
+      "value": "A soaring marble hall of the gods, tall fluted columns receding into a long nave, shafts of cool sacred light piercing down through high cloud-filtered openings, polished stone floor with soft reflections, faint drifting dust in the light shafts.",
+      "group_id": "fc_scene_grp_vp",
+      "main": true
+    },
+    {
+      "id": "fc_scene_vp_ice_cliff_altar",
+      "label": "冰岛风雪悬崖祭坛",
+      "value": "A windswept ice-cliff altar overlooking a frozen sea, snow flurries driven across dark basalt rock and an ancient carved stone altar, pale cold overcast light, drifting spindrift and distant icebergs in a hazy grey-blue sky.",
+      "group_id": "fc_scene_grp_vp",
+      "main": true
+    },
+    {
+      "id": "fc_scene_fe_garreg_monastery",
+      "label": "加尔古·玛库大修道院午后斜阳石灰岩拱廊",
+      "value": "Afternoon slanting sunlight through a limestone cloister arcade of a grand monastery, rows of Romanesque arches casting long shadows across a stone-flagged walk, ivy on the pillars, warm gold light pooling on the floor, quiet courtyard greenery beyond the arches.",
+      "group_id": "fc_scene_grp_fe",
+      "main": true
+    },
+    {
+      "id": "fc_scene_fe_training_yard",
+      "label": "大修道院雾霭石砖演武场与赤红军旗",
+      "value": "A misty stone-brick training yard within the monastery grounds, red and gold military banners hanging limp in damp air, wooden practice racks and worn flagstones, soft diffused morning fog, faint torch glow along the walls.",
+      "group_id": "fc_scene_grp_fe",
+      "main": true
+    },
+    {
+      "id": "fc_scene_fe_imperial_throne",
+      "label": "帝国皇宫哥特式彩窗议事厅",
+      "value": "A vast gothic audience hall of an empire palace, towering stained-glass windows casting colored shafts of light across a polished stone floor, high vaulted ribs and gilded columns, a raised throne dais in deep shadow, drifting dust in the coloured beams.",
+      "group_id": "fc_scene_grp_fe",
+      "main": true
+    },
+    {
+      "id": "fc_scene_fe_battlefield_hill",
+      "label": "古战场黄昏硝烟丘陵高地",
+      "value": "A windswept grassy highland ridge at dusk overlooking a hazy battlefield, thin smoke and dust drifting over rolling hills, broken spears and trampled earth in the mid-ground, low amber sunset light raking across the grass, distant banners in soft haze.",
+      "group_id": "fc_scene_grp_fe",
+      "main": true
+    }
+  ]
+}

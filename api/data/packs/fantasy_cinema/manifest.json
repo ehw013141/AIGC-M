@@ -1,0 +1,19 @@
+{
+  "schema_version": "2.0.0",
+  "id": "fantasy_cinema",
+  "name": "奇幻片场实拍",
+  "subtitle": "Fantasy Cinema · Live-Action Film Still",
+  "description": "魔兽、北欧女神与火焰之纹章三大片场的招牌角色实拍定装，重工织物与金属铠甲，保留贴身剪裁与立体胸甲轮廓。",
+  "enabled": true,
+  "order": 5,
+  "render_profile": "cinema_set",
+  "cover": null,
+  "default_set_id": "fc_set_vp_lenneth",
+  "tags": [
+    "电影实拍",
+    "魔兽",
+    "北欧女神",
+    "火焰之纹章",
+    "奇幻大片"
+  ]
+}
