@@ -1,5 +1,5 @@
 /* ==========================================================================
- * 衍生管线（AB 反差 / 2D 拼豆 / 小红书文案）
+ * 衍生管线（AB 反差 / 2D 拼豆）
  *
  * 设计约束：
  * - 入参一律经 getter 注入，本管线对 formState / refImages 只读，绝不回写正向字段；
@@ -16,8 +16,7 @@ import {
 import { gatewayHeaders } from "./useGatewayConfig"
 import { resolveGalleryMediaDataUrl } from "../utils/galleryMedia"
 
-export type DerivativeType = "contrast_b" | "pixel_bead" | ""
-export type DerivativeSource = "canvas" | "upload" | "history"
+export type DerivativeType = "contrast_b" | ""
 
 /** 历史图源（作品库内部坐标；dataUrl 可选，缺省时运行期按坐标回源解析） */
 export interface DerivativeHistorySource {
@@ -89,26 +88,14 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
   const derivativeImage = ref<string | null>(null)
   const derivativeFilename = ref("")
   const derivativeArchivedPath = ref("")
-  const derivativeLabel = ref("")
   const derivativeStage = ref("")
   const derivativeElapsed = ref(0)
   const derivativeError = ref("")
-  /** B 面 / 拼豆的最终提示词（xhs 复用） */
-  const derivativePrompt = ref("")
 
   // ==================== 锁存的源图（对比态左图） ====================
   const sourceImage = ref<string | null>(null)
   const sourceFilename = ref("")
   const sourceArchivedPath = ref("")
-  const sourcePrompt = ref("")
-  const sourceSceneLabel = ref("")
-  const sourceClothingLabel = ref("")
-  const sourcePoseLabel = ref("")
-
-  // ==================== 浮层配方与源图选择 ====================
-  const activeRecipe = ref<"contrast_b" | "pixel_bead">("contrast_b")
-  /** -1 表示「当前成片」，>=0 表示左栏第 N 张上传图 */
-  const uploadSourceIndex = ref<number>(-1)
 
   // ==================== 历史图源覆盖（作品库历史图） ====================
   /** 设置后 AB 反差 / 2D 拼豆 / 看图说话优先以该历史作品图为源；null 回落当前画布 */
@@ -142,20 +129,6 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
   const contrastPresetTab = ref<string>("eat")
   const contrastSelectedId = ref<string>("")
   const contrastCustomText = ref<string>("")
-
-  const selectedContrastMaster = computed<DerivativePresetOption | null>(() => {
-    const tab = contrastPresetTabs.value.find(t => t.tab === contrastPresetTab.value)
-    const options = Array.isArray(tab?.options) ? tab!.options : []
-    return options.find((o: DerivativePresetOption) => o.id === contrastSelectedId.value) || null
-  })
-
-  // ==================== 看图说话就绪态（AB 反差双拍归档完成） ====================
-  const xhsReady = computed(
-    () =>
-      derivativeType.value === "contrast_b" &&
-      Boolean(sourceArchivedPath.value) &&
-      Boolean(derivativeArchivedPath.value)
-  )
 
   // ==================== 计时器 / 中止 / 代次 ====================
   let derivativeTimer: ReturnType<typeof setInterval> | null = null
@@ -242,8 +215,6 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
     derivativeImage.value = null
     derivativeFilename.value = ""
     derivativeArchivedPath.value = ""
-    derivativeLabel.value = master?.label || custom || "B 面"
-    derivativePrompt.value = ""
     derivativeStage.value = history ? "读取历史图源" : "编译 B 面提示词"
     startDerivativeTimer()
 
@@ -266,10 +237,6 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
       sourceImage.value = lockedAImage
       sourceFilename.value = lockedAFilename
       sourceArchivedPath.value = resolved.archivedPath
-      sourcePrompt.value = lockedAPrompt
-      sourceSceneLabel.value = deps.getShortLabel("scene")
-      sourceClothingLabel.value = deps.getShortLabel("clothing")
-      sourcePoseLabel.value = deps.getShortLabel("pose")
       derivativeStage.value = "编译 B 面提示词"
 
       const compileRes = await fetch(`${deps.apiBase}/api/prior/compile-contrast-b`, {
@@ -295,7 +262,6 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
         return
       }
 
-      derivativePrompt.value = compileData.prompt
       derivativeStage.value = "生成 B 面图像"
 
       const genRes = await fetch(`${deps.apiBase}/api/generate`, {
@@ -379,26 +345,18 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
     derivativeFilename.value = ""
     derivativeArchivedPath.value = ""
     derivativeError.value = ""
-    derivativeLabel.value = ""
-    derivativePrompt.value = ""
     derivativeStage.value = ""
     derivativeElapsed.value = 0
     sourceImage.value = null
     sourceFilename.value = ""
     sourceArchivedPath.value = ""
-    sourcePrompt.value = ""
-    sourceSceneLabel.value = ""
-    sourceClothingLabel.value = ""
-    sourcePoseLabel.value = ""
   }
 
   /** 拼图导出（左右并排合成为一张）后缀 */
-  const collageSuffix = () =>
-    derivativeType.value === "pixel_bead" ? "_pixel_collage" : "_AB_collage"
+  const collageSuffix = () => "_AB_collage"
 
   /** 单图下载（衍生侧那一张）后缀，不带 collage 语义 */
-  const singleDownloadSuffix = () =>
-    derivativeType.value === "pixel_bead" ? "_pixel" : "_AB_B"
+  const singleDownloadSuffix = () => "_AB_B"
 
   const downloadBoth = async () => {
     const left = sourceImage.value || deps.generatedImage()
@@ -454,10 +412,6 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
     }
   }
 
-  // ==================== 看图说话 ====================
-  // 文案生成已整体迁至 CopywritingPanel（/api/prior/image-story），
-  // 此处仅保留 xhsReady 供画布底栏入口可用性判断，不再发起 xhs-copy 请求。
-
   onUnmounted(() => {
     requestSeq += 1
     if (derivativeAbortController) {
@@ -474,22 +428,13 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
     derivativeImage,
     derivativeFilename,
     derivativeArchivedPath,
-    derivativeLabel,
     derivativeStage,
     derivativeElapsed,
     derivativeError,
-    derivativePrompt,
     // 锁存源图
     sourceImage,
     sourceFilename,
     sourceArchivedPath,
-    sourcePrompt,
-    sourceSceneLabel,
-    sourceClothingLabel,
-    sourcePoseLabel,
-    // 浮层配方与源图选择
-    activeRecipe,
-    uploadSourceIndex,
     // 历史图源（作品库历史图）
     historySource,
     setHistorySource,
@@ -499,9 +444,6 @@ export function useDerivativePipeline(deps: DerivativePipelineDeps) {
     contrastPresetTab,
     contrastSelectedId,
     contrastCustomText,
-    selectedContrastMaster,
-    // 看图说话就绪态
-    xhsReady,
     // 方法
     fetchContrastBPresets,
     runContrastB,

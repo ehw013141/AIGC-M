@@ -4,7 +4,7 @@ import type { RenderErrorState } from "../utils/renderErrors"
 import CopywritingPanel from "./CopywritingPanel.vue"
 import type { GalleryRef } from "../types/packs"
 
-type DerivativeType = "contrast_b" | "pixel_bead" | ""
+type DerivativeType = "contrast_b" | ""
 
 const props = defineProps<{
   loading: boolean
@@ -31,8 +31,6 @@ const props = defineProps<{
   sourceImage: string | null
   derivativeLoading: boolean
   derivativeStageLabel: string
-  /** AB 反差双拍归档态（保留旧入口可用性判断） */
-  xhsReady: boolean
   apiBase: string
   /** 内部作品库坐标（当前成片 / 衍生 B 面）；null 时面板展示边界提示 */
   xhsGalleryRef: GalleryRef | null
@@ -53,8 +51,6 @@ const emit = defineEmits<{
   (e: "clear-image"): void
   (e: "clear-replay-msg"): void
   (e: "cancel-derivative"): void
-  (e: "toggle-xhs-popover"): void
-  (e: "close-xhs-popover"): void
   /** Batch 3：看图说话依赖 DeepSeek，未连通时上抛请求打开网关配置弹窗 */
   (e: "need-gateway"): void
   (e: "export-collage"): void
@@ -81,18 +77,12 @@ const toggleXhsPopover = () => {
     emit("need-gateway")
     return
   }
-  if (!props.xhsReady && !props.xhsGalleryRef && !xhsPopoverOpen.value) return
+  if (!props.xhsGalleryRef && !xhsPopoverOpen.value) return
   xhsPopoverOpen.value = !xhsPopoverOpen.value
-  if (xhsPopoverOpen.value) {
-    emit("toggle-xhs-popover")
-  } else {
-    emit("close-xhs-popover")
-  }
 }
 
 const closeXhsPopover = () => {
   xhsPopoverOpen.value = false
-  emit("close-xhs-popover")
 }
 
 // 创意中心外部请求：信号自增即打开既有看图说话面板（沿用同一守卫）
@@ -104,9 +94,8 @@ watch(
       emit("need-gateway")
       return
     }
-    if (!props.xhsReady && !props.xhsGalleryRef) return
+    if (!props.xhsGalleryRef) return
     xhsPopoverOpen.value = true
-    emit("toggle-xhs-popover")
   }
 )
 
@@ -124,14 +113,11 @@ watch(
   }
 )
 
-// 衍生图角标 / 加载占位文案按配方泛化
-const isPixelBead = computed(() => props.derivativeType === "pixel_bead")
-const sourceBadge = computed(() => (isPixelBead.value ? "原图" : "A 面"))
-const derivativeBadge = computed(() => (isPixelBead.value ? "2D 拼豆" : "B 面"))
+// 衍生图角标 / 加载占位文案（当前仅 AB 反差单配方）
+const sourceBadge = computed(() => "A 面")
+const derivativeBadge = computed(() => "B 面")
 const sourceImg = computed(() => props.sourceImage || props.generatedImage || "")
-const derivativePendingTitle = computed(() =>
-  isPixelBead.value ? "2D 拼豆生成中…" : "B 面生成中…"
-)
+const derivativePendingTitle = computed(() => "B 面生成中…")
 </script>
 
 <template>
@@ -323,7 +309,7 @@ const derivativePendingTitle = computed(() =>
         </span>
       </template>
       <template v-else-if="derivativeImage">
-        <span>{{ sourceBadge }} ✅ · {{ derivativeBadge }} ✅<template v-if="xhsReady"> · 点击任一张放大</template></span>
+        <span>{{ sourceBadge }} ✅ · {{ derivativeBadge }} ✅<template v-if="xhsGalleryRef"> · 点击任一张放大</template></span>
         <span v-if="derivativeError" class="cfb-inline-err" :title="derivativeError">{{ derivativeError }}</span>
       </template>
       <template v-else-if="generatedImage">
@@ -356,7 +342,7 @@ const derivativePendingTitle = computed(() =>
         <button type="button" class="cfb-btn" @click="emit('export-collage')" title="将两张并排导出为一张拼图">
           🧩 导出拼图
         </button>
-        <button type="button" class="cfb-btn accent" :disabled="!xhsReady && !xhsGalleryRef"
+        <button type="button" class="cfb-btn accent" :disabled="!xhsGalleryRef"
           :title="xhsGalleryRef ? '看图说话（基于作品库成图）' : '双面归档完成后可用'" @click="toggleXhsPopover">
           ✍️ 看图说话
         </button>
