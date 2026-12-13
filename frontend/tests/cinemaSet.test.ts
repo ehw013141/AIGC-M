@@ -366,3 +366,93 @@ describe("编译输出无禁用词（代表夹具全档位）", () => {
     expect(failures).toEqual([])
   })
 })
+
+/* ==================== P-FC2.2：全景别体量透传 + wide_hero 光学解耦 ==================== */
+
+const FREYA_ATTIRE =
+  "An ivory-white and champagne-gold heavy silk high-couture gown battle-dress, fine gold-and-silver openwork chest ornament and matching armlets over a tailored fitted bodice following her natural upper torso silhouette cleanly and flowing into a long draped silk gown with soft ribbon-like folds, long softly wavy golden hair; delicate radiant elegance kept entirely in soft silk and fine openwork metal trim, with no heavy steel shoulder plates and no metal hip armor."
+
+const D_CUP = "generous, high-volume bust with pronounced forward projection"
+
+/** 高处微侧身远望画外：无施法手势 / 光枪 / 火星 */
+const HIGH_VANTAGE_POSE =
+  "Standing at a high vantage, turned slightly to one side and gazing off-frame toward the horizon, her weight settled and posture calm."
+
+describe("P-FC2.2 全景别体量透传（D 档合身 attire）", () => {
+  const cases: Array<{
+    hero_shot: "none" | "wide_hero" | "cut_in"
+    shot_type: string
+    label: string
+  }> = [
+    {
+      hero_shot: "none",
+      shot_type: "full body shot, head-to-toe framing, entire figure grounded on the floor",
+      label: "标准全身",
+    },
+    {
+      hero_shot: "wide_hero",
+      shot_type: "full body shot, head-to-toe framing, entire figure grounded on the floor",
+      label: "wide_hero",
+    },
+    {
+      hero_shot: "cut_in",
+      shot_type: "close-up, tight framing from the shoulders up",
+      label: "cut_in",
+    },
+  ]
+
+  it("标准全身 / wide_hero / cut_in 三者均含 broad 立体体量语义", () => {
+    for (const { hero_shot, shot_type, label } of cases) {
+      const result = cinemaSetBuilder.build(
+        makeCtx({ cup_size: D_CUP, clothing: FREYA_ATTIRE, hero_shot, shot_type })
+      )
+      const body = result.prompt.toLowerCase()
+      expect(body, `${label} 缺 fuller bust`).toContain("fuller bust")
+      expect(body, `${label} 缺 rounded convex`).toContain("rounded convex")
+    }
+  })
+
+  it("合身 attire 三机位均不再追加腰线接缝句", () => {
+    for (const { hero_shot, shot_type, label } of cases) {
+      const result = cinemaSetBuilder.build(
+        makeCtx({ cup_size: D_CUP, clothing: FREYA_ATTIRE, hero_shot, shot_type })
+      )
+      expect(
+        result.prompt,
+        `${label} 仍出现腰线接缝句`
+      ).not.toContain("meeting the waist with clean structural seam lines")
+    }
+  })
+
+  it("cut_in 仍无任何下半身 / 腿部 token", () => {
+    const result = cinemaSetBuilder.build(
+      makeCtx({
+        cup_size: D_CUP,
+        clothing: FREYA_ATTIRE,
+        hero_shot: "cut_in",
+        shot_type: "close-up, tight framing from the shoulders up",
+      })
+    )
+    expect(LOWER_BODY_TOKENS.test(result.prompt)).toBe(false)
+  })
+})
+
+describe("P-FC2.2 wide_hero 光学解耦 + 接地防脚崩", () => {
+  const result = cinemaSetBuilder.build(
+    makeCtx({ clothing: SYLVANAS_ATTIRE, pose: HIGH_VANTAGE_POSE, hero_shot: "wide_hero" })
+  )
+
+  it("不含 staff / lance / casting palm / sparks / splashes", () => {
+    const body = result.prompt.toLowerCase()
+    for (const banned of ["staff", "lance", "casting palm", "sparks", "splashes"]) {
+      expect(body, `wide_hero 仍含 ${banned}`).not.toContain(banned)
+    }
+  })
+
+  it("仍保留 24mm / 1-125s / forced perspective 与接地句", () => {
+    expect(result.prompt).toContain("24mm")
+    expect(result.prompt).toContain("1/125s")
+    expect(result.prompt.toLowerCase()).toContain("forced perspective")
+    expect(result.prompt.toLowerCase()).toContain("footing stays grounded")
+  })
+})

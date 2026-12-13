@@ -83,15 +83,15 @@
       "id": "fc_pose_vp_drooping_sword",
       "label": "战乙女单手垂剑静立落羽",
       "group_id": "fc_pose_grp_vp",
-      "value": "Standing still with a pale ribbon of condensed holy light trailing from one lowered hand at her side, a manifestation of radiant light rather than a forged implement, the other arm relaxed, quiet composed posture, gaze drifting off-frame toward the cloud sea; solid white physical feathers with cool-blue subsurface translucency fall on a slow diagonal catching backlight, some blurred near the lens, drifting haze behind.",
-      "cut_in_value": "framed from the shoulders up, a lowered hand grazing the lower frame edge, trailing a pale ribbon of condensed holy light, quiet composure across her face and silver cuirass, solid white feathers with cool-blue translucency blurred in the extreme foreground, her gaze drifting off-frame toward the cloud sea."
+      "value": "Standing still with one hand lowered naturally at her side, wrapped around an engraved silver cross-guard from which a long straight tapered plane of condensed holy light points straight downward beside her knee and hem, a manifestation of radiant light rather than a forged implement, the other arm relaxed, quiet composed posture, gaze drifting off-frame toward the cloud sea; solid white physical feathers with cool-blue subsurface translucency fall on a slow diagonal catching backlight, some blurred near the lens, drifting haze behind.",
+      "cut_in_value": "framed from the shoulders up, a lowered hand grazing the lower frame edge wrapped around an engraved silver cross-guard, a long straight tapered plane of condensed holy light falling straight down out of the lower edge, quiet composure across her face and silver cuirass, solid white feathers with cool-blue translucency blurred in the extreme foreground, her gaze drifting off-frame toward the cloud sea."
     },
     {
       "id": "fc_pose_vp_holy_blade_charge",
       "label": "圣光剑锋蓄力斩击起手",
       "group_id": "fc_pose_grp_vp",
-      "value": "Winding up for a strike with both hands drawing back a lance of condensed searing-white holy light, a pure energy construct rather than a forged metal implement, the radiant shaft wrapped in a restrained searing-white holy arc with faint heat shimmer rolling off it; a soft cone of light throws rim highlights along the silver arm guards, dust and slight air distortion curling in its wake, hair swept back by the gathering force; gaze cast off-frame, the eyes clearly directed away from the lens.",
-      "cut_in_value": "framed from the shoulders up, both hands drawing back a lance of searing-white holy light surging into the upper frame edge, the radiant arc throwing rim light along the silver arm guards, dust and faint air distortion curling in blurred foreground motes, heated light grazing her face, her eyes cast off-frame."
+      "value": "Winding up into a two-handed guard with both hands wrapped around an engraved silver cross-guard, a broad flat tapered plane of condensed searing-white holy light extending from the guard, a pure energy construct rather than a forged metal implement, the widening luminous plane wrapped in a restrained searing-white holy glow with faint heat shimmer rolling off it; a soft cone of light throws rim highlights along the silver arm guards, dust and slight air distortion curling in its wake, hair swept back by the gathering force; gaze cast off-frame, the eyes clearly directed away from the lens.",
+      "cut_in_value": "framed from the shoulders up, both hands drawing back around the engraved silver cross-guard as a broad flat tapered plane of condensed searing-white holy light surges into the upper frame edge, the luminous glow throwing rim light along the silver arm guards, dust and faint air distortion curling in blurred foreground motes, radiant light grazing her face, her eyes cast off-frame."
     },
     {
       "id": "fc_pose_fe_heavy_axe_swing",

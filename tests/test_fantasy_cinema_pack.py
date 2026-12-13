@@ -211,6 +211,23 @@ def test_nibelung_cut_in_value_is_shoulder_safe(real_client):
     assert CUT_IN_FORBIDDEN_RE.search(cut_in) is None, cut_in
 
 
+# P-FC2.2：北欧两剑姿改写字面「光之刃/光平面」，不得回退到 lance / shaft / ribbon 旧措辞
+NORDIC_SWORD_POSE_IDS = ("fc_pose_vp_holy_blade_charge", "fc_pose_vp_drooping_sword")
+LEGACY_LANCE_TOKEN_RE = re.compile(r"\b(?:lance|shaft|ribbon)\b", re.I)
+
+
+def test_nordic_sword_poses_have_no_lance_shaft_ribbon(real_client):
+    poses = _detail(real_client)["poses"]["poses"]
+    for pose_id in NORDIC_SWORD_POSE_IDS:
+        pose = next((p for p in poses if p["id"] == pose_id), None)
+        assert pose is not None, f"{pose_id} 缺失"
+        for field in ("value", "cut_in_value"):
+            text = pose.get(field)
+            assert isinstance(text, str) and text.strip(), f"{pose_id}.{field} 缺失"
+            hit = LEGACY_LANCE_TOKEN_RE.search(text)
+            assert hit is None, f"{pose_id}.{field} 命中旧措辞 {hit.group(0)}"
+
+
 def test_legacy_pack_has_no_poses_key(real_client):
     resp = real_client.get("/api/packs/urban_chic")
     assert resp.status_code == 200

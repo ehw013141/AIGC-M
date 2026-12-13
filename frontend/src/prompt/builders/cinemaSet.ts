@@ -17,6 +17,7 @@ import {
 } from "./photography/traces"
 import {
   BUST_TAILORING_PHRASES,
+  BUST_VOLUME_ONLY_PHRASES,
   CUT_IN_CROP_BOUNDARY,
   DEFAULT_CINEMA_OPTICS,
   DEFAULT_HERO_SHOT,
@@ -156,6 +157,56 @@ function asText(value: unknown): string {
 
 function trimSentence(text: string): string {
   return text.replace(/[\s,;.]+$/g, "").trim()
+}
+
+/* ============================ 戏服材质判定（硬边界自适应） ============================ */
+
+const SOFT_MATERIALS = new Set([
+  "silk",
+  "satin",
+  "chiffon",
+  "brocade",
+  "velvet",
+  "lace",
+  "tulle",
+  "organza",
+  "cotton",
+  "linen",
+])
+const ARMOR_TEXT_RE =
+  /\b(?:armor|armour|plate|cuirass|pauldrons?|breastplate|mail|greaves?|wrought-iron|spiked|forged|steel)\b/i
+
+/** 判断是否为柔软高定系（无真实甲片）：material 命中软材质优先，否则按去否定后的文本判甲 */
+function isSoftCouture(attire: string, material?: string): boolean {
+  if (material && SOFT_MATERIALS.has(material.toLowerCase())) return true
+  const stripped = attire.replace(
+    /\b(?:no|without|never|not)\b[^.;]*\b(?:steel|iron|metal|plate|pauldrons?|armor|armour|greaves?)\b[^.;]*/gi,
+    " "
+  )
+  return !ARMOR_TEXT_RE.test(stripped)
+}
+
+/** 从 form.modular_wardrobe 各槽单品 meta.material 解析面料；拿不到返回空串 */
+function resolveAttireMaterial(form: Record<string, unknown>): string {
+  const wardrobe = form.modular_wardrobe
+  if (!wardrobe || typeof wardrobe !== "object") return ""
+  const slots = wardrobe as Record<string, unknown>
+  const candidates: unknown[] = [
+    slots.inner_top,
+    slots.outerwear,
+    slots.bottom,
+    slots.hosiery,
+    slots.footwear,
+    ...(Array.isArray(slots.accessories) ? slots.accessories : []),
+  ]
+  for (const slot of candidates) {
+    if (!slot || typeof slot !== "object") continue
+    const meta = (slot as Record<string, unknown>).meta
+    if (!meta || typeof meta !== "object") continue
+    const material = (meta as Record<string, unknown>).material
+    if (typeof material === "string" && material.trim()) return material.trim()
+  }
+  return ""
 }
 
 /* ============================ 编译器主体 ============================ */
@@ -307,7 +358,11 @@ export const cinemaSetBuilder = {
       para2Parts.push(
         `Built for her ${bodyLabel}: ${getBustTailoringPhraseCutIn(bustLevel)}.`
       )
-    } else if (cupSize.trim() && !attireAlreadyTailored) {
+    } else if (cupSize.trim() && attireAlreadyTailored) {
+      para2Parts.push(
+        `Built for her ${bodyLabel}: ${BUST_VOLUME_ONLY_PHRASES[bustLevel]}.`
+      )
+    } else if (cupSize.trim()) {
       const tailoringPhrase = BUST_TAILORING_PHRASES[bustLevel]
       para2Parts.push(
         `Built for her ${bodyLabel}: ${tailoringPhrase}, meeting the waist with clean structural seam lines.`
@@ -383,7 +438,9 @@ export const cinemaSetBuilder = {
                 : "Keep natural film framing intact"
 
     const boundaryParts = [
-      "Every armor plate is physically forged in-scene with real metal weight, dents, scratches, and worn leather, never a costume-shop imitation or a plastic toy prop",
+      isSoftCouture(attire, resolveAttireMaterial(form))
+        ? "Every garment is real in-scene costume craft with true fabric weight, genuine silk sheen, soft ribbon-like folds, fine gold-and-silver openwork trim, and natural shadowed creases, never a costume-shop imitation or a plastic toy prop"
+        : "Every armor plate is physically forged in-scene with real metal weight, dents, scratches, and worn leather, never a costume-shop imitation or a plastic toy prop",
       "All magic light is volumetric in-scene illumination with real light particles and genuine falloff, never a two-dimensional game-UI effect sticker",
       "The frame is filled edge to edge at full height with no matte bars of any kind",
       cropBoundary,

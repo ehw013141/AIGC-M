@@ -75,11 +75,11 @@ export const CUT_IN_OPTICAL_BLOCK =
   "85mm wide-aperture fateful cut-in, the camera tilted 8–12° into a Dutch angle; a hard side-angled key light casts wet specular highlights down the near half of her face with twin bright catchlights glowing in both irises while the far side falls into deep shadow; drifting feathers, embers, or shimmering spark motes blur out of focus in the extreme foreground."
 
 /**
- * 24mm 广角英雄机位（Wide Hero）：低机位强透视 + 1/125s 冻结飞溅 + 硬轮廓光。
+ * 24mm 广角英雄机位（Wide Hero）：低机位强透视 + 1/125s 冻结飘尘/发丝 + 硬轮廓光 + 接地防脚崩。
  * UI 侧同时把 shot_type 对齐到现有「全身照 (Full Body)」值。
  */
 export const WIDE_HERO_OPTICAL_BLOCK =
-  "24mm ultra-wide low-angle hero view with forced perspective, the raised luminous staff or radiant energy lance or an open casting palm thrust toward the near foreground edge and looming large while her body recedes into depth; a 1/125s shutter freezing scattered sparks and splashes with subtle motion blur on the cape and loose hair, and a hard rim light separating her from the background haze."
+  "24mm ultra-wide low-angle hero view with forced perspective, the near foreground drawn large while her figure recedes into the depth of the environment; a fast 1/125s shutter freezes drifting haze, floating dust motes, and the trailing edges of loose hair and fabric with only the faintest natural motion blur; a hard rim light separates her from the background haze, and her footing stays grounded with the full lower silhouette kept inside the bottom edge, never crushed or clipped by the ultra-wide lens."
 
 /** Cut-In 固定裁剪边界句（不含任何下装名词，禁止回填 skirt/boots 等 token） */
 export const CUT_IN_CROP_BOUNDARY =
@@ -237,6 +237,23 @@ export const BUST_TAILORING_PHRASES: Record<BustImpactLevel, string> = {
 
 export function getBustTailoringPhrase(level: BustImpactLevel): string {
   return BUST_TAILORING_PHRASES[level] || BUST_TAILORING_PHRASES.moderate
+}
+
+/**
+ * 合身态体量句：attire 已自带 torso 合身句时使用。无 waist、无 flat、无 plate/panel，材质中性。
+ * 键与 BUST_TAILORING_PHRASES 的 bustLevel 一致。
+ */
+export const BUST_VOLUME_ONLY_PHRASES: Record<BustImpactLevel, string> = {
+  minimal:
+    "her bust holds a quiet but genuine rounded contour with subtle real volume across the upper chest",
+  compact:
+    "her compact bust holds a tidy rounded contour with true three-dimensional presence across the upper chest",
+  moderate:
+    "her natural bust carries a clean rounded contour with real three-dimensional volume across the upper chest",
+  broad:
+    "her fuller bust carries real rounded convex volume, standing out in genuine three-dimensional relief across the upper chest",
+  dominant:
+    "her deep high-volume bust carries a full rounded convex form in genuine three-dimensional relief across the upper chest",
 }
 
 /**

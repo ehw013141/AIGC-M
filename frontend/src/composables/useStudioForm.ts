@@ -437,6 +437,7 @@ export function useStudioForm(deps: StudioFormDeps): StudioFormApi {
     if (activeCat !== "ALL" && !payload.groups.some(g => g.label === activeCat)) {
       activeCategoryMap[payload.slotKey] = "ALL"
     }
+    if (payload.slotKey === "scene") syncSelectedSceneId(String(formState.scene || ""))
   }
 
   const handleSelectGroupedFromManager = (payload: { slotKey: GroupedAssetSlotKey; value: string }) => {
@@ -570,6 +571,20 @@ export function useStudioForm(deps: StudioFormDeps): StudioFormApi {
   const dyePopoverSlot = ref<DyeableWardrobeSlot | null>(null)
 
   // ==================== 右栏回传事件编排 ====================
+  /**
+   * 场景写入统一同步：按 value 反查包内 sceneList，保持 packSession.selectedSceneId
+   * 与 formState.scene 一一对应（点场景卡 / 推荐场景 / 删改场景共用）。
+   */
+  const syncSelectedSceneId = (value: string) => {
+    const target = String(value || "").trim()
+    if (!target) {
+      packSession.selectedSceneId.value = ""
+      return
+    }
+    const matched = packSession.sceneList.value.find(scene => scene.value === target)
+    packSession.selectedSceneId.value = matched ? matched.id : ""
+  }
+
   const handleWearStateUpdate = (
     field: "support_mode" | "outerwear_state" | "tuck_state",
     value: string
@@ -590,6 +605,7 @@ export function useStudioForm(deps: StudioFormDeps): StudioFormApi {
     value: string
   }) => {
     formState.scene = payload.value
+    syncSelectedSceneId(formState.scene)
     activeCategoryMap.scene = "ALL"
     clearPriorOverride()
     deps.showImportReplayMsg(`✨ 已切换至配套场景「${payload.shortLabel}」`)
@@ -815,6 +831,7 @@ export function useStudioForm(deps: StudioFormDeps): StudioFormApi {
     handleGroupedAssetUpdated({ slotKey: "scene", groups: payload.groups })
     if (payload.applyNow) {
       formState.scene = payload.item.value
+      syncSelectedSceneId(formState.scene)
       activeVisualSlot.value = "scene"
       activeCategoryMap.scene = "ALL"
       clearPriorOverride()
@@ -858,6 +875,12 @@ export function useStudioForm(deps: StudioFormDeps): StudioFormApi {
     }
     const val = formState[slotKey]
     if (!val) return "未选择 (默认)"
+
+    // 片场包内姿态：poses.json 的真实中文 label 优先（currentSlots 不含 posesData）
+    if (slotKey === "pose") {
+      const packedPose = packSession.posesData.value?.poses?.find(p => p.value === val)
+      if (packedPose?.label) return String(packedPose.label).split("(")[0].trim()
+    }
 
     if (slotKey === "shot_type" && globalConfig.value?.shot_types) {
       const found = globalConfig.value.shot_types.find((s: any) => s.value === val)
@@ -908,6 +931,7 @@ export function useStudioForm(deps: StudioFormDeps): StudioFormApi {
 
   const selectSlotOption = (slotKey: string, val: string) => {
     formState[slotKey] = formState[slotKey] === val ? "" : val
+    if (slotKey === "scene") syncSelectedSceneId(String(formState.scene || ""))
     clearPriorOverride()
   }
 
@@ -963,6 +987,7 @@ export function useStudioForm(deps: StudioFormDeps): StudioFormApi {
       onAfterRandomize: () => {
         visualSearchQuery.value = ""
         openDropdownKey.value = null
+        syncSelectedSceneId(String(formState.scene || ""))
         isUsingCompiled.value = false
         activeStage.value = "draft"
         // 自动将右侧下方卡片列表平滑滚动至新选中的高亮卡片处
@@ -1003,6 +1028,7 @@ export function useStudioForm(deps: StudioFormDeps): StudioFormApi {
       formState[key] = firstGroup ? firstGroup.options[0].value : ""
       activeCategoryMap[key] = "ALL"
     })
+    syncSelectedSceneId(String(formState.scene || ""))
     visualSearchQuery.value = ""
     isUsingCompiled.value = false
     activeStage.value = "draft"
@@ -1302,6 +1328,7 @@ export function useStudioForm(deps: StudioFormDeps): StudioFormApi {
       return
     }
     formState[slotKey] = ""
+    if (slotKey === "scene") syncSelectedSceneId("")
     clearPriorOverride()
   }
 

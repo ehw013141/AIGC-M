@@ -910,6 +910,8 @@ const applyEnteredPack = (set: PackSet) => {
   // 推荐场景联动（之后仍可在场景库手动改选）
   const sceneValue = String(packSession.selectedScene.value?.value || "")
   if (sceneValue) formState.scene = sceneValue
+  // 片场实拍进包默认 16:9 电影画幅（仅入口写入，用户仍可手改 3:4）
+  if (renderProfile.value === "cinema_set") formState.aspect_ratio = "16:9"
   clearPriorOverride()
 }
 
@@ -968,7 +970,10 @@ const handleAssetDeleted = async (payload: {
     ),
   }
   const plan = planDeletionCleanup(snapshot, surviving)
-  if (plan.clearScene) formState.scene = ""
+  if (plan.clearScene) {
+    formState.scene = ""
+    packSession.selectedSceneId.value = ""
+  }
   if (plan.clearClothing) formState.clothing = ""
   applyDeletionCleanupToModular(formState.modular_wardrobe, plan)
 }
