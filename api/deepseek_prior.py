@@ -751,6 +751,8 @@ class DeconstructSceneRequest(BaseModel):
     description_zh: str = ""
     extra_hint_zh: str = ""
     existing_groups: List[str] = Field(default_factory=list)
+    # 场景源类型：photo（默认，旧客户端零回归）/ game_screenshot（游戏截图扒物理空片场）
+    source_type: Literal["photo", "game_screenshot"] = "photo"
 
 
 SCENE_DECONSTRUCT_SYSTEM_PROMPT = """You are a Real-World Photographic Location & Environment Deconstructor for an unretouched portrait pipeline.
@@ -773,6 +775,18 @@ Return ONLY a valid JSON object:
 }"""
 
 
+# 游戏截图专用追加段：仅在 source_type == "game_screenshot" 时拼接到系统提示词之后。
+# 默认（photo）完全不拼接，保证旧版 Prompt 逐字节一致、零回归。
+GAME_SCREENSHOT_SCENE_SECTION = """### GAME SCREENSHOT MODE (apply ONLY when the source is an in-game screenshot)
+The reference image is a video-game screenshot, NOT a photograph. Convert it into a real-world empty film set.
+1. **STRIP ALL GAME UI & ENTITIES**: Completely remove every HUD element — health bars, stamina/mana bars, skill and inventory bars, minimaps, quest markers, button prompts and key hints, subtitle/dialogue boxes, avatar portraits and character cards, damage numbers, crosshairs, menu frames and watermarks. Remove every character, NPC, monster, creature and mount from the frame. Remove all magical glow, spell VFX, particle bursts, lens flares and UI bloom.
+2. **NO MEDIUM LEAKAGE**: The output MUST NOT contain any medium word: 2D, pixel art, sprite, low-poly, anime, cel-shaded / cel shading, 3D game, CG, render, RPG, game engine names, or any art-style label.
+3. **TRANSLATE TEXTURES TO REAL PHYSICS**: Re-read stylised game textures as real physical matter — weathered and mossy stone, rough-sawn timber, wet mud, compacted dirt, lichen, rusted iron, hand-laid masonry — lit by plausible natural daylight or practical light.
+4. **PRESERVE THE MACRO LANDSCAPE**: Keep the original frame's terrain slope and elevation reading, and keep the foreground / midground / background layering of vegetation, rock formations and architecture. The result must be a shootable empty location with the same camera height and depth structure as the screenshot.
+
+"""
+
+
 async def deconstruct_scene_asset(
     req: DeconstructSceneRequest,
     http_client: Any = None,
@@ -785,6 +799,11 @@ async def deconstruct_scene_asset(
 
     groups_hint = [str(g).strip() for g in (req.existing_groups or []) if str(g).strip()]
     groups_str = json.dumps(groups_hint, ensure_ascii=False)
+    # photo（默认）逐字节复用原提示词；game_screenshot 追加去壳 / 物理材质 / 地形层次段
+    if req.source_type == "game_screenshot":
+        scene_system_prompt = f"{SCENE_DECONSTRUCT_SYSTEM_PROMPT}\n\n{GAME_SCREENSHOT_SCENE_SECTION}"
+    else:
+        scene_system_prompt = SCENE_DECONSTRUCT_SYSTEM_PROMPT
 
     if req.mode == "image":
         valid_url = _validate_image_data_url(req.image_data_url)
@@ -804,7 +823,7 @@ async def deconstruct_scene_asset(
             "max_tokens": 550,
             "response_format": {"type": "json_object"},
             "messages": [
-                {"role": "system", "content": SCENE_DECONSTRUCT_SYSTEM_PROMPT},
+                {"role": "system", "content": scene_system_prompt},
                 {
                     "role": "user",
                     "content": [
@@ -827,7 +846,7 @@ async def deconstruct_scene_asset(
             "max_tokens": 550,
             "response_format": {"type": "json_object"},
             "messages": [
-                {"role": "system", "content": SCENE_DECONSTRUCT_SYSTEM_PROMPT},
+                {"role": "system", "content": scene_system_prompt},
                 {
                     "role": "user",
                     "content": json.dumps(

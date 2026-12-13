@@ -55,6 +55,7 @@ try:
         gateway_providers,
         hd2d_api,
         image_generation,
+        observer_api,
         packs_api,
         security,
         storage,
@@ -71,6 +72,7 @@ except ImportError:
     import gateway_providers
     import hd2d_api
     import image_generation
+    import observer_api
     import packs_api
     import security
     import storage
@@ -213,12 +215,15 @@ contrast_b_api.configure(load_json=lambda rel: load_json(rel), data_root=lambda:
 image_generation.configure(host=sys.modules[__name__])
 # 批次 C 拆出模块：HD-2D 箱庭后端链路（归档复用 image_generation.archive_and_embed_metadata）
 hd2d_api.configure(host=sys.modules[__name__])
+# 观察者片场 M1：世界观物理注册表 + 结构化世界观编译器（宿主注入共享 http_client / 用量记账）
+observer_api.configure(host=sys.modules[__name__])
 app.include_router(packs_api.router)
 app.include_router(faces_api.router)
 app.include_router(gallery_api.router)
 app.include_router(contrast_b_api.router)
 app.include_router(image_generation.router)
 app.include_router(hd2d_api.router)
+app.include_router(observer_api.router)
 
 
 @app.middleware("http")
