@@ -4,6 +4,12 @@
  * 只读：仅列表 / 侧车元数据 / 原图回源三个 GET，绝不提供删除、移动、改写 output/ 的能力。
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
+import {
+  canStartLineageDrag,
+  exceedsLineageDragThreshold,
+  resolveLineageOverflow,
+  shouldConvertWheelToHorizontal,
+} from "../utils/lineageScroll"
 
 export interface GalleryItem {
   filename: string
@@ -109,6 +115,21 @@ const promptOpen = ref(false)
 const copyOk = ref(false)
 
 const gridScrollRef = ref<HTMLElement | null>(null)
+const lineageRef = ref<HTMLElement | null>(null)
+
+// 衍生组切换条：拖拽 / 横滚 / 边缘渐隐状态
+const lineageDragging = ref(false)
+const lineageScrollable = ref(false)
+const lineageOverflowLeft = ref(false)
+const lineageOverflowRight = ref(false)
+let lineageDragActive = false
+let lineageDragMoved = false
+let lineageDragStartX = 0
+let lineageDragStartY = 0
+let lineageDragStartScrollLeft = 0
+let lineageSuppressClick = false
+let lineageSuppressTimer: ReturnType<typeof setTimeout> | null = null
+let lineageWheelEl: HTMLElement | null = null
 
 let listAbort: AbortController | null = null
 let listSeq = 0
@@ -195,6 +216,119 @@ const thumb = (item: GalleryItem) => item.thumb_url || item.media_url
 
 // 作品库隐藏时收到的刷新信号（避免切入时重复双请求）
 let pendingRefresh = false
+
+// ==================== 衍生组切换条（拖拽 / 横滚 / 边缘渐隐） ====================
+const refreshLineageOverflow = () => {
+  const el = lineageRef.value
+  if (!el) {
+    lineageScrollable.value = false
+    lineageOverflowLeft.value = false
+    lineageOverflowRight.value = false
+    return
+  }
+  const state = resolveLineageOverflow(el)
+  lineageScrollable.value = state.scrollable
+  lineageOverflowLeft.value = state.left
+  lineageOverflowRight.value = state.right
+}
+
+/** 选中项（点击 / 键盘切换）自动滚入切换条可视区 */
+const scrollSelectedChipIntoView = async () => {
+  await nextTick()
+  const el = lineageRef.value
+  if (!el) return
+  const chip = el.querySelector<HTMLElement>('[aria-current="true"]')
+  if (!chip) return
+  chip.scrollIntoView({ block: "nearest", inline: "nearest" })
+  refreshLineageOverflow()
+  if (typeof requestAnimationFrame === "function") requestAnimationFrame(refreshLineageOverflow)
+}
+
+const removeLineageDragListeners = () => {
+  window.removeEventListener("pointermove", onLineagePointerMove)
+  window.removeEventListener("pointerup", onLineagePointerUp)
+  window.removeEventListener("pointercancel", onLineagePointerCancel)
+}
+
+const endLineageDrag = (suppressClick: boolean) => {
+  if (!lineageDragActive) return
+  const moved = lineageDragMoved
+  lineageDragActive = false
+  lineageDragMoved = false
+  lineageDragging.value = false
+  removeLineageDragListeners()
+  if (moved && suppressClick) {
+    // 松手紧随其后的 click 在捕获阶段拦掉，避免误切作品
+    lineageSuppressClick = true
+    if (lineageSuppressTimer) clearTimeout(lineageSuppressTimer)
+    lineageSuppressTimer = setTimeout(() => {
+      lineageSuppressClick = false
+      lineageSuppressTimer = null
+    }, 400)
+  }
+  refreshLineageOverflow()
+}
+
+const onLineagePointerDown = (e: PointerEvent) => {
+  // 仅鼠标左键；触屏/触控笔保留原生横向滑动
+  if (e.pointerType && e.pointerType !== "mouse") return
+  const el = lineageRef.value
+  if (!el || !canStartLineageDrag(e.button, el)) return
+  lineageDragActive = true
+  lineageDragMoved = false
+  lineageDragStartX = e.clientX
+  lineageDragStartY = e.clientY
+  lineageDragStartScrollLeft = el.scrollLeft
+  // 监听挂到 window，拖出容器边界仍能继续
+  window.addEventListener("pointermove", onLineagePointerMove, { passive: true })
+  window.addEventListener("pointerup", onLineagePointerUp)
+  window.addEventListener("pointercancel", onLineagePointerCancel)
+}
+
+const onLineagePointerMove = (e: PointerEvent) => {
+  const el = lineageRef.value
+  if (!lineageDragActive || !el) return
+  const dx = e.clientX - lineageDragStartX
+  const dy = e.clientY - lineageDragStartY
+  if (!lineageDragMoved) {
+    if (!exceedsLineageDragThreshold(dx, dy)) return
+    // 越过 5px 阈值才进入拖拽态；重设基准避免内容瞬间跳动
+    lineageDragMoved = true
+    lineageDragging.value = true
+    lineageDragStartX = e.clientX
+    lineageDragStartY = e.clientY
+    lineageDragStartScrollLeft = el.scrollLeft
+  }
+  el.scrollLeft = lineageDragStartScrollLeft - (e.clientX - lineageDragStartX)
+  refreshLineageOverflow()
+}
+
+const onLineagePointerUp = () => endLineageDrag(true)
+const onLineagePointerCancel = () => endLineageDrag(false)
+
+/** 拖拽松手后的 click 拦截（挂在切换条外层捕获阶段） */
+const onLineageClickCapture = (e: MouseEvent) => {
+  if (!lineageSuppressClick) return
+  lineageSuppressClick = false
+  if (lineageSuppressTimer) {
+    clearTimeout(lineageSuppressTimer)
+    lineageSuppressTimer = null
+  }
+  e.preventDefault()
+  e.stopPropagation()
+}
+
+/** 竖向滚轮转横滚；滚轮监听以 passive: false 显式挂载（见 watch(lineageRef)） */
+const onLineageWheel = (e: WheelEvent) => {
+  const el = lineageRef.value
+  if (!el) return
+  if (!shouldConvertWheelToHorizontal(e.deltaX, e.deltaY, el)) return
+  e.preventDefault()
+  el.scrollLeft += e.deltaY
+  refreshLineageOverflow()
+}
+
+const onWindowResize = () => refreshLineageOverflow()
 
 // ==================== 列表加载 ====================
 const loadGallery = async () => {
@@ -432,6 +566,41 @@ watch(
   }
 )
 
+// 选中项变化（点击 / 键盘切换）后，把对应 chip 滚入可视区
+watch(
+  () => selectedItem.value?.filename,
+  () => {
+    scrollSelectedChipIntoView()
+  },
+  { flush: "post" }
+)
+
+// 切换作品组 / 成员列表刷新后重算溢出提示
+watch(
+  lineageMembers,
+  () => {
+    scrollSelectedChipIntoView()
+  },
+  { flush: "post" }
+)
+
+// 切换条按需渲染（v-else）：出现/消失时挂载或清理非被动 wheel 监听
+watch(
+  lineageRef,
+  (el) => {
+    if (lineageWheelEl) {
+      lineageWheelEl.removeEventListener("wheel", onLineageWheel)
+      lineageWheelEl = null
+    }
+    if (el) {
+      el.addEventListener("wheel", onLineageWheel, { passive: false })
+      lineageWheelEl = el
+      refreshLineageOverflow()
+    }
+  },
+  { flush: "post" }
+)
+
 watch(
   () => props.refreshKey,
   () => {
@@ -456,6 +625,7 @@ watch(
 
 onMounted(() => {
   loadGallery()
+  window.addEventListener("resize", onWindowResize)
 })
 
 onBeforeUnmount(() => {
@@ -463,6 +633,13 @@ onBeforeUnmount(() => {
   if (metaAbort) metaAbort.abort()
   if (searchTimer) clearTimeout(searchTimer)
   if (copyTimer) clearTimeout(copyTimer)
+  removeLineageDragListeners()
+  window.removeEventListener("resize", onWindowResize)
+  if (lineageWheelEl) {
+    lineageWheelEl.removeEventListener("wheel", onLineageWheel)
+    lineageWheelEl = null
+  }
+  if (lineageSuppressTimer) clearTimeout(lineageSuppressTimer)
 })
 </script>
 
@@ -576,21 +753,32 @@ onBeforeUnmount(() => {
           </span>
         </div>
 
-        <div class="insp-lineage" role="group" aria-label="谱系切换">
-          <button v-for="member in lineageMembers" :key="member.filename" type="button" class="lineage-chip"
-            :class="[
-              member.filename === (selectedItem ? selectedItem.filename : '')
-                ? (member.derivative_type === 'contrast_b'
-                  ? 'on-ab'
-                  : member.derivative_type === 'pixel_bead'
-                    ? 'on-bead'
-                    : member.derivative_type === 'hd2d_diorama' || member.derivative_type === 'hd2d_turnaround'
-                      ? 'on-hd2d'
-                      : 'on-root')
-                : ''
-            ]" @click="activeGroup && selectMember(activeGroup, member)">
-            {{ activeGroup ? memberLabel(member, activeGroup) : '原图' }}
-          </button>
+        <div class="insp-lineage-wrap" :class="{
+          'is-scrollable': lineageScrollable,
+          'is-dragging': lineageDragging,
+          'fade-left': lineageOverflowLeft,
+          'fade-right': lineageOverflowRight,
+        }" @click.capture="onLineageClickCapture">
+          <div ref="lineageRef" class="insp-lineage" role="group" aria-label="谱系切换"
+            @pointerdown="onLineagePointerDown" @scroll="refreshLineageOverflow">
+            <button v-for="member in lineageMembers" :key="member.filename" type="button" class="lineage-chip"
+              :aria-current="member.filename === (selectedItem ? selectedItem.filename : '') ? 'true' : undefined"
+              :class="[
+                member.filename === (selectedItem ? selectedItem.filename : '')
+                  ? (member.derivative_type === 'contrast_b'
+                    ? 'on-ab'
+                    : member.derivative_type === 'pixel_bead'
+                      ? 'on-bead'
+                      : member.derivative_type === 'hd2d_diorama' || member.derivative_type === 'hd2d_turnaround'
+                        ? 'on-hd2d'
+                        : 'on-root')
+                  : ''
+              ]" @click="activeGroup && selectMember(activeGroup, member)">
+              {{ activeGroup ? memberLabel(member, activeGroup) : '原图' }}
+            </button>
+          </div>
+          <span class="lineage-fade left" aria-hidden="true"></span>
+          <span class="lineage-fade right" aria-hidden="true"></span>
         </div>
 
         <div v-if="selectedItem" class="insp-body">
@@ -1117,9 +1305,14 @@ onBeforeUnmount(() => {
   text-overflow: ellipsis;
 }
 
-.insp-lineage {
+.insp-lineage-wrap {
+  position: relative;
   height: 32px;
   flex-shrink: 0;
+}
+
+.insp-lineage {
+  height: 32px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1128,6 +1321,47 @@ onBeforeUnmount(() => {
   overflow-y: hidden;
   scrollbar-width: none;
   -ms-overflow-style: none;
+}
+
+.insp-lineage-wrap.is-scrollable .insp-lineage {
+  cursor: grab;
+}
+
+.insp-lineage-wrap.is-dragging,
+.insp-lineage-wrap.is-dragging .insp-lineage,
+.insp-lineage-wrap.is-dragging .lineage-chip {
+  cursor: grabbing;
+}
+
+.insp-lineage-wrap.is-dragging {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 左右边缘克制的渐隐提示（不占高、不挡点击） */
+.lineage-fade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 20px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.lineage-fade.left {
+  left: 0;
+  background: linear-gradient(to right, var(--bg-card) 25%, transparent);
+}
+
+.lineage-fade.right {
+  right: 0;
+  background: linear-gradient(to left, var(--bg-card) 25%, transparent);
+}
+
+.insp-lineage-wrap.fade-left .lineage-fade.left,
+.insp-lineage-wrap.fade-right .lineage-fade.right {
+  opacity: 1;
 }
 
 .lineage-chip {
