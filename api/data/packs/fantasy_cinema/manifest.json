@@ -7,7 +7,7 @@
   "enabled": true,
   "order": 5,
   "render_profile": "cinema_set",
-  "cover": null,
+  "cover": "cover.webp",
   "default_set_id": "fc_set_vp_lenneth",
   "tags": [
     "电影实拍",
@@ -15,5 +15,6 @@
     "北欧女神",
     "火焰之纹章",
     "奇幻大片"
-  ]
+  ],
+  "updated_at": "2026-12-13T21:26:28"
 }

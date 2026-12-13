@@ -38,9 +38,9 @@ export const CINEMA_OPTICS_PROFILES: CinemaOpticsOption[] = [
     value: "gritty_location",
     label: "写实外景硬调",
     opticalLine:
-      "Shot on a fast prime lens under hard natural location light, deep contrast with crushed blacks, coarse handheld grain and floating dust motes across the frame.",
+      "Shot on a fast prime lens under hard natural location light, deep contrast with dense shadowed blacks, coarse handheld grain and floating dust motes across the frame.",
     lightLine:
-      "hard directional natural light with a faint bounce fill, crushed contrast in the shadows, and drifting dust and motes suspended in the beam",
+      "hard directional natural light with a faint bounce fill, deep shadowed contrast, and drifting dust and motes suspended in the beam",
   },
 ]
 
@@ -72,18 +72,18 @@ export interface HeroShotOption {
  * UI 侧同时把 shot_type 对齐到现有「特写 (Close-up)」值。
  */
 export const CUT_IN_OPTICAL_BLOCK =
-  "85mm wide-aperture fateful cut-in, the camera tilted 8–12° into a Dutch angle; a hard side-raking key light carves wet specular highlights down the near half of her face with twin catchlights blazing in both irises while the far side falls into deep shadow; drifting feathers, embers, or blade-edge glints blur out of focus in the extreme foreground."
+  "85mm wide-aperture fateful cut-in, the camera tilted 8–12° into a Dutch angle; a hard side-angled key light casts wet specular highlights down the near half of her face with twin bright catchlights glowing in both irises while the far side falls into deep shadow; drifting feathers, embers, or shimmering spark motes blur out of focus in the extreme foreground."
 
 /**
  * 24mm 广角英雄机位（Wide Hero）：低机位强透视 + 1/125s 冻结飞溅 + 硬轮廓光。
  * UI 侧同时把 shot_type 对齐到现有「全身照 (Full Body)」值。
  */
 export const WIDE_HERO_OPTICAL_BLOCK =
-  "24mm ultra-wide low-angle hero view with forced perspective, the charged weapon or holy spear or casting palm thrust toward the near foreground edge and looming large while her body recedes into depth; a 1/125s shutter freezing scattered sparks and splashes with subtle motion blur on the cape and loose hair, and a hard rim light separating her from the background haze."
+  "24mm ultra-wide low-angle hero view with forced perspective, the raised luminous staff or radiant energy lance or an open casting palm thrust toward the near foreground edge and looming large while her body recedes into depth; a 1/125s shutter freezing scattered sparks and splashes with subtle motion blur on the cape and loose hair, and a hard rim light separating her from the background haze."
 
 /** Cut-In 固定裁剪边界句（不含任何下装名词，禁止回填 skirt/boots 等 token） */
 export const CUT_IN_CROP_BOUNDARY =
-  "Crop tight at the upper chest and sculpted shoulder armor; everything below the waistline stays strictly outside the frame."
+  "Crop close at the upper chest and sculpted shoulder armor; the frame closes within the upper torso so no lower-body region enters the shot."
 
 export const HERO_SHOT_OPTIONS: HeroShotOption[] = [
   {
@@ -145,6 +145,18 @@ const BANNED_TOKEN_REWRITES: Array<{ pattern: RegExp; replacement: string }> = [
   { pattern: /\bmirror\b/gi, replacement: "reflective surface" },
   { pattern: /\b(?:an?\s+)?(?:iphone|smartphone|cell ?phone)\b/gi, replacement: "handheld device" },
   { pattern: /\bselfie\b/gi, replacement: "handheld frame" },
+  // P2 防御网：高危词定向改写，全程 \b 词边界，避免误伤 relaxed/skill/staff/bow/arrow/arcs/sacred/searing/halberd/pauldron/quiver 等安全词
+  { pattern: /\bweapons?\b/gi, replacement: "implement" },
+  { pattern: /\bswords?\b/gi, replacement: "energy construct" },
+  { pattern: /\bblades?\b/gi, replacement: "energy construct" },
+  { pattern: /\bspears?\b/gi, replacement: "ceremonial polearm" },
+  { pattern: /\baxe\b/gi, replacement: "ceremonial polearm" },
+  { pattern: /\bcarv(?:e|es|ing)\b/gi, replacement: "casts" },
+  { pattern: /\brak(?:e|es|ing)\b/gi, replacement: "sweeping" },
+  { pattern: /\bcrushed\b/gi, replacement: "shadowed" },
+  { pattern: /\bblazing\b/gi, replacement: "glowing" },
+  // young（女性语境）吞并入冠词：a young East Asian → an East Asian
+  { pattern: /\ba\s+young\b/gi, replacement: "an" },
 ]
 
 function tidyText(text: string): string {
@@ -225,6 +237,28 @@ export const BUST_TAILORING_PHRASES: Record<BustImpactLevel, string> = {
 
 export function getBustTailoringPhrase(level: BustImpactLevel): string {
   return BUST_TAILORING_PHRASES[level] || BUST_TAILORING_PHRASES.moderate
+}
+
+/**
+ * Cut-In 专用体量短语：仅描述上半身/肩胸，禁止出现 waist / 下半身词（cut_in 画框只到上胸）。
+ * 键与 BUST_TAILORING_PHRASES 的 bustLevel 一致。
+ */
+export const BUST_TAILORING_PHRASES_CUT_IN: Record<BustImpactLevel, string> = {
+  minimal:
+    "the fitted upper-chest panel and shoulder pauldrons carry her bust in quiet rounded convex contour, clean relief across the shoulders and upper chest",
+  compact:
+    "the fitted upper-chest panel and shoulder pauldrons follow her compact bust into a tidy rounded contour, clean relief across the shoulders and upper chest",
+  moderate:
+    "the fitted upper-chest panel and shoulder pauldrons follow her natural bust into a rounded contour, clean relief across the shoulders and upper chest",
+  broad:
+    "the segmented upper-chest plate and shoulder pauldrons wrap her fuller bust in rounded convex volume, bold relief across the shoulders and upper chest",
+  dominant:
+    "the sculpted upper-chest plate and shoulder pauldrons carry her deep high-volume bust in rounded convex armor form, dramatic relief across the shoulders and upper chest",
+}
+
+export function getBustTailoringPhraseCutIn(level: string): string {
+  const key = String(level || "").trim() as BustImpactLevel
+  return BUST_TAILORING_PHRASES_CUT_IN[key] || BUST_TAILORING_PHRASES_CUT_IN.moderate
 }
 
 /* ============================ 6. 欧化诱导词黑名单 ============================ */

@@ -37,67 +37,74 @@
       "id": "fc_pose_common_hand_on_hilt",
       "label": "手扶剑柄/法杖风中驻足",
       "group_id": "fc_pose_grp_common",
-      "value": "Pausing in the wind, one hand resting on a sword hilt or staff shaft while the other hangs relaxed, shoulders squared, chin slightly lowered, gaze cast off-frame; fabric and cloak edges flutter from a consistent wind direction, hair strands sweeping sideways, fine dust lifting in the gusts."
+      "value": "Pausing in the wind, one hand resting on a gilded runic staff shaft while the other hangs relaxed, shoulders squared, chin slightly lowered, gaze cast off-frame; fabric and cloak edges flutter from a consistent wind direction, hair strands sweeping sideways, fine dust lifting in the gusts."
     },
     {
       "id": "fc_pose_common_corridor_glance",
       "label": "漫步石廊回眸瞬间",
       "group_id": "fc_pose_grp_common",
-      "value": "Mid-stride along a stone corridor, torso already turned forward while the head rotates back over the shoulder in a glancing motion, gaze landing off-frame past the lens; the heel lifts with real motion, hem and sleeve swinging with momentum blur, side daylight raking across the stone."
+      "value": "Mid-stride along a stone corridor, torso already turned forward while the head rotates back over the shoulder in a glancing motion, gaze landing off-frame past the lens; the heel lifts with real motion, hem and sleeve swinging with momentum blur, side daylight sweeping across the stone."
     },
     {
       "id": "fc_pose_common_battle_breath",
       "label": "战后微喘持械伫立",
       "group_id": "fc_pose_grp_common",
-      "value": "Standing just after a fight, weapon lowered loosely in one hand, chest rising with steady breathing, shoulders settling, gaze cast off-frame; faint dust drifts in a shaft of light, fabric and hair slightly disheveled, a thin sheen on skin from exertion, grounded weight through both feet."
+      "value": "Standing just after a fight, one hand lowered loosely with a fading ribbon of light trailing from her fingers, chest rising with steady breathing, shoulders settling, gaze cast off-frame; faint dust drifts in a shaft of light, fabric and hair slightly disheveled, a thin sheen on skin from exertion, grounded weight through both feet."
     },
     {
       "id": "fc_pose_wow_chain_lightning",
       "label": "元素闪电链高能施法",
       "group_id": "fc_pose_grp_wow",
-      "value": "Mid-cast with one arm thrust forward and the other drawn back, a jagged chain of brilliant violet-white electrical arcs leaping between the hands and the metal shoulder armor, the arcs casting hard two-way purple-white light across the face and the engraved pauldron; ionized sparks and tiny molten flecks scatter through the air at varied depths, wisps of ozone haze curling near the fingertips, hair lifted by static; gaze cast off-frame throughout, the eyes clearly directed away from the lens."
+      "value": "Mid-cast with one arm thrust forward and the other drawn back, a jagged chain of brilliant violet-white electrical arcs leaping between the hands and the metal shoulder armor, the arcs casting hard two-way purple-white light across the face and the engraved pauldron; ionized sparks and tiny molten flecks scatter through the air at varied depths, wisps of ozone haze curling near the fingertips, hair lifted by static; gaze cast off-frame throughout, the eyes clearly directed away from the lens.",
+      "cut_in_value": "framed from the shoulders up, one hand thrust into the near foreground wreathed in jagged violet-white electrical arcs leaping toward the frame edge, hard purple-white light flaring across her face and engraved pauldron, ionized sparks and molten flecks hanging in soft foreground blur, her eyes locked on a point off-frame."
     },
     {
       "id": "fc_pose_wow_frost_charge",
       "label": "奥术/冰霜法杖蓄力",
       "group_id": "fc_pose_grp_wow",
-      "value": "Channeling at the raised staff, a three-dimensional ring of floating frost runes orbiting the crystal head with true perspective, cold white vapor venting off the crystal, sharp blue light raking up across wet hair and the face; fine ice crystals suspend and catch the light at varied depths, the glowing runes leaving faint afterimage trails; gaze cast off-frame, the eyes clearly directed away from the lens."
+      "value": "Channeling at the raised staff, a three-dimensional ring of floating frost runes orbiting the crystal head with true perspective, cold white vapor venting off the crystal, sharp blue light sweeping up across wet hair and the face; fine ice crystals suspend and catch the light at varied depths, the glowing runes leaving faint afterimage trails; gaze cast off-frame, the eyes clearly directed away from the lens.",
+      "cut_in_value": "framed from the shoulders up, the crystal staff head entering at the upper frame edge with a ring of floating frost runes orbiting it in true perspective, cold white vapor and sharp blue light sweeping across her face and pauldron, fine ice crystals catching light as blurred foreground motes, her eyes fixed off-frame."
     },
     {
       "id": "fc_pose_wow_dark_arrow",
       "label": "暗黑游侠拉弓蓄力暗影箭",
       "group_id": "fc_pose_grp_wow",
-      "value": "Drawing a recurve bow to full anchor, string taut and forearm braced, a shadowy black-violet arrow coalescing with curling dark smoke spiraling along the shaft; gaze locked hard off-frame onto an unseen target with no camera contact and no modern target board; the shadow vapor drifts with clear depth separation, faint purple rim light along the iron pauldron edge."
+      "value": "Drawing a recurve bow to full anchor, string taut and forearm braced, a shadowy black-violet arrow coalescing with curling dark smoke spiraling along the shaft; gaze locked hard off-frame onto an unseen target with no camera contact and no modern target board; the shadow vapor drifts with clear depth separation, faint purple rim light along the iron pauldron edge.",
+      "cut_in_value": "tight half-body on the drawing hands, the taut bowstring and shadowy black-violet arrow coalescing with curling dark smoke entering at the frame edge, faint purple rim light along the iron pauldron, the shadow vapor drifting in soft depth with blurred foreground motes, her eyes locked hard off-frame onto an unseen target."
     },
     {
       "id": "fc_pose_vp_nibelung_valesti",
       "label": "尼伯龙根之裁·凌空圣枪光羽",
       "group_id": "fc_pose_grp_vp",
-      "value": "Low camera angle looking up as the Valkyrie rises midair in an open, extended upward charge, one hand raising high a slender holy spear formed of a searing white overexposed core wrapped in pale-blue ionized sacred light — only this single sacred spear, no extra sword; intense cold-white light rakes across her upturned profile and the curved polished-silver chest armor; dozens of pure-white feathers with real downy barb texture and cool-blue subsurface scattering spiral slowly down through the updraft, the nearest feathers out of focus with true motion blur, faint energy-lifted dust and haze swirling over a temple far below; gaze cast off-frame, the eyes clearly directed away from the lens."
+      "value": "Low camera angle looking up as the Valkyrie lifts in an open, extended upward invocation, one hand raised high bearing a slender radiant lance of searing-white overexposed core wrapped in pale-blue ionized radiant light — a single luminous energy lance only; intense cold-white light sweeps across her upturned profile and the curved polished-silver cuirass; dozens of pure-white feathers with real downy barb texture and cool-blue subsurface scattering spiral slowly down through the updraft, the nearest feathers out of focus with true motion blur, faint energy-lifted dust and haze swirling over a distant temple terrace below; gaze cast off-frame, the eyes clearly directed away from the lens.",
+      "cut_in_value": "head-and-shoulder framed, her raised hand entering at the upper frame edge trailing a slender radiant lance of searing-white energy, ribbons of pale-blue ionized light surging around her shoulders and pauldrons, radiant light blooming at her palm and framing edge, the nearest white feathers blurred in the extreme foreground, her eyes locked off-frame."
     },
     {
       "id": "fc_pose_vp_drooping_sword",
       "label": "战乙女单手垂剑静立落羽",
       "group_id": "fc_pose_grp_vp",
-      "value": "Standing still with a pale holy-light blade held loosely point-down in one hand at her side (a manifestation of sacred light, not a physical sword), the other arm relaxed, quiet composed posture, gaze drifting off-frame toward the cloud sea; solid white physical feathers with cool-blue subsurface translucency fall on a slow diagonal catching backlight, some blurred near the lens, drifting haze behind."
+      "value": "Standing still with a pale ribbon of condensed holy light trailing from one lowered hand at her side, a manifestation of radiant light rather than a forged implement, the other arm relaxed, quiet composed posture, gaze drifting off-frame toward the cloud sea; solid white physical feathers with cool-blue subsurface translucency fall on a slow diagonal catching backlight, some blurred near the lens, drifting haze behind.",
+      "cut_in_value": "framed from the shoulders up, a lowered hand grazing the lower frame edge, trailing a pale ribbon of condensed holy light, quiet composure across her face and silver cuirass, solid white feathers with cool-blue translucency blurred in the extreme foreground, her gaze drifting off-frame toward the cloud sea."
     },
     {
       "id": "fc_pose_vp_holy_blade_charge",
       "label": "圣光剑锋蓄力斩击起手",
       "group_id": "fc_pose_grp_vp",
-      "value": "Winding up for a strike with both hands drawing back a blade of condensed searing-white holy light (a pure energy light-blade, not a physical steel sword), the blade wrapped in a restrained searing-white holy arc with faint heat shimmer rolling off the edge; a soft cone of light throws rim highlights along the silver arm guards, dust and slight air distortion curling at the blade's wake, hair swept back by the gathering force; gaze cast off-frame, the eyes clearly directed away from the lens."
+      "value": "Winding up for a strike with both hands drawing back a lance of condensed searing-white holy light, a pure energy construct rather than a forged metal implement, the radiant shaft wrapped in a restrained searing-white holy arc with faint heat shimmer rolling off it; a soft cone of light throws rim highlights along the silver arm guards, dust and slight air distortion curling in its wake, hair swept back by the gathering force; gaze cast off-frame, the eyes clearly directed away from the lens.",
+      "cut_in_value": "framed from the shoulders up, both hands drawing back a lance of searing-white holy light surging into the upper frame edge, the radiant arc throwing rim light along the silver arm guards, dust and faint air distortion curling in blurred foreground motes, heated light grazing her face, her eyes cast off-frame."
     },
     {
       "id": "fc_pose_fe_heavy_axe_swing",
       "label": "狂岚重斧/圣剑双手蓄力挥击起手",
       "group_id": "fc_pose_grp_fe",
-      "value": "Two-handed overhead wind-up of a heavy axe or holy sword, weight coiled into the stance and torso rotated, gaze tracking off-frame; hot sparks and gritty dust kick up and curl along the swing arc with a slight 1/48s motion blur, edge glint trailing the blade, cloth snapping from the torque."
+      "value": "Two-handed overhead wind-up of an engraved ceremonial great-halberd, weight coiled into the stance and torso rotated, gaze tracking off-frame; hot sparks and gritty dust kick up and curl along the swing arc with a slight 1/48s motion blur, a bright edge glint trailing the halberd's polished poll, cloth snapping from the torque.",
+      "cut_in_value": "framed from the shoulders up, both hands gripping the engraved great-halberd haft entering at the frame edge mid wind-up, hot sparks and gritty dust kicking off the bright edge in soft foreground blur, the polished poll glinting across her shoulder armor and jaw, her gaze tracking off-frame."
     },
     {
       "id": "fc_pose_fe_corridor_scan",
       "label": "修道院走廊停步侧身审视",
       "group_id": "fc_pose_grp_fe",
-      "value": "Halting mid-step in a monastery corridor, half-turned to the side with the head angled as the eyes scan off-frame; the long coat settling with a soft weight, a leather harness strap shifting, a raking strip of side daylight falling across the stone and the coat's split sleeve."
+      "value": "Halting mid-step in a monastery corridor, half-turned to the side with the head angled as the eyes scan off-frame; the long coat settling with a soft weight, a leather harness strap shifting, a sweeping strip of side daylight falling across the stone and the coat's split sleeve."
     },
     {
       "id": "fc_pose_fe_highland_command",

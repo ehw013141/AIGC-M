@@ -468,19 +468,34 @@ const handleSelectOption = (slotKey: string, value: string) => {
   if (slotKey === "shot_type" && renderProfile.value === "cinema_set") {
     formState.hero_shot = "none"
   }
+  if (slotKey === "pose" && renderProfile.value === "cinema_set") {
+    const hit = packSession.posesData?.value?.poses?.find((p: any) => p.value === value)
+    formState.pose_cut_in = hit?.cut_in_value || ""
+  }
+}
+
+/** 右栏槽位选择包装：cinema 下选中 pose 时回填 cut_in 安全姿态文本 */
+const handleSelectSlotOption = (slotKey: string, value: string) => {
+  selectSlotOption(slotKey, value)
+  if (slotKey === "pose" && renderProfile.value === "cinema_set") {
+    const hit = packSession.posesData?.value?.poses?.find((p: any) => p.value === value)
+    formState.pose_cut_in = hit?.cut_in_value || ""
+  }
 }
 
 // --- 统一构建归档元数据（A/B 共用，A 面键名与取值保持原样） ---
 function buildRenderMetadata() {
   const archivePack = buildArchivePackFields(buildArchivePackInput())
+  const cinemaOpticsLabel =
+    CINEMA_OPTICS_OPTIONS.find(opt => opt.value === formState.cinema_optics)?.label ||
+    CINEMA_OPTICS_OPTIONS[0].label
   return {
-  realism_mode: formState.realism_mode,
+  realism_mode: renderProfile.value === "cinema_set" ? "cinema_set" : formState.realism_mode,
   // P-FC2：片场实拍档位（仅 cinema_set 包写入；写真档 metadata 保持零变化）
   ...(renderProfile.value === "cinema_set"
     ? {
-        cinema_optics:
-          CINEMA_OPTICS_OPTIONS.find(opt => opt.value === formState.cinema_optics)?.label ||
-          CINEMA_OPTICS_OPTIONS[0].label,
+        cinema_optics: cinemaOpticsLabel,
+        cinema_optics_value: formState.cinema_optics,
         hero_shot: formState.hero_shot,
       }
     : {}),
@@ -497,7 +512,7 @@ function buildRenderMetadata() {
   unlock_hairstyle: Boolean(formState.unlock_hairstyle),
   makeup_label: getSelectedShortLabel("makeup"),
   lighting_label: getSelectedShortLabel("lighting"),
-  camera_label: getSelectedShortLabel("camera"),
+  camera_label: renderProfile.value === "cinema_set" ? cinemaOpticsLabel : getSelectedShortLabel("camera"),
   wardrobe_mode: formState.wardrobe_mode,
   clothing_label: getSelectedShortLabel("clothing"),
   pose_label: getSelectedShortLabel("pose"),
@@ -510,7 +525,7 @@ function buildRenderMetadata() {
   ...archivePack,
   state_snapshot: {
     model: formState.model,
-    realism_mode: formState.realism_mode,
+    realism_mode: renderProfile.value === "cinema_set" ? "cinema_set" : formState.realism_mode,
     capture_mode: formState.capture_mode,
     aspect_ratio: formState.aspect_ratio,
     image_size: formState.image_size,
@@ -525,7 +540,7 @@ function buildRenderMetadata() {
     unlock_hairstyle: Boolean(formState.unlock_hairstyle),
     makeup: formState.makeup,
     lighting: formState.lighting,
-    camera: formState.camera,
+    camera: renderProfile.value === "cinema_set" ? cinemaOpticsLabel : formState.camera,
     wardrobe_mode: formState.wardrobe_mode,
     clothing: formState.clothing,
     pose: formState.pose,
@@ -1357,7 +1372,7 @@ watch([openDropdownKey, tracesPopoverOpen], ([key, traces]) => {
           @set-wardrobe-mode="setWardrobeMode"
           @open-asset-manager="openAssetManagerForCurrentTab"
           @toggle-wardrobe-item="toggleWardrobeItem"
-          @select-slot-option="selectSlotOption"
+          @select-slot-option="handleSelectSlotOption"
           @update-wear-state="handleWearStateUpdate"
           @open-dye-popover="openDyePopover"
           @apply-dye-hex="applyDyeHex"

@@ -19,11 +19,58 @@ BANNED_WORDS = (
     "8k",
     "photorealistic",
     "cosplay",
+    "sacred",
+)
+# 武器 / 暴力 / 幼态词：一律按词边界判定，避免误伤安全词
+# （relaxed 含 axe、skill 含 kill、bloodelf 含 blood、crackling 含 crack 等）。
+# 注意：id 字段天然含 bloodelf / charge / sword / blade / axe，因此不纳入扫描范围。
+BANNED_WORD_TOKENS = (
+    "weapon",
+    "sword",
+    "blade",
+    "spear",
+    "axe",
+    "dagger",
+    "kill",
+    "killing",
+    "murderous",
+    "blood",
+    "bloody",
+    "carves",
+    "rakes",
+    "carving",
+    "raking",
+    "pierce",
+    "impale",
+    "charge",
+    "crushed",
+    "blazing",
+    "young",
+)
+# crack 需覆盖变形（cracks / cracked / cracking），当前 JSON 已无 crackling 干扰。
+BANNED_WORD_PATTERNS = tuple(
+    re.compile(r"\b" + re.escape(word) + r"\b", re.I) for word in BANNED_WORD_TOKENS
+) + (re.compile(r"\bcrack(?:s|ed|ing)?\b", re.I),)
+# 短语类：自身唯一，子串判定足够，不会误伤。
+BANNED_PHRASES = (
+    "below the waistline",
+    "no handheld weapon",
+    "no extra sword",
+    "not a physical sword",
+    "holds no physical handheld weapon",
+    "rises midair",
+    "temple far below",
 )
 BANNED_FACE_PHRASES = (
     "caucasian",
     "european facial",
     "hollywood actress face",
+)
+
+# 姿态 cut_in 专属安全断言目标
+NIBELUNG_ID = "fc_pose_vp_nibelung_valesti"
+CUT_IN_FORBIDDEN_RE = re.compile(
+    r"\b(?:midair|temple far below|low camera angle)\b", re.I
 )
 
 SLOT_KEYS = ("inner_top_id", "outerwear_id", "bottom_id", "hosiery_id", "footwear_id")
@@ -108,25 +155,60 @@ def test_all_ids_match_asset_id_regex(real_client):
     assert bad == [], bad
 
 
-def test_prompt_word_scan(real_client):
-    body = _detail(real_client)
+def _prompt_chunks(body):
+    """收集全部 label / value 文本；poses 额外收集 cut_in_value（若存在）。
 
+    刻意不收集 id：id 天然含 bloodelf / charge / sword / blade / axe。
+    """
     chunks = []
     for entries in body["wardrobe"]["slots"].values():
         for item in entries:
             chunks.extend([item.get("label", ""), item.get("value", "")])
-    chunks += [s.get("label", "") for s in body["sets"]["sets"]]
-    chunks += [s.get("value", "") for s in body["sets"]["sets"]]
-    chunks += [s.get("label", "") for s in body["scenes"]["scenes"]]
-    chunks += [s.get("value", "") for s in body["scenes"]["scenes"]]
-    chunks += [p.get("label", "") for p in body["poses"]["poses"]]
-    chunks += [p.get("value", "") for p in body["poses"]["poses"]]
+    for section in ("sets", "scenes"):
+        for entry in body[section]["sets" if section == "sets" else "scenes"]:
+            chunks.extend([entry.get("label", ""), entry.get("value", "")])
+    for pose in body["poses"]["poses"]:
+        chunks.append(pose.get("label", ""))
+        chunks.append(pose.get("value", ""))
+        if pose.get("cut_in_value"):
+            chunks.append(pose["cut_in_value"])
+    return [chunk for chunk in chunks if isinstance(chunk, str)]
 
+
+def test_prompt_word_scan(real_client):
+    body = _detail(real_client)
+
+    chunks = _prompt_chunks(body)
     corpus = "\n".join(chunks).lower()
+
     hits = [word for word in BANNED_WORDS if word in corpus]
     assert hits == [], hits
+
+    regex_hits = []
+    for pattern in BANNED_WORD_PATTERNS:
+        for chunk in chunks:
+            match = pattern.search(chunk)
+            if match:
+                regex_hits.append((pattern.pattern, chunk[:120]))
+                break
+    assert regex_hits == [], regex_hits
+
+    phrase_hits = [phrase for phrase in BANNED_PHRASES if phrase in corpus]
+    assert phrase_hits == [], phrase_hits
+
     face_hits = [phrase for phrase in BANNED_FACE_PHRASES if phrase in corpus]
     assert face_hits == [], face_hits
+
+
+def test_nibelung_cut_in_value_is_shoulder_safe(real_client):
+    poses = _detail(real_client)["poses"]["poses"]
+    nibelung = next((p for p in poses if p["id"] == NIBELUNG_ID), None)
+    assert nibelung is not None, f"{NIBELUNG_ID} 缺失"
+
+    cut_in = nibelung.get("cut_in_value")
+    assert isinstance(cut_in, str) and cut_in.strip(), "nibelung 缺少 cut_in_value"
+
+    assert CUT_IN_FORBIDDEN_RE.search(cut_in) is None, cut_in
 
 
 def test_legacy_pack_has_no_poses_key(real_client):

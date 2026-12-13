@@ -24,7 +24,7 @@
     {
       "id": "fc_scene_vp_valhalla_cliff",
       "label": "瓦尔哈拉云海之巅苍蓝巨石神殿悬崖露台",
-      "value": "A cliff-edge terrace of a vast pale-stone divine temple above a sea of clouds at the summit, clear cool-blue high-altitude sky with a breaking crack of golden dawn light, weathered blue-grey megalithic pillars and carved stone floor, thin clouds drifting past the ledge, bright and airy rather than crushed to black.",
+      "value": "A cliff-edge terrace of a vast pale-stone divine temple above a sea of clouds at the summit, clear cool-blue high-altitude sky with golden dawn light breaking through the clouds, weathered blue-grey megalithic pillars and carved stone floor, thin clouds drifting past the ledge, bright and airy rather than shadowed into black.",
       "group_id": "fc_scene_grp_vp",
       "main": true
     },
@@ -38,7 +38,7 @@
     {
       "id": "fc_scene_wow_durotar",
       "label": "杜隆塔尔红岩峭壁与篝火战鼓营地",
-      "value": "Red-rock canyon cliffs of a scorched frontier under a hazy amber sky, a rough wartime camp with war drums, hide tents and a crackling bonfire, dust drifting through low golden light, distant mesas layered in warm haze.",
+      "value": "Red-rock canyon cliffs of a scorched frontier under a hazy amber sky, a rough wartime camp with war drums, hide tents and a roaring bonfire, dust drifting through low golden light, distant mesas layered in warm haze.",
       "group_id": "fc_scene_grp_wow",
       "main": true
     },
@@ -66,7 +66,7 @@
     {
       "id": "fc_scene_vp_gods_hall",
       "label": "神界大理石高耸长廊与穿透云层清冷圣光",
-      "value": "A soaring marble hall of the gods, tall fluted columns receding into a long nave, shafts of cool sacred light piercing down through high cloud-filtered openings, polished stone floor with soft reflections, faint drifting dust in the light shafts.",
+      "value": "A soaring marble hall of the gods, tall fluted columns receding into a long nave, shafts of cool radiant light piercing down through high cloud-filtered openings, polished stone floor with soft reflections, faint drifting dust in the light shafts.",
       "group_id": "fc_scene_grp_vp",
       "main": true
     },
@@ -101,7 +101,7 @@
     {
       "id": "fc_scene_fe_battlefield_hill",
       "label": "古战场黄昏硝烟丘陵高地",
-      "value": "A windswept grassy highland ridge at dusk overlooking a hazy battlefield, thin smoke and dust drifting over rolling hills, broken spears and trampled earth in the mid-ground, low amber sunset light raking across the grass, distant banners in soft haze.",
+      "value": "A windswept grassy highland ridge at dusk overlooking a hazy battlefield, thin smoke and dust drifting over rolling hills, scattered broken staves and trampled earth in the mid-ground, low amber sunset light sweeping across the grass, distant banners in soft haze.",
       "group_id": "fc_scene_grp_fe",
       "main": true
     }

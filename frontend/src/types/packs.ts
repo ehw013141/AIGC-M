@@ -127,6 +127,8 @@ export interface PackPose {
   label: string
   value: string
   group_id?: string
+  /** cut_in 专用安全姿态文本（肩上语义，仅 fantasy_cinema 等带此字段的包提供） */
+  cut_in_value?: string
 }
 
 /** poses.json 顶层结构（镜像 api/data/packs/{pack}/poses.json） */

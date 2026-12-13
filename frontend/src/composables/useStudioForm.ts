@@ -226,6 +226,8 @@ export function useStudioForm(deps: StudioFormDeps): StudioFormApi {
     // 片场实拍（cinema_set）档位：镜头语感 + 必杀机位；其它包忽略
     cinema_optics: "epic_35mm" as string,
     hero_shot: "none" as string,
+    // cut_in 专用肩上安全姿态文本（选择 cut_in 姿态时回填；其它场景留空）
+    pose_cut_in: "" as string,
     wardrobe_mode: "preset" as "preset" | "modular",
     modular_wardrobe: {
       support_mode: "default",

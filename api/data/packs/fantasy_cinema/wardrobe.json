@@ -26,7 +26,7 @@
         "id": "fc_item_wow_jaina",
         "label": "吉安娜·达拉然大法师 · 深紫纯白鎏金织锦束腰法袍",
         "category": "鎏金织锦法袍",
-        "value": "A fitted deep-violet and pure-white heavy brocade girdled mage robe with a high-necked tailored fitted bodice laced tight at the waist and flaring into a floor-length woven skirt, sculptural gilded pauldrons with openwork filigree over the shoulders, a gilded clavicle clasp-belt arcing across the collarbone, long fitted sleeves with gilded cuffs, and a gilded ancient-wood staff crowned with a glowing deep-blue crystal held at her side; the tailored bodice follows the natural torso and chest line cleanly.",
+        "value": "A fitted deep-violet and pure-white heavy brocade girdled mage robe with a high-necked tailored fitted bodice closely laced at the natural waist and flaring into a floor-length woven skirt, sculptural gilded pauldrons with openwork filigree over the shoulders, a gilded clavicle clasp-belt arcing across the collarbone, long fitted sleeves with gilded cuffs, and a gilded ancient-wood staff crowned with a glowing deep-blue crystal held at her side; the tailored bodice follows her natural upper torso silhouette cleanly.",
         "meta": {
           "fit": "fitted",
           "thickness": "heavy",
@@ -47,7 +47,7 @@
         "id": "fc_item_wow_bloodelf_mage",
         "label": "血精灵奥术法师 · 绯红鎏金刺绣高领修身法袍",
         "category": "高领奥术法袍",
-        "value": "A fitted high-collared deep-crimson mage robe with brilliant gold embroidery and openwork filigree shoulder ornaments, a tailored fitted bodice following the natural torso and chest line cleanly into a long embroidered skirt, long fitted sleeves with gold cuffs, gracefully long blond hair and slightly pointed elven ears, and a verdant-green and gold-crimson arcane crystal staff held at her side; heavyweight ornate woven fabric.",
+        "value": "A fitted high-collared deep-crimson mage robe with brilliant gold embroidery and openwork filigree shoulder ornaments, a tailored fitted bodice following her natural upper torso silhouette cleanly into a long embroidered skirt, long fitted sleeves with gold cuffs, gracefully long blond hair and slightly pointed elven ears, and a verdant-green and gold-crimson arcane crystal staff held at her side; heavyweight ornate woven fabric.",
         "meta": {
           "fit": "fitted",
           "thickness": "heavy",
@@ -68,7 +68,7 @@
         "id": "fc_item_vp_lenneth",
         "label": "蕾娜斯·战乙女女武神 · 钴蓝百褶战裙与亮银胸甲",
         "category": "银甲战裙",
-        "value": "A luminous royal-blue and cobalt heavy-wool pleated battle skirt with a billowing flowing cape, a bright polished-silver engraved fitted cuirass with paired shoulder guards and arm guards over pure-white pleated silk-cotton inner sleeves, the contoured plate cuirass following the natural torso and chest line cleanly; light silver-grey long hair braided into a single loose braid down the back topped with a fine silver filigree winged tiara; no handheld weapon; crisp high-value brightness, noble and sacred rather than dirty grey.",
+        "value": "A luminous royal-blue and cobalt heavy-wool pleated battle skirt with a billowing flowing cape, a bright polished-silver engraved fitted cuirass with paired shoulder guards and arm guards over pure-white pleated silk-cotton inner sleeves, the contoured plate cuirass following her natural upper torso silhouette cleanly; light silver-grey long hair braided into a single loose braid down the back finished with twin swept-back sculpted silver wing hairpieces framing both sides of her head with fine filigree detail; crisp high-value brightness, noble and luminous rather than dirty grey.",
         "meta": {
           "fit": "fitted",
           "thickness": "heavy",
@@ -90,7 +90,7 @@
         "id": "fc_item_vp_silmeria",
         "label": "希尔梅莉亚·紫银女武神 · 深紫罗兰暗银雕花战甲",
         "category": "银甲战裙",
-        "value": "A fitted deep-violet and dark-silver engraved battle cuirass with a flowing deep-purple battle skirt and cape, contoured silver plate following the natural torso and chest line cleanly, light silver-blue long hair under a silver winged tiara; cool, aloof and self-contained; no handheld weapon.",
+        "value": "A fitted deep-violet and dark-silver engraved battle cuirass with a flowing deep-purple battle skirt and cape, contoured silver plate following her natural upper torso silhouette cleanly, light silver-blue long hair finished with twin swept-back sculpted silver wing hairpieces framing both sides of her head with fine filigree detail; cool, aloof and self-contained.",
         "meta": {
           "fit": "fitted",
           "thickness": "heavy",
@@ -112,7 +112,7 @@
         "id": "fc_item_vp_freya",
         "label": "芙蕾·神界女武神 · 象牙白香槟鎏金丝绸战礼服",
         "category": "丝绸战礼服",
-        "value": "An ivory-white and champagne-gold heavy silk gown battle-dress with fine gold-and-silver openwork chest ornament and armlets over a tailored fitted bodice following the natural torso and chest line cleanly and flowing into a long gown, long softly wavy golden hair; sacred elegant high-couture finish; no handheld weapon.",
+        "value": "An ivory-white and champagne-gold heavy silk gown battle-dress with fine gold-and-silver openwork chest ornament and armlets over a tailored fitted bodice following her natural upper torso silhouette cleanly and flowing into a long gown, long softly wavy golden hair; radiant elegant high-couture finish.",
         "meta": {
           "fit": "fitted",
           "thickness": "medium",
@@ -135,7 +135,7 @@
         "id": "fc_item_wow_sylvanas",
         "label": "希尔瓦娜斯·暗黑游侠 · 深紫黑锻铁浮雕护胸与兜帽披风",
         "category": "披风护胸",
-        "value": "A fitted dark purple-black wrought-iron embossed cuirass with sharply flared spiked pauldrons, a slim dark-grey leather waist-belt over fitted leather leggings and tall dark leather boots, a weathered torn deep-violet hooded cloak falling behind the shoulders, and a recurve shadow longbow and quiver at her back; the contoured plate cuirass follows the natural torso and chest line cleanly; cold silver-white hair.",
+        "value": "A fitted dark purple-black wrought-iron embossed cuirass with sharply flared spiked pauldrons, a slim dark-grey leather waist-belt over fitted leather leggings and tall dark leather boots, a weathered torn deep-violet hooded cloak falling behind the shoulders, and a recurve shadow longbow and quiver at her back; the contoured plate cuirass follows her natural upper torso silhouette cleanly; cold silver-white hair.",
         "meta": {
           "fit": "fitted",
           "thickness": "heavy",
@@ -158,7 +158,7 @@
         "id": "fc_item_wow_shaman",
         "label": "风暴萨满·部落先知 · 狼皮重铁肩甲与图腾战袍",
         "category": "狼皮肩甲",
-        "value": "A heavy weathered wolf-pelt fur mantle and a riveted hammered-iron wolf-head pauldron over one shoulder, a beast-fang and bone chest chain, a dark-red and ochre coarse-woven tribal totem tabard with a wide leather war-belt over fitted leather leggings and sturdy boots; the layered fur and iron sit over a fitted torso that follows the natural torso and chest line cleanly; rough primal epic weight.",
+        "value": "A heavy weathered wolf-pelt fur mantle and a riveted hammered-iron wolf-head pauldron over one shoulder, a beast-fang and bone chest chain, a dark-red and ochre coarse-woven tribal totem tabard with a wide leather war-belt over fitted leather leggings and sturdy boots; the layered fur and iron sit over a fitted torso that follows her natural upper-body silhouette cleanly; rough primal epic weight.",
         "meta": {
           "fit": "fitted",
           "thickness": "heavy",
@@ -202,7 +202,7 @@
         "id": "fc_item_fe_edelgard_emperor",
         "label": "艾黛尔贾特·绯红霸王战甲 · 深绯红烤漆胸甲与双角皇冠",
         "category": "帝国胸甲",
-        "value": "A deep-crimson lacquered-metal and dark-gold embossed fitted imperial cuirass with layered pauldrons, a twin-horned crown headpiece, and a wide deep-crimson gold-embroidered imperial cape; contoured plate armor following the natural torso and chest line cleanly; regal and commanding.",
+        "value": "A deep-crimson lacquered-metal and dark-gold embossed fitted imperial cuirass with layered pauldrons, a twin-horned crown headpiece, and a wide deep-crimson gold-embroidered imperial cape; contoured plate armor following her natural upper torso silhouette cleanly; regal and commanding.",
         "meta": {
           "fit": "fitted",
           "thickness": "medium",

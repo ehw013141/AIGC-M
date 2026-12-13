@@ -192,6 +192,20 @@ export function useArchiveReplay(deps: ArchiveReplayDeps): ArchiveReplayApi {
     const camVal = resolveSlotValueByLabelOrValue("camera", meta.camera_label, snap.camera)
     if (camVal !== null) formState.camera = camVal
 
+    // P-FC2：片场实拍档位白名单回填（缺省不覆盖；photography 归档不写这些键，行为零变化）
+    const opticsReplay = String(meta.cinema_optics_value ?? snap.cinema_optics_value ?? "").trim()
+    if (
+      opticsReplay === "epic_35mm" ||
+      opticsReplay === "anamorphic_blockbuster" ||
+      opticsReplay === "gritty_location"
+    ) {
+      formState.cinema_optics = opticsReplay
+    }
+    const heroReplay = String(meta.hero_shot ?? snap.hero_shot ?? "").trim()
+    if (heroReplay === "none" || heroReplay === "cut_in" || heroReplay === "wide_hero") {
+      formState.hero_shot = heroReplay
+    }
+
     const poseVal = resolveSlotValueByLabelOrValue("pose", meta.pose_label, snap.pose)
     if (poseVal !== null) formState.pose = poseVal
 

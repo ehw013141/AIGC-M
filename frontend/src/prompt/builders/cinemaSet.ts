@@ -22,6 +22,7 @@ import {
   DEFAULT_HERO_SHOT,
   getCinemaOpticsOption,
   getHeroShotOption,
+  getBustTailoringPhraseCutIn,
   scrubAntiEuropeanTraits,
   scrubBannedTokens,
   scrubCameraFacing,
@@ -111,6 +112,26 @@ function stripLowerBodyFromPose(poseText: string): string {
     .trim()
 }
 
+/**
+ * Cut-In 姿态兜底清洗：剥离低机位仰拍 / 地面远景 / 全身 / 迈步等不适用语义，
+ * 保留「上举施法」类核心动作。正则均带词边界，避免误伤。
+ */
+export function sanitizeCutInPose(poseText: string): string {
+  return poseText
+    // 只吃掉低机位引导短语（可选 as），保留其后的核心动作，避免吞整段
+    .replace(/\b(?:(?:from\s+)?a\s+)?low\s+camera\s+angle\s+looking\s+up(?:\s+as)?[,.;]?\s*/gi, "")
+    .replace(/\b(?:rises?|lifting)\s+midair\b/gi, "lifts into an extended upward invocation")
+    .replace(/\bmidair\b/gi, "")
+    .replace(/\b(?:distant\s+)?temple(?:\s+terrace)?\s+(?:far\s+)?below\b/gi, "")
+    .replace(/\btemple terrace\b/gi, "")
+    .replace(/\bfull body\b|\bhead-to-toe\b|\bhead to toe\b/gi, "")
+    .replace(/\bmid-stride\b/gi, "")
+    // 短语剔除后可能留下悬空介词（"swirling over a ;"），一并收掉
+    .replace(/\b(?:over|across|along|near|above|beneath|below|through|within)\s+(?:a\s+|an\s+|the\s+)?(?=[;,.]|$)/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim()
+}
+
 /* ============================ 必杀 / 技能识别 ============================ */
 
 const ULTIMATE_RE =
@@ -180,8 +201,16 @@ export const cinemaSetBuilder = {
     )
     const scene = scrubAntiEuropeanTraits(isCutIn ? stripLowerBodyForCutIn(rawScene) : rawScene)
 
-    // 姿态：Cut-In 先剥下装/全身段，再清朝向
-    let pose = isCutIn ? stripLowerBodyFromPose(rawPose) : rawPose
+    // 姿态：cut_in 优先用 pose_cut_in（已是肩上安全语义）；否则走剥离+低机位/远景地面词兜底清洗
+    const poseCutInText = String(form.pose_cut_in ?? "").trim()
+    let pose: string
+    if (isCutIn && poseCutInText) {
+      pose = poseCutInText
+    } else if (isCutIn) {
+      pose = sanitizeCutInPose(stripLowerBodyFromPose(rawPose))
+    } else {
+      pose = rawPose
+    }
     pose = scrubCameraFacing(scrubAntiEuropeanTraits(pose))
 
     const isCloseUp = isCloseUpShot(shotType)
@@ -245,8 +274,8 @@ export const cinemaSetBuilder = {
     const expressionSentence = expression ? `Facial expression: ${trimSentence(expression)}.` : ""
 
     const bodySummary = cleanBodyType
-      ? `She is a young East Asian woman with a ${trimSentence(cleanBodyType)}.`
-      : "She is a young East Asian woman with a natural, grounded build."
+      ? `She is an East Asian woman with a ${trimSentence(cleanBodyType)}.`
+      : "She is an East Asian woman with a natural, grounded build."
 
     const para1 = [
       `${framingPhrase}, ${perspectiveLine}`,
@@ -270,10 +299,16 @@ export const cinemaSetBuilder = {
       )
     }
 
-    const attireAlreadyTailored = /follows the natural torso and chest line cleanly/i.test(attire)
-    if (cupSize.trim() && !attireAlreadyTailored) {
+    // 新版资产用 "her natural upper torso/upper-body silhouette cleanly" 表达贴合；
+    // 只在此处判重，body_type 整句仍由 Shot & Optics 段 bodySummary 唯一承载。
+    const attireAlreadyTailored = /her natural upper[- ](?:torso|body)\s+silhouette cleanly/i.test(attire)
+    const bodyLabel = "frame"
+    if (isCutIn && cupSize.trim()) {
+      para2Parts.push(
+        `Built for her ${bodyLabel}: ${getBustTailoringPhraseCutIn(bustLevel)}.`
+      )
+    } else if (cupSize.trim() && !attireAlreadyTailored) {
       const tailoringPhrase = BUST_TAILORING_PHRASES[bustLevel]
-      const bodyLabel = cleanBodyType ? trimSentence(cleanBodyType) : "frame"
       para2Parts.push(
         `Built for her ${bodyLabel}: ${tailoringPhrase}, meeting the waist with clean structural seam lines.`
       )

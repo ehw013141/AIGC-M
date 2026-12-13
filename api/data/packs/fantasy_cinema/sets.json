@@ -25,7 +25,7 @@
       "id": "fc_set_wow_jaina",
       "label": "吉安娜·达拉然浮空城大法师",
       "group_id": "fc_grp_wow",
-      "value": "A live-action fantasy film frame of a young archmage in a fitted deep-violet and pure-white heavy brocade girdled robe, a high-necked corset-laced tailored bodice cinching the waist over a floor-length woven skirt, sculptural openwork gilded pauldrons framing the shoulders, a gilded clavicle clasp-belt across the collarbone, and a gilded ancient-wood staff crowned with a glowing deep-blue crystal; the tailored bodice follows the natural torso and chest line cleanly.",
+      "value": "A live-action fantasy film frame of an East Asian archmage in a fitted deep-violet and pure-white heavy brocade girdled robe, a high-necked corset-laced tailored bodice cinching the waist over a floor-length woven skirt, sculptural openwork gilded pauldrons framing the shoulders, a gilded clavicle clasp-belt across the collarbone, and a gilded ancient-wood staff crowned with a glowing deep-blue crystal; the tailored bodice follows her natural upper torso silhouette cleanly.",
       "atomic_set": true,
       "replaces_slots": [
         "inner_top",
@@ -46,7 +46,7 @@
       "id": "fc_set_wow_sylvanas",
       "label": "希尔瓦娜斯·暗黑游侠",
       "group_id": "fc_grp_wow",
-      "value": "A live-action fantasy film frame of a dark ranger in a fitted dark purple-black wrought-iron embossed cuirass with sharply flared spiked pauldrons, a slim dark-grey leather waist-belt over fitted leather leggings and tall boots, a weathered torn deep-violet hooded cloak, a recurve shadow longbow and quiver at her back, and cold silver-white hair; the contoured plate cuirass follows the natural torso and chest line cleanly.",
+      "value": "A live-action fantasy film frame of a dark ranger in a fitted dark purple-black wrought-iron embossed cuirass with sharply flared spiked pauldrons, a slim dark-grey leather waist-belt over fitted leather leggings and tall boots, a weathered torn deep-violet hooded cloak, a recurve shadow longbow and quiver at her back, and cold silver-white hair; the contoured plate cuirass follows her natural upper torso silhouette cleanly.",
       "atomic_set": true,
       "replaces_slots": [
         "inner_top",
@@ -69,7 +69,7 @@
       "id": "fc_set_wow_bloodelf_mage",
       "label": "血精灵奥术法师",
       "group_id": "fc_grp_wow",
-      "value": "A live-action fantasy film frame of a high-elven arcanist in a fitted high-collared deep-crimson mage robe with gold embroidery and openwork filigree shoulder ornaments, long sleeves with gold cuffs, a long embroidered skirt, gracefully long blond hair with slightly pointed ears, and a verdant-green and gold-crimson arcane crystal staff; heavyweight ornate woven fabric following the natural torso and chest line cleanly.",
+      "value": "A live-action fantasy film frame of a high-elven arcanist in a fitted high-collared deep-crimson mage robe with gold embroidery and openwork filigree shoulder ornaments, long sleeves with gold cuffs, a long embroidered skirt, gracefully long blond hair with slightly pointed ears, and a verdant-green and gold-crimson arcane crystal staff; heavyweight ornate woven fabric following her natural upper torso silhouette cleanly.",
       "atomic_set": true,
       "replaces_slots": [
         "inner_top",
@@ -112,7 +112,7 @@
       "id": "fc_set_vp_lenneth",
       "label": "蕾娜斯·战乙女女武神",
       "group_id": "fc_grp_vp",
-      "value": "A live-action fantasy film frame of a battle-maiden Valkyrie in a luminous royal-blue cobalt heavy-wool pleated battle skirt with a billowing cape, a bright polished-silver engraved fitted cuirass with paired shoulder and arm guards over pure-white pleated silk-cotton sleeves, light silver-grey hair in a single loose braid, and a fine silver winged filigree tiara; bright sacred high-key tonality, holds no physical handheld weapon in the standing frame, the fitted cuirass follows the natural torso and chest line cleanly.",
+      "value": "A live-action fantasy film frame of a battle-maiden Valkyrie in a luminous royal-blue cobalt heavy-wool pleated battle skirt with a billowing cape, a bright polished-silver engraved fitted cuirass with paired shoulder and arm guards over pure-white pleated silk-cotton sleeves, light silver-grey hair in a single loose braid, and twin swept-back sculpted silver wing hairpieces framing both sides of her head with fine filigree detail; bright radiant high-key tonality, the fitted cuirass follows her natural upper torso silhouette cleanly.",
       "atomic_set": true,
       "replaces_slots": [
         "inner_top",
@@ -134,7 +134,7 @@
       "id": "fc_set_vp_silmeria",
       "label": "希尔梅莉亚·紫银女武神",
       "group_id": "fc_grp_vp",
-      "value": "A live-action fantasy film frame of a Valkyrie in a fitted deep-violet and dark-silver engraved battle cuirass with a flowing deep-purple battle skirt and cape, contoured silver plate following the natural torso and chest line cleanly, and light silver-blue long hair under a silver winged tiara; cool and aloof, holds no physical handheld weapon in the standing frame.",
+      "value": "A live-action fantasy film frame of a Valkyrie in a fitted deep-violet and dark-silver engraved battle cuirass with a flowing deep-purple battle skirt and cape, contoured silver plate following her natural upper torso silhouette cleanly, and light silver-blue long hair finished with twin swept-back sculpted silver wing hairpieces framing both sides of her head with fine filigree detail; cool and aloof.",
       "atomic_set": true,
       "replaces_slots": [
         "inner_top",
@@ -156,7 +156,7 @@
       "id": "fc_set_vp_freya",
       "label": "芙蕾·神界女武神",
       "group_id": "fc_grp_vp",
-      "value": "A live-action fantasy film frame of a divine Valkyrie in an ivory-white and champagne-gold heavy silk gown battle-dress with fine gold-and-silver openwork chest ornament and armlets over a tailored fitted bodice following the natural torso and chest line cleanly into a long flowing gown, with long soft wavy golden hair; sacred elegant high-couture finish, holds no physical handheld weapon in the standing frame.",
+      "value": "A live-action fantasy film frame of a divine Valkyrie in an ivory-white and champagne-gold heavy silk gown battle-dress with fine gold-and-silver openwork chest ornament and armlets over a tailored fitted bodice following her natural upper torso silhouette cleanly into a long flowing gown, with long soft wavy golden hair; radiant elegant high-couture finish.",
       "atomic_set": true,
       "replaces_slots": [
         "inner_top",
@@ -199,7 +199,7 @@
       "id": "fc_set_fe_edelgard_emperor",
       "label": "艾黛尔贾特·绯红霸王战甲",
       "group_id": "fc_grp_fe",
-      "value": "A live-action fantasy film frame of an emperor in a deep-crimson lacquered-metal and dark-gold embossed fitted imperial cuirass with layered pauldrons, a twin-horned crown headpiece, and a wide deep-crimson gold-embroidered imperial cape; contoured plate armor following the natural torso and chest line cleanly, regal and commanding.",
+      "value": "A live-action fantasy film frame of an emperor in a deep-crimson lacquered-metal and dark-gold embossed fitted imperial cuirass with layered pauldrons, a twin-horned crown headpiece, and a wide deep-crimson gold-embroidered imperial cape; contoured plate armor following her natural upper torso silhouette cleanly, regal and commanding.",
       "atomic_set": true,
       "replaces_slots": [
         "inner_top",
@@ -221,7 +221,7 @@
       "id": "fc_set_fe_byleth",
       "label": "贝雷丝·暗黑披风袖教官",
       "group_id": "fc_grp_fe",
-      "value": "A live-action fantasy film frame of a sword instructor in a signature deep-ink-black long-tail split-sleeve educator long coat with dark-gold collar clasps and a leather chest-harness strap structure over a fitted black bodice, a fitted black lower garment and tall leather boots, and short deep-teal-green hair; the tailored coat follows the shoulders and natural torso cleanly, emphatically not an olive-green housemother coat.",
+      "value": "A live-action fantasy film frame of a combat instructor in a signature deep-ink-black long-tail split-sleeve educator long coat with dark-gold collar clasps and a leather chest-harness strap structure over a fitted black bodice, a fitted black lower garment and tall leather boots, and short deep-teal-green hair; the tailored coat follows the shoulders and natural torso cleanly, emphatically not an olive-green housemother coat.",
       "atomic_set": true,
       "replaces_slots": [
         "inner_top",

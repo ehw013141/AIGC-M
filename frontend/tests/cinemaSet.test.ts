@@ -5,21 +5,29 @@ import type { BuildContext } from "../src/prompt/builders/types"
 
 /** 片场实拍内联夹具（不依赖真实包） */
 const SYLVANAS_ATTIRE =
-  "A live-action fantasy film frame of a dark ranger in a fitted dark purple-black wrought-iron embossed cuirass with sharply flared spiked pauldrons, a slim dark-grey leather waist-belt over fitted leather leggings and tall boots, a weathered torn deep-violet hooded cloak, a recurve shadow longbow and quiver at her back, and cold silver-white hair; the contoured plate cuirass follows the natural torso and chest line cleanly."
+  "A live-action fantasy film frame of a dark ranger in a fitted dark purple-black wrought-iron embossed cuirass with sharply flared spiked pauldrons, a slim dark-grey leather waist-belt over fitted leather leggings and tall boots, a weathered torn deep-violet hooded cloak, a recurve shadow longbow and quiver at her back, and cold silver-white hair; the contoured plate cuirass follows her natural upper torso silhouette cleanly."
 
 const JAINA_ATTIRE =
-  "A live-action fantasy film frame of a young archmage in a fitted deep-violet and pure-white heavy brocade girdled robe, a high-necked corset-laced tailored bodice cinching the waist over a floor-length woven skirt, sculptural openwork gilded pauldrons framing the shoulders, a gilded clavicle clasp-belt across the collarbone, and a gilded ancient-wood staff crowned with a glowing deep-blue crystal; the tailored bodice follows the natural torso and chest line cleanly."
+  "A live-action fantasy film frame of a young archmage in a fitted deep-violet and pure-white heavy brocade girdled robe, a high-necked corset-laced tailored bodice cinching the waist over a floor-length woven skirt, sculptural openwork gilded pauldrons framing the shoulders, a gilded clavicle clasp-belt across the collarbone, and a gilded ancient-wood staff crowned with a glowing deep-blue crystal; the tailored bodice follows her natural upper torso silhouette cleanly."
 
 const WOW_POSE =
   "Mid-cast with one arm thrust forward and the other drawn back, a jagged chain of brilliant violet-white electrical arcs leaping between the hands and the metal shoulder armor; gaze cast off-frame, the eyes clearly directed away from the lens."
 
 const SYLVANAS_ATTIRE_UNTRIMMED = SYLVANAS_ATTIRE.replace(
-  /; the contoured plate cuirass follows the natural torso and chest line cleanly\.$/,
+  /; the contoured plate cuirass follows her natural upper torso silhouette cleanly\.$/,
   ""
 )
 
 const COMMON_POSE =
-  "Pausing in the wind, one hand resting on a sword hilt or staff shaft while the other hangs relaxed, shoulders squared, chin slightly lowered, gaze cast off-frame."
+  "Pausing in the wind, one hand resting on a gilded runic staff shaft while the other hangs relaxed, shoulders squared, chin slightly lowered, gaze cast off-frame."
+
+/** nibelung 原 value（含低机位仰拍 + 地面远景，cut_in 必须清洗掉） */
+const NIBELUNG_POSE =
+  "Low camera angle looking up as the Valkyrie lifts in an open, extended upward invocation, one hand raised high bearing a slender radiant lance of searing-white overexposed core wrapped in pale-blue ionized sacred light — a single luminous energy lance only; intense cold-white light sweeps across her upturned profile and the curved polished-silver cuirass; dozens of pure-white feathers with real downy barb texture and cool-blue subsurface scattering spiral slowly down through the updraft, the nearest feathers out of focus with true motion blur, faint energy-lifted dust and haze swirling over a distant temple terrace below; gaze cast off-frame, the eyes clearly directed away from the lens."
+
+/** nibelung 的 pose_cut_in（肩上安全语义，真实 JSON cut_in_value） */
+const NIBELUNG_CUT_IN =
+  "head-and-shoulder framed, her raised hand entering at the upper frame edge trailing a slender radiant lance of searing-white energy, ribbons of pale-blue ionized light surging around her shoulders and pauldrons, sacred light blooming at her palm and framing edge, the nearest white feathers blurred in the extreme foreground, her eyes locked off-frame."
 
 const EXPRESSION_WITH_CAMERA =
   "warm unforced closed-lip smile with gentle cheek lift and lively approachable gaze toward the camera"
@@ -91,7 +99,7 @@ describe("Cut-In 下装剥离", () => {
     )
     expect(LOWER_BODY_TOKENS.test(result.prompt)).toBe(false)
     expect(result.prompt).toContain(
-      "Crop tight at the upper chest and sculpted shoulder armor; everything below the waistline stays strictly outside the frame."
+      "Crop close at the upper chest and sculpted shoulder armor; the frame closes within the upper torso so no lower-body region enters the shot."
     )
   })
 
@@ -126,7 +134,7 @@ describe("hero_shot 文案锚点", () => {
       makeCtx({ hero_shot: "cut_in", pose: COMMON_POSE })
     )
     expect(result.prompt).toContain("Dutch")
-    expect(result.prompt.toLowerCase()).toContain("twin catchlights")
+    expect(result.prompt.toLowerCase()).toMatch(/\btwin (?:bright )?catchlights\b/)
     expect(result.prompt).toContain("directed away from the lens")
   })
 
@@ -167,6 +175,19 @@ describe("体型 / 罩杯透传", () => {
   it("无 cup_size 时不堆叠胸甲剪裁句", () => {
     const result = cinemaSetBuilder.build(makeCtx({ cup_size: "" }))
     expect(result.prompt).not.toContain("meeting the waist with clean structural seam lines")
+  })
+
+  it("body_type 整句只在 Shot & Optics 出现一次，胸甲句改用中性指代", () => {
+    const tailored = cinemaSetBuilder.build(makeCtx({ clothing: SYLVANAS_ATTIRE }))
+    const untrimmed = cinemaSetBuilder.build(
+      makeCtx({ clothing: SYLVANAS_ATTIRE_UNTRIMMED })
+    )
+    for (const result of [tailored, untrimmed]) {
+      const hits = result.prompt.match(/soft feminine physique/g) ?? []
+      expect(hits.length).toBe(1)
+      expect(result.prompt).not.toContain("Built for her soft feminine")
+    }
+    expect(untrimmed.prompt).toContain("Built for her frame:")
   })
 })
 
@@ -230,5 +251,118 @@ describe("五段式结构", () => {
     expect(result.prompt.toLowerCase()).toContain("volumetric in-scene illumination")
     expect(result.prompt.toLowerCase()).toContain("no matte bars")
     expect(result.negative).toContain("letterbox")
+  })
+})
+
+const BANNED_OUTPUT_RE =
+  /\b(?:weapons?|swords?|blades?|spears?|axe|daggers?|kills?|killing|murderous|blood|bloody|carv(?:e|es|ing)|rak(?:e|es|ing)|pierces?|impales?|charges?|crushed|blazing|young|crack(?:s|ed|ing)?)\b/i
+
+describe("Cut-In 低机位/远景地面词去冲突（nibelung）", () => {
+  it("提供 pose_cut_in 时改用肩上安全语义，无低机位/凌空/远景地面残留", () => {
+    const result = cinemaSetBuilder.build(
+      makeCtx({
+        pose: NIBELUNG_POSE,
+        pose_cut_in: NIBELUNG_CUT_IN,
+        hero_shot: "cut_in",
+        clothing: SYLVANAS_ATTIRE,
+      })
+    )
+    const body = result.prompt.toLowerCase()
+    expect(body).not.toContain("rises midair")
+    expect(body).not.toContain("temple far below")
+    expect(body).not.toContain("low camera angle")
+    expect(body).toContain("head-and-shoulder")
+    expect(body).toContain("radiant lance")
+  })
+
+  it("缺省 pose_cut_in 时走兜底清洗，同样剔除低机位与地面远景", () => {
+    const result = cinemaSetBuilder.build(
+      makeCtx({
+        pose: NIBELUNG_POSE,
+        pose_cut_in: "",
+        hero_shot: "cut_in",
+        clothing: SYLVANAS_ATTIRE,
+      })
+    )
+    const body = result.prompt.toLowerCase()
+    expect(body).not.toContain("rises midair")
+    expect(body).not.toContain("temple far below")
+    expect(body).not.toContain("low camera angle")
+    expect(body).not.toContain("temple terrace below")
+    // 核心施法动作应保留，证明清洗是定向而非整段丢弃
+    expect(body).toContain("invocation")
+  })
+})
+
+describe("Cut-In 体量安全", () => {
+  it("即使 attire 已含合身句，cut_in 仍追加上半身专属体量句且不出现腰线短语", () => {
+    const result = cinemaSetBuilder.build(
+      makeCtx({ hero_shot: "cut_in", clothing: SYLVANAS_ATTIRE })
+    )
+    const body = result.prompt.toLowerCase()
+    expect(body).not.toContain("below the waistline")
+    expect(result.prompt).not.toContain(
+      "meeting the waist with clean structural seam lines"
+    )
+    expect(
+      body.includes("shoulder pauldrons") || body.includes("upper-chest")
+    ).toBe(true)
+  })
+})
+
+describe("安全词不被禁词清洗误伤", () => {
+  it("relaxed / skill / staff / bow / arrow / halberd / sacred / searing / pauldron / quiver 原样保留", () => {
+    const clothing =
+      "A live-action fantasy film frame of a ranger mid-scene, her body relaxed and easy, sparring skill shown through steady hands, a gilded staff planted beside her, an elven bow and a nocked arrow ready, a great halberd leaning near, sacred runes and searing-white light coiling off a curved pauldron, and a full quiver at her back."
+    const result = cinemaSetBuilder.build(
+      makeCtx({ clothing, hero_shot: "none", cinema_optics: "gritty_location" })
+    )
+    const body = result.prompt.toLowerCase()
+    for (const safe of [
+      "relaxed",
+      "skill",
+      "staff",
+      "bow",
+      "arrow",
+      "halberd",
+      "sacred",
+      "searing",
+      "pauldron",
+      "quiver",
+    ]) {
+      expect(body).toContain(safe)
+    }
+  })
+})
+
+describe("编译输出无禁用词（代表夹具全档位）", () => {
+  const optics: Array<"epic_35mm" | "anamorphic_blockbuster" | "gritty_location"> = [
+    "epic_35mm",
+    "anamorphic_blockbuster",
+    "gritty_location",
+  ]
+  const heroShots: Array<"none" | "cut_in" | "wide_hero"> = ["none", "cut_in", "wide_hero"]
+
+  it("Sylvanas / Jaina × 3 光学 × 3 机位：正文与 negative 均无禁用词", () => {
+    const failures: string[] = []
+    for (const attire of [SYLVANAS_ATTIRE, JAINA_ATTIRE]) {
+      for (const cinema_optics of optics) {
+        for (const hero_shot of heroShots) {
+          const result = cinemaSetBuilder.build(
+            makeCtx({ clothing: attire, pose: NIBELUNG_POSE, cinema_optics, hero_shot })
+          )
+          const body = result.prompt.toLowerCase()
+          const hit = body.match(BANNED_OUTPUT_RE)
+          if (hit) failures.push(`${cinema_optics}/${hero_shot}: ${hit[0]}`)
+          if (body.includes("iphone")) failures.push(`${cinema_optics}/${hero_shot}: iphone`)
+          const negHit = result.negative.toLowerCase().match(BANNED_OUTPUT_RE)
+          if (negHit) failures.push(`neg ${cinema_optics}/${hero_shot}: ${negHit[0]}`)
+          if (body.includes("below the waistline")) {
+            failures.push(`${cinema_optics}/${hero_shot}: below the waistline`)
+          }
+        }
+      }
+    }
+    expect(failures).toEqual([])
   })
 })
