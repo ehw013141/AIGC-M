@@ -217,7 +217,7 @@ export function useStudioForm(deps: StudioFormDeps): StudioFormApi {
 
   // 表单状态
   const formState = reactive<StudioFormState>({
-    model: "doubao-seedream-5.5",
+    model: "doubao-seedream-5-5-261028",
     realism_mode: "candid" as "candid" | "raw" | "editorial",
     capture_mode: "third_person" as CaptureMode,
     aspect_ratio: "3:4",

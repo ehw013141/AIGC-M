@@ -4,7 +4,7 @@ setlocal
 cd /d "%~dp0"
 
 echo ==================================================
-echo   AIGC-M Studio (Volcengine Ark Agent Plan Gateway)
+echo   AIGC-M Studio (Volcengine Ark Native Gateway)
 echo ==================================================
 
 set "PY_CMD=python"
@@ -15,7 +15,7 @@ if exist "venv\Scripts\python.exe" (
 )
 
 if not exist ".env" (
-    echo [WARN] .env file not found. Please configure ARK_API_KEY ^(Agent Plan key^) in .env.
+    echo [WARN] .env file not found. Please configure ARK_API_KEY ^(Volcengine Ark key^) in .env.
 )
 
 if /i "%~1"=="dev" (

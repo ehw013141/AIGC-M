@@ -118,6 +118,18 @@ const sourceBadge = computed(() => "A 面")
 const derivativeBadge = computed(() => "B 面")
 const sourceImg = computed(() => props.sourceImage || props.generatedImage || "")
 const derivativePendingTitle = computed(() => "B 面生成中…")
+
+// 已是原生方舟 Seedream 5.5（默认 ID / 旧 Agent Plan 别名 / 自定义接入点）时无需提示切换
+const isSeedream5_5Model = computed(() => {
+  const m = String(props.model || "").trim().toLowerCase()
+  if (!m || m.startsWith("minimax")) return false
+  return (
+    m === "doubao-seedream-5-5-261028" ||
+    m === "doubao-seedream-5.5" ||
+    m === "doubao-seedream-5-5" ||
+    m.startsWith("ep-")
+  )
+})
 </script>
 
 <template>
@@ -202,9 +214,9 @@ const derivativePendingTitle = computed(() => "B 面生成中…")
 
             <button v-if="
               (renderError.code === 'SAFETY_BLOCKED' || renderError.code === 'INVALID_PARAM') &&
-              model !== 'doubao-seedream-5.5'
+              !isSeedream5_5Model
             " type="button" class="err-action-btn accent"
-              @click="emit('switch-model-retry', 'doubao-seedream-5.5')">
+              @click="emit('switch-model-retry', 'doubao-seedream-5-5-261028')">
               ✨ 切换至 Seedream 5.5 重试
             </button>
 

@@ -136,7 +136,7 @@ def test_generate_dispatches_minimax_with_header_key(tmp_env, monkeypatch):
     assert captured["key"] == "mm-header"
 
 
-def test_generate_seedream_uses_header_key_and_fixed_endpoint(tmp_env, monkeypatch):
+def test_generate_seedream_uses_header_key_and_native_endpoint(tmp_env, monkeypatch):
     captured = {}
 
     async def fake_post(url, headers, payload, timeout=None):
@@ -144,26 +144,32 @@ def test_generate_seedream_uses_header_key_and_fixed_endpoint(tmp_env, monkeypat
         return FakeResponse({"data": [{"b64_json": _raw_png_b64()}]})
 
     monkeypatch.setattr(api_index, "_http_post", fake_post)
+    monkeypatch.delenv("ARK_BASE_URL", raising=False)
+    monkeypatch.delenv("ARK_MODEL", raising=False)
     r = tmp_env["client"].post(
         "/api/generate",
-        json={"prompt": "a portrait", "model": "doubao-seedream-5.5", "aspect_ratio": "3:4"},
+        json={"prompt": "a portrait", "model": "doubao-seedream-5-5-261028", "aspect_ratio": "3:4"},
         headers={"X-Image-Provider": "seedream_5_5", "X-Image-Api-Key": "ark-header"},
     )
     assert r.status_code == 200 and r.json()["status"] == "success"
-    assert captured["url"] == api_index.AGENT_PLAN_IMAGES_ENDPOINT
+    assert r.json()["protocol"] == "volcengine_ark"
+    assert captured["url"] == api_index.ARK_IMAGES_ENDPOINT
+    assert captured["url"] == "https://ark.cn-beijing.volces.com/api/v3/images/generations"
+    assert captured["payload"]["model"] == "doubao-seedream-5-5-261028"
     assert captured["headers"]["Authorization"] == "Bearer ark-header"
 
 
-def test_seedream_metadata_agent_plan_endpoint_and_probe_none():
+def test_seedream_metadata_native_ark_endpoint_and_probe_none():
     spec = gateway_providers.get_provider("seedream_5_5")
     assert spec is not None
     assert spec.env_keys == ("ARK_API_KEY",)
     assert spec.model_env == "ARK_MODEL"
-    assert spec.default_model == "doubao-seedream-5.5"
-    assert spec.protocol == "volcengine_agent_plan"
-    assert spec.default_endpoint == "https://ark.cn-beijing.volces.com/api/plan/v3/images/generations"
-    assert spec.default_endpoint == api_index.AGENT_PLAN_IMAGES_ENDPOINT
-    # Agent Plan Key 仅对 /api/plan/v3 生效，普通 /api/v3/models 会 401，故探针返回 None
+    assert spec.endpoint_env == "ARK_BASE_URL"
+    assert spec.default_model == "doubao-seedream-5-5-261028"
+    assert spec.protocol == "volcengine_ark"
+    assert spec.default_endpoint == "https://ark.cn-beijing.volces.com/api/v3/images/generations"
+    assert spec.default_endpoint == api_index.ARK_IMAGES_ENDPOINT
+    # 原生方舟图片 API 无官方零计费鉴权探针，故探针返回 None
     assert gateway_providers.build_probe_request("seedream_5_5") is None
 
 
@@ -175,18 +181,128 @@ def test_seedream_generate_uses_ark_env_key_and_model(tmp_env, monkeypatch):
         return FakeResponse({"data": [{"b64_json": _raw_png_b64()}]})
 
     monkeypatch.setattr(api_index, "_http_post", fake_post)
-    monkeypatch.setenv("ARK_API_KEY", "env-ark-plan")
-    monkeypatch.setenv("ARK_MODEL", "doubao-seedream-5.5")
+    monkeypatch.setenv("ARK_API_KEY", "env-ark-native")
+    monkeypatch.setenv("ARK_MODEL", "doubao-seedream-5-5-261028")
+    monkeypatch.delenv("ARK_BASE_URL", raising=False)
     r = tmp_env["client"].post(
         "/api/generate",
         json={"prompt": "a portrait", "aspect_ratio": "3:4"},
         headers={"X-Image-Provider": "seedream_5_5"},
     )
     assert r.status_code == 200 and r.json()["status"] == "success"
-    assert captured["url"] == api_index.AGENT_PLAN_IMAGES_ENDPOINT
-    assert captured["url"].endswith("/api/plan/v3/images/generations")
-    assert captured["headers"]["Authorization"] == "Bearer env-ark-plan"
-    assert captured["payload"]["model"] == "doubao-seedream-5.5"
+    assert captured["url"] == api_index.ARK_IMAGES_ENDPOINT
+    assert captured["url"] == "https://ark.cn-beijing.volces.com/api/v3/images/generations"
+    assert "/api/plan/v3" not in captured["url"]
+    assert captured["headers"]["Authorization"] == "Bearer env-ark-native"
+    assert captured["payload"]["model"] == "doubao-seedream-5-5-261028"
+
+
+def test_ark_base_url_override_and_no_duplicate_suffix(monkeypatch):
+    monkeypatch.setenv("ARK_API_KEY", "k")
+    # 未配置 ARK_BASE_URL -> 内置原生默认端点
+    monkeypatch.delenv("ARK_BASE_URL", raising=False)
+    assert gateway_providers.ark_images_endpoint() == (
+        "https://ark.cn-beijing.volces.com/api/v3/images/generations"
+    )
+    assert api_index.get_ark_credentials() == (
+        "https://ark.cn-beijing.volces.com/api/v3/images/generations",
+        "k",
+    )
+    # 自定义根地址（含空白 / 末尾斜杠）-> 自动补齐 /images/generations
+    monkeypatch.setenv("ARK_BASE_URL", "  https://ark.cn-shanghai.volces.com/api/v3/  ")
+    assert gateway_providers.ark_images_endpoint() == (
+        "https://ark.cn-shanghai.volces.com/api/v3/images/generations"
+    )
+    # 已带 /images/generations（含末尾斜杠）-> 不重复拼接
+    monkeypatch.setenv(
+        "ARK_BASE_URL", "https://ark.cn-beijing.volces.com/api/v3/images/generations/"
+    )
+    assert gateway_providers.ark_images_endpoint() == (
+        "https://ark.cn-beijing.volces.com/api/v3/images/generations"
+    )
+    # 空 / 纯空白 -> 回落默认端点；缺 Key 返回 None
+    monkeypatch.setenv("ARK_BASE_URL", "   ")
+    monkeypatch.delenv("ARK_API_KEY", raising=False)
+    assert gateway_providers.ark_images_endpoint() == (
+        "https://ark.cn-beijing.volces.com/api/v3/images/generations"
+    )
+    assert api_index.get_ark_credentials()[1] is None
+
+
+def test_seedream_generate_uses_ark_base_url_override(tmp_env, monkeypatch):
+    captured = {}
+
+    async def fake_post(url, headers, payload, timeout=None):
+        captured.update({"url": url, "headers": headers, "payload": payload})
+        return FakeResponse({"data": [{"b64_json": _raw_png_b64()}]})
+
+    monkeypatch.setattr(api_index, "_http_post", fake_post)
+    monkeypatch.setenv("ARK_API_KEY", "env-ark-native")
+    monkeypatch.setenv("ARK_BASE_URL", "https://ark.cn-beijing.volces.com/api/v3/")
+    monkeypatch.setenv("ARK_MODEL", "ep-2026-custom-001")
+    r = tmp_env["client"].post(
+        "/api/generate",
+        json={"prompt": "a portrait", "aspect_ratio": "3:4"},
+        headers={"X-Image-Provider": "seedream_5_5"},
+    )
+    assert r.status_code == 200 and r.json()["status"] == "success"
+    assert captured["url"] == "https://ark.cn-beijing.volces.com/api/v3/images/generations"
+    assert captured["url"].count("/images/generations") == 1
+    assert captured["payload"]["model"] == "ep-2026-custom-001"
+
+
+def test_normalize_ark_model_defaults_and_legacy_aliases(monkeypatch):
+    monkeypatch.delenv("ARK_MODEL", raising=False)
+    # 空值 -> 内置原生默认模型 ID
+    assert api_index.normalize_ark_model(None) == "doubao-seedream-5-5-261028"
+    assert api_index.normalize_ark_model("   ") == "doubao-seedream-5-5-261028"
+    # 旧 Agent Plan 模型名 -> 映射到默认原生模型 ID
+    assert api_index.normalize_ark_model("doubao-seedream-5.5") == "doubao-seedream-5-5-261028"
+    assert api_index.normalize_ark_model("doubao-seedream-5-5") == "doubao-seedream-5-5-261028"
+    # 原生模型 ID / 接入点 ep-* 原样透传
+    assert api_index.normalize_ark_model("doubao-seedream-5-5-261028") == "doubao-seedream-5-5-261028"
+    assert api_index.normalize_ark_model("ep-2026-abc") == "ep-2026-abc"
+    # 旧 dola / seedream-5-0 别名保留
+    assert api_index.normalize_ark_model("dola-seedream-5-0-flash-260915") == "doubao-seedream-5-0-flash-260915"
+    assert api_index.normalize_ark_model("dola-seedream-5-0-pro-260628") == "doubao-seedream-5-0-pro-260628"
+    assert api_index.normalize_ark_model("seedream-5-0-260128") == "doubao-seedream-5-0-flash-260915"
+    # ARK_MODEL 生效：作为默认模型与旧 Agent Plan 别名的映射目标
+    monkeypatch.setenv("ARK_MODEL", "ep-2026-configured")
+    assert api_index.normalize_ark_model(None) == "ep-2026-configured"
+    assert api_index.normalize_ark_model("doubao-seedream-5.5") == "ep-2026-configured"
+    assert api_index.normalize_ark_model("doubao-seedream-5-5") == "ep-2026-configured"
+    # 显式原生 ID 仍原样透传
+    assert api_index.normalize_ark_model("doubao-seedream-5-5-261028") == "doubao-seedream-5-5-261028"
+
+
+def test_gateway_endpoints_report_native_ark_provider(monkeypatch):
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    monkeypatch.delenv("ARK_BASE_URL", raising=False)
+    monkeypatch.delenv("ARK_MODEL", raising=False)
+    monkeypatch.setenv("ARK_API_KEY", "test-ark-key")
+    from fastapi.testclient import TestClient
+    from api.index import app
+
+    client = TestClient(app)
+    native_endpoint = "https://ark.cn-beijing.volces.com/api/v3/images/generations"
+
+    models = client.get("/api/gateway/models").json()
+    assert models["status"] == "success"
+    assert models["provider"] == "volcengine_ark"
+    assert models["gateway_root"] == native_endpoint
+    assert models["data"][0]["id"] == "doubao-seedream-5-5-261028"
+    assert models["data"][0]["protocol"] == "volcengine_ark"
+
+    balance = client.get("/api/gateway/balance").json()
+    assert balance["success"] is True
+    assert balance["provider"] == "volcengine_ark"
+    assert balance["gateway_root"] == native_endpoint
+    assert "未校验连通性" in balance["message"]
+
+    overview = client.get("/api/gateway/overview").json()
+    assert overview["ark"]["gateway_root"] == native_endpoint
+    assert overview["ark"]["default_model"] == "doubao-seedream-5-5-261028"
+    assert "火山方舟" in overview["ark"]["balance_note"]
 
 
 def test_gateway_test_seedream_probe_unsupported_without_network(monkeypatch):

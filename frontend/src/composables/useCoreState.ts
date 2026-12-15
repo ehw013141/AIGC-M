@@ -71,7 +71,7 @@ export interface CoreLibraries {
 }
 
 export const createCoreFormState = (): CoreFormState => ({
-  model: "doubao-seedream-5.5",
+  model: "doubao-seedream-5-5-261028",
   realism_mode: "candid",
   capture_mode: "third_person",
   aspect_ratio: "3:4",

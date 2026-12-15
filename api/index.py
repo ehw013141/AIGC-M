@@ -83,7 +83,7 @@ except ImportError:
 # 一律保留在 index 命名空间；image_generation 内部经 `_host()` 调用时回读这里的最新对象。
 try:
     from .image_generation import (
-        AGENT_PLAN_IMAGES_ENDPOINT,
+        ARK_IMAGES_ENDPOINT,
         MINIMAX_DEFAULT_MODEL,
         _generate_image_gemini,
         _generate_image_minimax,
@@ -95,14 +95,14 @@ try:
         _provider_friendly_error,
         _shorten,
         archive_and_embed_metadata,
-        get_agent_plan_credentials,
+        get_ark_credentials,
         get_minimax_credentials,
         normalize_ark_model,
         sniff_image_mime,
     )
 except ImportError:
     from image_generation import (  # type: ignore
-        AGENT_PLAN_IMAGES_ENDPOINT,
+        ARK_IMAGES_ENDPOINT,
         MINIMAX_DEFAULT_MODEL,
         _generate_image_gemini,
         _generate_image_minimax,
@@ -114,7 +114,7 @@ except ImportError:
         _provider_friendly_error,
         _shorten,
         archive_and_embed_metadata,
-        get_agent_plan_credentials,
+        get_ark_credentials,
         get_minimax_credentials,
         normalize_ark_model,
         sniff_image_mime,
@@ -130,7 +130,7 @@ FACES_DIR = os.path.join(DATA_ROOT, "faces")
 # Phase 2B 存储底座：注入数据根与作品库根目录（路径守卫/原子写的唯一入口）
 storage.configure(DATA_ROOT, OUTPUT_DIR)
 
-# Agent Plan 专属生图端点由 image_generation 定义并再导出（tests 断言 api.index 上可见）
+# 原生火山方舟生图端点由 image_generation 定义并再导出（tests 断言 api.index 上可见）
 # 默认仅监听本机回环地址，避免服务默认暴露到局域网
 DEFAULT_LOCAL_HOST = "127.0.0.1"
 # CORS 仅放行本地单端口（8000）与 Vite 开发端口（5173）的 localhost / 127.0.0.1 来源
@@ -197,7 +197,7 @@ async def lifespan(app: FastAPI):
         await http_client.aclose()
 
 
-app = FastAPI(title="AIGC-M API (Volcengine Ark Agent Plan Gateway)", version="1.0.0-preview", lifespan=lifespan)
+app = FastAPI(title="AIGC-M API (Volcengine Ark Gateway)", version="1.0.0-preview", lifespan=lifespan)
 
 # Phase 2B 插件化资产路由：宿主能力（全局配置/人脸摘要/用量记账/httpx 客户端/作品库守卫）
 packs_api.configure(
@@ -357,13 +357,13 @@ def get_global_config():
 @app.get("/api/gateway/models")
 async def list_ark_models():
     """
-    返回 Agent Plan 模型清单及专属 Key 配置状态。
+    返回原生火山方舟模型清单及 ARK_API_KEY 配置状态。
     """
-    endpoint, api_key = get_agent_plan_credentials()
+    endpoint, api_key = get_ark_credentials()
     global_cfg = load_json("global.json") or {}
     return {
         "status": "success" if api_key else "unconfigured",
-        "provider": "volcengine_agent_plan",
+        "provider": "volcengine_ark",
         "gateway_root": endpoint,
         "data": global_cfg.get("models", []),
     }
@@ -372,31 +372,31 @@ async def list_ark_models():
 @app.get("/api/gateway/balance")
 async def check_ark_gateway_status():
     """
-    Agent Plan 不提供第三方余额查询接口，这里仅校验 ARK_API_KEY（Agent Plan 专属 Key）
-    是否已配置，不代表端点连通性或套餐余额。
+    原生火山方舟不提供第三方余额查询接口，这里仅校验 ARK_API_KEY
+    是否已配置，不代表端点连通性或账户余额。
     """
-    endpoint, api_key = get_agent_plan_credentials()
+    endpoint, api_key = get_ark_credentials()
     if not api_key:
         raise HTTPException(status_code=400, detail="Missing ARK_API_KEY in .env")
     return {
         "success": True,
-        "provider": "volcengine_agent_plan",
+        "provider": "volcengine_ark",
         "gateway_root": endpoint,
-        "message": "已检测到 ARK_API_KEY（Agent Plan 专属 Key）配置；未校验连通性，套餐额度与抵扣请在火山引擎控制台查看。",
+        "message": "已检测到 ARK_API_KEY 配置；未校验连通性，账户余额与账单请在火山引擎控制台查看。",
     }
 
 @app.get("/api/gateway/overview")
 async def get_gateway_overview(request: Request):
     """
-    聚合查询所有已接入网关（Agent Plan + DeepSeek）的配置状态与本会话用量。
+    聚合查询所有已接入网关（火山方舟 + DeepSeek）的配置状态与本会话用量。
     """
-    ark_root, ark_key = get_agent_plan_credentials()
+    ark_root, ark_key = get_ark_credentials()
     ark_status = {
         "configured": bool(ark_key),
         "status": "ready" if ark_key else "unconfigured",
         "gateway_root": ark_root,
         "default_model": normalize_ark_model(None),
-        "balance_note": "Agent Plan 按套餐额度抵扣，额度与账单请在火山引擎控制台查看",
+        "balance_note": "火山方舟按量计费，账户余额与账单请在火山引擎控制台查看",
         "usage": SESSION_USAGE["ark"],
     }
 

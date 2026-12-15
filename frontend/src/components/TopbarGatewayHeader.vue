@@ -44,7 +44,7 @@ const imageConnected = computed(() => props.gatewayOverview?.image_connected ===
       <div class="brand-text">
         <span class="brand-title">AIGC-M Studio</span>
         <span class="brand-divider">/</span>
-        <span class="brand-sub">火山方舟 Agent Plan · Seedream视觉工作台</span>
+        <span class="brand-sub">火山方舟 · Seedream视觉工作台</span>
       </div>
 
       <!-- 工作台态：当前插件包徽章 + 返回大厅 / 切换主题 -->
@@ -69,9 +69,9 @@ const imageConnected = computed(() => props.gatewayOverview?.image_connected ===
 
       <template v-else>
       <button type="button" class="gw-pill" @click="emit('toggle-popover')"
-        title="点击展开查看 Agent Plan 与 DeepSeek 网关详情">
+        title="点击展开查看火山方舟与 DeepSeek 网关详情">
         <span class="gw-dot" :class="gatewayOverview?.ark?.status === 'ready' ? 'ok' : 'warn'"></span>
-        <span class="gw-name">Agent Plan</span>
+        <span class="gw-name">火山方舟</span>
         <span class="gw-metric">
           {{ gatewayOverview?.ark?.status === 'ready' ? `已出 ${gatewayOverview.ark.usage?.images || 0} 张` : 'Key 未配置' }}
         </span>
@@ -112,14 +112,14 @@ const imageConnected = computed(() => props.gatewayOverview?.image_connected ===
 
           <div class="gwp-item">
             <div class="gwp-row">
-              <strong>Agent Plan（火山方舟 · Seedream 5.5）</strong>
+              <strong>火山方舟（原生方舟 · Seedream 5.5）</strong>
               <span class="protocol-tag">{{ gatewayOverview?.ark?.status === 'ready' ? 'Key 已配置' : 'Key 未配置' }}</span>
             </div>
             <div class="gwp-sub">
               本次会话：请求 {{ gatewayOverview?.ark?.usage?.requests || 0 }} 次 · 成片
               <strong>{{ gatewayOverview?.ark?.usage?.images || 0 }}</strong> 张
             </div>
-            <div class="gwp-note">{{ gatewayOverview?.ark?.balance_note || 'Agent Plan 套餐额度抵扣，额度见火山引擎控制台' }}</div>
+            <div class="gwp-note">{{ gatewayOverview?.ark?.balance_note || '火山方舟按量计费，余额与账单见火山引擎控制台' }}</div>
           </div>
 
           <div class="gwp-item">

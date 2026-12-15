@@ -56,9 +56,9 @@ logger = logging.getLogger("aigc-m")
 
 router = APIRouter(prefix="/api")
 
-# Agent Plan 专属生图端点（固定，不读取普通 /api/v3 地址，也不回退普通付费通道）
-AGENT_PLAN_IMAGES_ENDPOINT = "https://ark.cn-beijing.volces.com/api/plan/v3/images/generations"
-DEFAULT_AGENT_PLAN_MODEL = "doubao-seedream-5.5"
+# 原生火山方舟生图端点默认值（实际端点由 gateway_providers.ark_images_endpoint() 解析，支持 ARK_BASE_URL 覆写）
+ARK_IMAGES_ENDPOINT = "https://ark.cn-beijing.volces.com/api/v3/images/generations"
+DEFAULT_ARK_MODEL = "doubao-seedream-5-5-261028"
 
 # 宿主模块（api.index）：所有被 monkeypatch 的符号一律按调用时回读，不做快照
 _ctx: Dict[str, Any] = {"host": None}
@@ -110,15 +110,17 @@ def _enforce_limit() -> None:
     _host()._enforce_archive_limit()
 
 
-def get_agent_plan_credentials() -> Tuple[str, Optional[str]]:
+def get_ark_credentials() -> Tuple[str, Optional[str]]:
     """
-    读取 Agent Plan 专属生图端点与专属 Key。
+    读取原生火山方舟生图端点与 API Key。
 
-    端点固定为 AGENT_PLAN_IMAGES_ENDPOINT；Key 复用 ARK_API_KEY，其语义即 Agent Plan 专属 Key。
-    缺少该 Key 时返回空，绝不回退普通 /api/v3 端点，也不回退普通付费 Ark 通道。
+    端点经 gateway_providers.ark_images_endpoint() 解析：优先 .env 的 ARK_BASE_URL，
+    缺省回落在原生默认端点 `https://ark.cn-beijing.volces.com/api/v3/images/generations`；
+    Key 读取 ARK_API_KEY，缺失返回 None（端点绝不接受客户端传入 URL，也不使用旧版 Agent Plan 专属端点）。
     """
+    endpoint = gateway_providers.ark_images_endpoint()
     api_key = (os.getenv("ARK_API_KEY") or "").strip()
-    return AGENT_PLAN_IMAGES_ENDPOINT, (api_key or None)
+    return endpoint, (api_key or None)
 
 
 def sniff_image_mime(b64_str: str) -> Tuple[str, str]:
@@ -181,7 +183,7 @@ def classify_upstream_error(status_code: int, raw_text: str) -> Tuple[str, str]:
     ):
         return (
             "INSUFFICIENT_BALANCE",
-            "Agent Plan 套餐额度不足或已用尽：请前往火山引擎控制台核对 Agent Plan 套餐额度与抵扣情况。",
+            "火山方舟账户余额或额度不足：请前往火山引擎控制台核对账户余额、欠费状态与资源包用量。",
         )
 
     # 2. 内容安全审核拦截（涵盖方舟 Input/OutputImageSensitiveContentDetected）
@@ -218,7 +220,7 @@ def classify_upstream_error(status_code: int, raw_text: str) -> Tuple[str, str]:
     if status_code in (401, 403):
         return (
             "AUTH_INVALID",
-            f"Agent Plan 专属 API Key 鉴权失败或无权限（HTTP {status_code}）：请核对 .env 中的 ARK_API_KEY（Agent Plan 专属 Key）及套餐是否已开通该模型。",
+            f"火山方舟 API Key 鉴权失败或无权限（HTTP {status_code}）：请核对 .env 中的 ARK_API_KEY，并确认该 Key 已开通对应原生模型或推理接入点的调用权限。",
         )
 
     # 5. IPM 限流
@@ -232,7 +234,7 @@ def classify_upstream_error(status_code: int, raw_text: str) -> Tuple[str, str]:
     if status_code == 404 or "invalidendpointormodel" in lower_raw:
         return (
             "MODEL_UNAVAILABLE",
-            "模型或推理接入点未开通（HTTP 404）：请检查 Agent Plan 模型 ID（如 doubao-seedream-5.5）或套餐权益状态。",
+            "模型或推理接入点未开通（HTTP 404）：请检查 .env 中的 ARK_MODEL（原生模型 ID 如 doubao-seedream-5-5-261028 或接入点 ep-...）及账户开通状态。",
         )
 
     # 7. 参数校验未通过
@@ -293,7 +295,7 @@ def classify_exception(e: Exception) -> Tuple[str, str]:
     if "connection" in msg or "connect" in msg or "dns" in msg or "unreachable" in msg:
         return (
             "NETWORK_ERROR",
-            f"网络连接失败：无法连接至火山方舟 Agent Plan 端点 ({AGENT_PLAN_IMAGES_ENDPOINT})，请检查本机网络或代理配置。",
+            f"网络连接失败：无法连接至火山方舟原生生图端点 ({gateway_providers.ark_images_endpoint()})，请检查本机网络或代理配置。",
         )
     return (
         "UNKNOWN_ERROR",
@@ -588,24 +590,34 @@ def build_blueprint(
 
 # ==================== 火山方舟官方模型映射与分辨率表 ====================
 LEGACY_MODEL_ALIAS = {
-    # 旧版普通方舟快照 ID → Agent Plan 模型 ID
-    "doubao-seedream-5-5-261028": "doubao-seedream-5.5",
-    "doubao-seedream-5-5": "doubao-seedream-5.5",
+    # 旧版 Dola / 普通方舟快照 ID → 当前方舟快照 ID
     "dola-seedream-5-0-pro-260628": "doubao-seedream-5-0-pro-260628",
     "dola-seedream-5-0-flash-260915": "doubao-seedream-5-0-flash-260915",
     "seedream-5-0-260128": "doubao-seedream-5-0-flash-260915",
 }
 
+# 旧 Agent Plan 模型名（历史缓存 / 旧归档复现）→ 映射到当前配置的原生方舟模型 ID
+LEGACY_AGENT_PLAN_MODELS = ("doubao-seedream-5.5", "doubao-seedream-5-5")
+
+
+def _configured_ark_model() -> str:
+    """ARK_MODEL 为首选原生模型；空/纯空白回落内置原生默认模型 ID。"""
+    return (os.getenv("ARK_MODEL") or "").strip() or DEFAULT_ARK_MODEL
+
 
 def normalize_ark_model(model_name: Optional[str]) -> str:
     """
-    兼容历史前端缓存或错误卡片快捷切换传入的旧版模型名，
-    同时原样透传 Agent Plan 模型 ID 与自定义接入点 ep-*。
+    ARK_MODEL 作为默认/首选原生模型；空值返回 ARK_MODEL 或默认原生模型 ID。
+    旧 Agent Plan 模型名兼容映射到当前配置的 ARK_MODEL（保证旧缓存 / 旧归档复现可用）；
+    其余原生模型 ID 与自定义接入点 ep-* 原样透传。
     """
     m = (model_name or "").strip()
     if not m:
-        m = (os.getenv("ARK_MODEL") or DEFAULT_AGENT_PLAN_MODEL).strip()
-    return LEGACY_MODEL_ALIAS.get(m.lower(), m)
+        return _configured_ark_model()
+    low = m.lower()
+    if low in LEGACY_AGENT_PLAN_MODELS:
+        return _configured_ark_model()
+    return LEGACY_MODEL_ALIAS.get(low, m)
 
 
 def resolve_ark_seedream_size(
@@ -1549,7 +1561,7 @@ async def generate_image(req: GenerateRequest, request: Request):
     if provider_id == "gpt_image":
         return await _host()._generate_image_openai(req, api_key)
 
-    endpoint, _env_api_key = get_agent_plan_credentials()
+    endpoint, _env_api_key = get_ark_credentials()
 
     model_name = normalize_ark_model(req.model)
     m_lower = model_name.lower()
@@ -1586,7 +1598,7 @@ async def generate_image(req: GenerateRequest, request: Request):
         if output_fmt not in ("png", "jpeg"):
             output_fmt = "png"
 
-        # Agent Plan 生图统一优先使用 url 响应（现有下载解析与归档链路可复用）
+        # 原生火山方舟生图统一优先使用 url 响应（现有下载解析与归档链路可复用）
         response_fmt = "url"
         resolved_size = resolve_ark_seedream_size(
             req.aspect_ratio,
@@ -1686,7 +1698,7 @@ async def generate_image(req: GenerateRequest, request: Request):
                 "layers": items,
                 "usage": result.get("usage"),
                 "final_prompt": final_prompt,
-                "protocol": "volcengine_agent_plan",
+                "protocol": "volcengine_ark",
                 "model": model_name,
             }
 
@@ -1703,7 +1715,7 @@ async def generate_image(req: GenerateRequest, request: Request):
                 "url": image_uri,
                 "usage": result.get("usage") if isinstance(result, dict) else None,
                 "final_prompt": final_prompt,
-                "protocol": "volcengine_agent_plan",
+                "protocol": "volcengine_ark",
                 "model": model_name,
                 "filename": archive_info.get("filename"),
                 "archived_path": archive_info.get("archived_path"),

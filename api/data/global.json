@@ -1,10 +1,10 @@
 {
   "models": [
     {
-      "id": "doubao-seedream-5.5",
-      "name": "Doubao Seedream 5.5 (Agent Plan · 旗舰 · 多轮一致性 / 原生RGBA / 99图层OCR)",
-      "provider": "volcengine_agent_plan",
-      "protocol": "volcengine_agent_plan"
+      "id": "doubao-seedream-5-5-261028",
+      "name": "Doubao Seedream 5.5 (火山方舟 · 旗舰 · 多轮一致性 / 原生RGBA / 99图层OCR)",
+      "provider": "volcengine_ark",
+      "protocol": "volcengine_ark"
     }
   ],
   "aspect_ratios": [

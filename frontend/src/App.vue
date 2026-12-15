@@ -93,7 +93,7 @@ const deepseekReady = computed(() =>
   resolveDeepseekConnected(gatewayOverview.value, gatewayConfig.deepseekApiKey)
 )
 
-// --- 查询全网关（Agent Plan + DeepSeek）配置状态、DeepSeek 余额与本会话用量 ---
+// --- 查询全网关（火山方舟 + DeepSeek）配置状态、DeepSeek 余额与本会话用量 ---
 async function fetchGatewayOverview() {
   checkingGateway.value = true
   try {

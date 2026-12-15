@@ -121,9 +121,9 @@ export function useStudioRender(deps: StudioRenderDeps): StudioRenderApi {
         speedTag: "H3 Image",
       }
     }
-    // Doubao Seedream 5.5（Agent Plan 专属端点）及自定义方舟接入点
+    // Doubao Seedream 5.5（原生火山方舟端点）及自定义方舟接入点
     return {
-      protocolLabel: "Volcengine Ark Agent Plan · /api/plan/v3",
+      protocolLabel: "Volcengine Ark · /api/v3/images",
       estSeconds: 35,
       speedTag: "旗舰精修 (~30s)",
     }
@@ -140,7 +140,7 @@ export function useStudioRender(deps: StudioRenderDeps): StudioRenderApi {
 
   // 顶栏 / 加载文案用的引擎品牌名（不改变任何请求参数）
   const providerBrand = computed(() =>
-    String(formState.model || "").toLowerCase().startsWith("minimax") ? "MiniMax" : "火山方舟 Agent Plan"
+    String(formState.model || "").toLowerCase().startsWith("minimax") ? "MiniMax" : "火山方舟"
   )
 
   const loadingProgressPercent = computed(() => {

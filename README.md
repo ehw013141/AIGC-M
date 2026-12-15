@@ -152,8 +152,12 @@ AIGC-M/
 
 ```env
 # 四路 BYOK 生图网关（按需填写，缺省时对应 provider 不可用）
-# 1) 火山方舟 · Seedream（默认）
-ARK_API_KEY=your_agent_plan_api_key
+# 1) 火山方舟 · Seedream（默认，原生方舟 /api/v3）
+ARK_API_KEY=your_ark_api_key
+# 可选：默认 https://ark.cn-beijing.volces.com/api/v3（自动补齐 /images/generations）
+ARK_BASE_URL=https://ark.cn-beijing.volces.com/api/v3
+# 可选：原生模型 ID 或推理接入点 ep-...，默认 doubao-seedream-5-5-261028
+ARK_MODEL=doubao-seedream-5-5-261028
 # 2) MiniMax 开放平台 · H3-Image（分支休眠，可保留凭证复测）
 MINIMAX_API_KEY=your_minimax_api_key
 MINIMAX_BASE_URL=https://api.minimax.cn
@@ -177,11 +181,11 @@ AIGC_M_MAX_OUTPUT_FILES=2000
 >
 > **`.env.example`** 已提供四 provider 与安全盾变量占位模板，复制为 `.env` 后按需填写即可；`.env` 严格隔离，已被 `.gitignore` 忽略，禁止提交。
 
-> **Agent Plan 生图端点固定为 `https://ark.cn-beijing.volces.com/api/plan/v3/images/generations`**，不读取 `ARK_BASE_URL`，也不会回退普通 `/api/v3` 付费通道；缺少 `ARK_API_KEY` 时直接返回鉴权错误。默认监听 `127.0.0.1:8000`（可用 `AIGC_HOST` / `AIGC_PORT` 覆盖），CORS 仅放行本地单端口 8000 与 Vite 开发端口 5173 的 `localhost` / `127.0.0.1` 来源。
+> **默认生图端点走原生火山方舟 `https://ark.cn-beijing.volces.com/api/v3/images/generations`**：后端读取 `.env` 的 `ARK_BASE_URL`（去空白/末尾斜杠，未带 `/images/generations` 时自动补齐；留空回落原生默认端点），仅接受后端内置默认或 `.env`，绝不接受客户端传入 URL；缺少 `ARK_API_KEY` 时直接返回鉴权错误。默认监听 `127.0.0.1:8000`（可用 `AIGC_HOST` / `AIGC_PORT` 覆盖），CORS 仅放行本地单端口 8000 与 Vite 开发端口 5173 的 `localhost` / `127.0.0.1` 来源。
 
-> **环境变量迁移提示**：若此前使用 `VOLCENGINE_ARK_API_KEY` / `ARK_BASE_URL`，当前版本已不再读取这两个变量；请统一改用 `ARK_API_KEY`（Agent Plan 专属 Key），否则将收到鉴权失败。
+> **环境变量迁移提示**：生图关键变量为 `ARK_API_KEY`（原生方舟 API Key）、`ARK_MODEL`（原生模型 ID 如 `doubao-seedream-5-5-261028`，或已创建推理接入点 `ep-...`；留空使用默认原生模型）、`ARK_BASE_URL`（可选，默认 `https://ark.cn-beijing.volces.com/api/v3`）。旧 Agent Plan 专属端点 `/api/plan/v3` 已不再使用；历史模型名 `doubao-seedream-5.5` / `doubao-seedream-5-5` 会自动映射到当前配置的 `ARK_MODEL`。
 
-> **默认生图模型为 `Doubao Seedream 5.5`**，其余三路（MiniMax H3-Image / Nano Banana / GPT-Image）按填写的 Key 与前端选择路由；MiniMax 后端分支仍处休眠，凭据保留即可复测。
+> **默认生图模型为原生方舟 `doubao-seedream-5-5-261028`（Doubao Seedream 5.5）**，其余三路（MiniMax H3-Image / Nano Banana / GPT-Image）按填写的 Key 与前端选择路由；MiniMax 后端分支仍处休眠，凭据保留即可复测。
 
 ### 2. 启动工作台
 
@@ -248,6 +252,14 @@ npm run build
 ---
 
 ## 更新日志（近期里程碑）
+
+### 2026-12-15 · 默认生图切回原生火山方舟 `/api/v3`
+
+* **端点与模型**：默认生图 provider `seedream_5_5` 从 Agent Plan 专属端点 `/api/plan/v3` 切回原生火山方舟 `https://ark.cn-beijing.volces.com/api/v3/images/generations`；请求 `model` 改为原生模型 ID `doubao-seedream-5-5-261028`（`.env` 的 `ARK_MODEL` 优先，可填原生模型 ID 或推理接入点 `ep-...`）。
+* **`.env` 变量生效**：后端读取 `ARK_BASE_URL`（自动去空白/末尾斜杠，已带 `/images/generations` 不重复拼接，留空回落原生默认端点）、`ARK_API_KEY`、`ARK_MODEL`；端点仅来自后端默认或 `.env`，不接受客户端 URL。
+* **兼容性**：旧 Agent Plan 模型名 `doubao-seedream-5.5` / `doubao-seedream-5-5` 自动映射到当前 `ARK_MODEL`（或默认原生模型 ID），历史缓存与旧归档复现不受影响；旧 `dola-*` / `seedream-5-0-260128` 别名保留。
+* **协议与文案**：响应 `protocol`、网关接口 `provider` 与 `global.json` 统一切为 `volcengine_ark`；前端网关面板、错误诊断卡片与 README 文案同步改为原生火山方舟口径（按量计费，余额/账单在火山引擎控制台查看）。
+* **生图参数**：请求参数拼装、图层拆分、归档与 4 路 provider 结构零改动；seedream_5_5 连通性探针仍返回 `None`（原生方舟图片 API 无官方零计费鉴权探针）。
 
 ### 2026-12-12 · v1.0 preview
 

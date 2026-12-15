@@ -37,16 +37,16 @@ PROVIDER_SPECS: Dict[str, ProviderSpec] = {
         id="seedream_5_5",
         label="Doubao Seedream 5.5",
         env_keys=("ARK_API_KEY",),
-        default_model="doubao-seedream-5.5",
+        default_model="doubao-seedream-5-5-261028",
         model_env="ARK_MODEL",
-        default_endpoint="https://ark.cn-beijing.volces.com/api/plan/v3/images/generations",
-        endpoint_env="",
+        default_endpoint="https://ark.cn-beijing.volces.com/api/v3/images/generations",
+        endpoint_env="ARK_BASE_URL",
         supports_reference_images=True,
         max_reference_images=10,
         supports_layer_decomposition=True,
         supports_transparent_background=True,
         size_labels=("1K", "1.5K", "2K"),
-        protocol="volcengine_agent_plan",
+        protocol="volcengine_ark",
     ),
     "minimax_h3": ProviderSpec(
         id="minimax_h3",
@@ -278,6 +278,22 @@ def build_openai_image_request(
     }
 
 
+def ark_images_endpoint() -> str:
+    """原生火山方舟生图端点：读取 `ARK_BASE_URL`，去空白/末尾斜杠后补齐 `/images/generations`。
+
+    - 已带 `/images/generations` 时不重复拼接；
+    - 空值回落内置原生默认端点 `https://ark.cn-beijing.volces.com/api/v3/images/generations`；
+    - 仅接受后端默认或 `.env`，绝不接受客户端传入 URL。
+    """
+    spec = PROVIDER_SPECS["seedream_5_5"]
+    base = (os.getenv(spec.endpoint_env) or "").strip().rstrip("/")
+    if not base:
+        return spec.default_endpoint
+    if base.endswith("/images/generations"):
+        return base
+    return f"{base}/images/generations"
+
+
 def _gemini_base() -> str:
     spec = PROVIDER_SPECS["nanobanana_3"]
     base = (os.getenv(spec.endpoint_env) or spec.default_endpoint).strip().rstrip("/")
@@ -314,9 +330,8 @@ def build_gemini_image_request(prompt: str, req: Any, api_key: str) -> Dict[str,
 def build_probe_request(provider_id: str) -> Optional[Tuple[str, Dict[str, str]]]:
     """低/零计费鉴权探针端点（全部后端内置或 .env 覆写，绝不接受客户端 URL）。
 
-    seedream_5_5 走 Agent Plan 专属 Key，仅对 `/api/plan/v3` 生效，普通
-    `/api/v3/models` 会稳定 401；官方无零计费探针，故返回 None 交由上层
-    兜底（仅校验 Key 已配置），与基线语义一致。
+    seedream_5_5 走原生火山方舟图片 API（`/api/v3/images/generations`），官方无
+    零计费鉴权探针，故返回 None 交由上层兜底（仅校验 Key 已配置），与基线语义一致。
     """
     if provider_id == "seedream_5_5":
         return None
