@@ -1441,6 +1441,13 @@ def archive_and_embed_metadata(
                 or ""
             ),
         }
+        # 后置成片转绘（Style Restyle）谱系：仅非空时写入，非转绘条目 index_line 结构零变化
+        restyle_style_id = str((extra_metadata or {}).get("restyle_style_id") or "").strip()
+        restyle_style_label = str((extra_metadata or {}).get("restyle_style_label") or "").strip()
+        if restyle_style_id:
+            index_line["restyle_style_id"] = restyle_style_id
+        if restyle_style_label:
+            index_line["restyle_style_label"] = restyle_style_label
         with _index_lock():
             with open(os.path.join(_output_dir(), "index.jsonl"), "a", encoding="utf-8") as f_idx:
                 f_idx.write(json.dumps(index_line, ensure_ascii=False) + "\n")

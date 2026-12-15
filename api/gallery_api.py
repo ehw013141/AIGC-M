@@ -207,6 +207,15 @@ def _gallery_sidecar_derivative(
     return resolved_type, resolved_parent
 
 
+def _gallery_sidecar_restyle_label(date_folder: str, filename: str) -> str:
+    """旧记录兼容：仅当 style_restyle 成片的 index 行缺 restyle_style_label 时，
+    回读侧车 metadata.restyle_style_label 兜底（其余情况绝不触发，避免多余 IO）。"""
+    meta = _gallery_sidecar(date_folder, filename).get("metadata")
+    if not isinstance(meta, dict):
+        return ""
+    return str(meta.get("restyle_style_label") or "").strip()
+
+
 def _enforce_archive_limit() -> None:
     """按 AIGC_M_MAX_OUTPUT_FILES 清理最旧成图（0 = 不删任何历史作品）。
 
@@ -356,6 +365,11 @@ def _gallery_collect_items() -> List[Dict[str, Any]]:
         derivative_type, parent_filename = _gallery_sidecar_derivative(
             date_folder, filename, derivative_type, parent_filename
         )
+        restyle_style_id = str(row.get("restyle_style_id") or "").strip()
+        restyle_style_label = str(row.get("restyle_style_label") or "").strip()
+        # 旧记录兼容：仅 style_restyle 成片缺 label 时回读侧车兜底，避免多余 IO
+        if derivative_type == "style_restyle" and not restyle_style_label:
+            restyle_style_label = _gallery_sidecar_restyle_label(date_folder, filename)
         items.append(
             {
                 "filename": filename,
@@ -373,6 +387,8 @@ def _gallery_collect_items() -> List[Dict[str, Any]]:
                 "scene": str(row.get("scene") or ""),
                 "derivative_type": derivative_type or "original",
                 "parent_filename": parent_filename,
+                "restyle_style_id": restyle_style_id,
+                "restyle_style_label": restyle_style_label,
             }
         )
     return items
@@ -452,6 +468,7 @@ def get_gallery(
         "pixel_bead",
         "hd2d_diorama",
         "hd2d_turnaround",
+        "style_restyle",
     ):
         raise HTTPException(status_code=400, detail="非法 filter_type")
     date = (date or "").strip()
@@ -505,6 +522,7 @@ def get_gallery(
         "total_images": 0,
         "contrast_b_count": 0,
         "pixel_bead_count": 0,
+        "style_restyle_count": 0,
     }
     for group in scoped:
         for member in [group["root"]] + group["children"]:
@@ -513,6 +531,8 @@ def get_gallery(
                 stats["contrast_b_count"] += 1
             elif member["derivative_type"] == "pixel_bead":
                 stats["pixel_bead_count"] += 1
+            elif member["derivative_type"] == "style_restyle":
+                stats["style_restyle_count"] += 1
 
     # 组级筛选，保证同一谱系不被拆页
     filtered: List[Dict[str, Any]] = []
@@ -520,7 +540,13 @@ def get_gallery(
         if filter_type == "has_derivatives":
             if len(group["children"]) == 0:
                 continue
-        elif filter_type in ("contrast_b", "pixel_bead", "hd2d_diorama", "hd2d_turnaround"):
+        elif filter_type in (
+            "contrast_b",
+            "pixel_bead",
+            "hd2d_diorama",
+            "hd2d_turnaround",
+            "style_restyle",
+        ):
             # 组内 root 自身 derivative_type 匹配 OR 任一 child 匹配：
             # 覆盖存量无 parent_filename 的独立成片与无源图上传场景。
             members = [group["root"]] + group["children"]

@@ -56,6 +56,7 @@ try:
         hd2d_api,
         image_generation,
         packs_api,
+        restyle_api,
         security,
         storage,
     )
@@ -72,6 +73,7 @@ except ImportError:
     import hd2d_api
     import image_generation
     import packs_api
+    import restyle_api
     import security
     import storage
     from faces_api import _load_faces_data, _sorted_public_faces  # type: ignore
@@ -213,12 +215,15 @@ contrast_b_api.configure(load_json=lambda rel: load_json(rel), data_root=lambda:
 image_generation.configure(host=sys.modules[__name__])
 # 批次 C 拆出模块：HD-2D 箱庭后端链路（归档复用 image_generation.archive_and_embed_metadata）
 hd2d_api.configure(host=sys.modules[__name__])
+# 后置成片转绘（Style Restyle）：只读画风预设路由，宿主 DATA_ROOT 按调用时回读
+restyle_api.configure(host=sys.modules[__name__])
 app.include_router(packs_api.router)
 app.include_router(faces_api.router)
 app.include_router(gallery_api.router)
 app.include_router(contrast_b_api.router)
 app.include_router(image_generation.router)
 app.include_router(hd2d_api.router)
+app.include_router(restyle_api.router)
 
 
 @app.middleware("http")
